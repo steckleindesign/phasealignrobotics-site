@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase Align Robotics</title>
+<meta name="description" content="Small robots, built in the open. Nanobot is a palm-sized walking robot; Femtobot is a wheeled robot that fits under the fridge.">
+<meta property="og:title" content="Phase Align Robotics">
+<meta property="og:description" content="Small robots, built in the open.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://phasealignrobotics.com/">
+<meta property="og:image" content="https://phasealignrobotics.com/img/nanobot-powered.jpg">
+<meta name="theme-color" content="#0b0f0e">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="#">
+    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M2 16c4-12 8-12 12 0s8 12 12 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 16c4-12 8-12 12 0s8 12 12 0" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <span>Phase Align Robotics</span>
+  </a>
+  <nav>
+    <a href="#nanobot">Nanobot</a>
+    <a href="#femtobot">Femtobot</a>
+    <a href="#log">Build log</a>
+    <a href="#follow">Follow</a>
+  </nav>
+</header>
+
+<main>
+
+<section class="hero">
+  <div class="hero-text">
+    <p class="kicker">Robots for the places people can't reach</p>
+    <h1>Small robots,<br>built in the open.</h1>
+    <p class="lede">We design the circuit boards, print the parts and write the firmware ourselves, and we show the work as it happens, rough edges included.</p>
+    <p class="cta">
+      <a class="btn primary" href="#nanobot">Meet the robots</a>
+      <a class="btn" href="https://github.com/steckleindesign/nanobot">Firmware on GitHub</a>
+    </p>
+  </div>
+  <figure class="hero-img">
+    <img src="img/nanobot-powered.jpg" alt="Nanobot, a four-legged robot with twelve servos and a green circuit board, powered on at the workbench" width="1206" height="1034">
+    <figcaption>Nanobot on the bench, December 2026</figcaption>
+  </figure>
+</section>
+
+<section id="nanobot" class="robot">
+  <div class="label">01 / walks</div>
+  <h2>Nanobot</h2>
+  <p class="lede">A four-legged robot that fits in your hand. It carries a thermal camera, an AI camera and a lidar into tight spaces, and it can pick up litter by squatting onto it with a sticky pad.</p>
+
+  <dl class="specs">
+    <div><dt>Legs</dt><dd>4 legs, 12 servos</dd></div>
+    <div><dt>Weight</dt><dd>about 300 g</dd></div>
+    <div><dt>Main board</dt><dd>our own design, 100 × 60 mm, STM32G474</dd></div>
+    <div><dt>Senses</dt><dd>thermal camera, AI camera, 360° lidar, motion sensor</dd></div>
+    <div><dt>Firmware</dt><dd>open source</dd></div>
+    <div><dt>Status</dt><dd>walking; next board revision in production</dd></div>
+  </dl>
+
+  <div class="gallery three">
+    <figure>
+      <img loading="lazy" src="img/nanobot-stair.jpg" alt="Nanobot reaching down from one stair step to the next" width="1200" height="1600">
+      <figcaption>Bridging a stair step</figcaption>
+    </figure>
+    <figure>
+      <img loading="lazy" src="img/board-rev-d.jpg" alt="The rev D main circuit board, top side" width="1600" height="1200">
+      <figcaption>Main board, rev D: power for twelve servos and the processor on one board</figcaption>
+    </figure>
+    <figure>
+      <img loading="lazy" src="img/board-rev-e-render.jpg" alt="Computer rendering of the rev E main board" width="908" height="552">
+      <figcaption>Rev E, ordered 3 December, with a sensor deck that carries the cameras and lidar</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="femtobot" class="robot">
+  <div class="label">02 / rolls</div>
+  <h2>Femtobot</h2>
+  <p class="lede">A four-wheeled robot low enough to drive under the fridge and the stove, with a camera at one end and a distance sensor at the other.</p>
+
+  <dl class="specs">
+    <div><dt>Size</dt><dd>about 100 × 56 × 32 mm</dd></div>
+    <div><dt>Fits under</dt><dd>a 38 mm gap</dd></div>
+    <div><dt>Drive</dt><dd>4 geared motors with encoders, 32 mm wheels</dd></div>
+    <div><dt>Brain</dt><dd>Raspberry Pi Zero 2 W</dd></div>
+    <div><dt>Senses</dt><dd>camera, laser distance sensor</dd></div>
+    <div><dt>Status</dt><dd>designed; first chassis print due 10 December</dd></div>
+  </dl>
+
+  <div class="gallery two">
+    <figure>
+      <img loading="lazy" src="img/femtobot-render.jpg" alt="Computer model of Femtobot: four wheels, a flat computer board on top, camera at the front" width="624" height="518">
+      <figcaption>The design model</figcaption>
+    </figure>
+    <figure>
+      <img loading="lazy" src="img/femtobot-drivetrain.jpg" alt="Four small geared motors with wheels fitted, on a glass table" width="1200" height="1600">
+      <figcaption>Motors and wheels, waiting for the chassis</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="log">
+  <div class="label">03 / progress</div>
+  <h2>Build log</h2>
+  <ol class="log">
+    <li><time datetime="2026-12-05">5 Dec 2026</time><p>Nanobot's firmware is public on GitHub.</p></li>
+    <li><time datetime="2026-12-04">4 Dec 2026</time><p>Femtobot's chassis, new feet for Nanobot and the sticky pad holder went out for printing.</p></li>
+    <li><time datetime="2026-12-03">3 Dec 2026</time><p>Ordered the rev E main board and the sensor deck. Thermal camera and AI camera both streaming live from the robot.</p></li>
+    <li><time datetime="2026-12-02">2 Dec 2026</time><p>Nanobot bridged a real stair step, and picked up its first piece of litter with a sticky roller taped under the belly.</p></li>
+  </ol>
+</section>
+
+<section id="follow" class="follow">
+  <div class="label">04 / follow</div>
+  <h2>Follow the build</h2>
+  <p class="lede">Short videos of each day's progress go on Instagram. The code lives on GitHub.</p>
+  <p class="cta">
+    <a class="btn primary" id="instagram" href="https://www.instagram.com/phasealignrobotics/">Instagram</a>
+    <a class="btn" href="https://github.com/steckleindesign/nanobot">GitHub</a>
+  </p>
+</section>
+
+</main>
+
+<footer>
+  <p>© 2026 Phase Align Robotics</p>
+</footer>
+
+</body>
+</html>
