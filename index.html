@@ -23,6 +23,7 @@
   </a>
   <nav>
     <a href="#does">What it does</a>
+    <a href="#tools">Tools</a>
     <a href="#nanobot">Nanobot</a>
     <a href="#femtobot">Femtobot</a>
     <a href="#log">Build log</a>
@@ -36,8 +37,8 @@
   <div class="hero-text">
     <p class="kicker">Robots for the places people can't reach</p>
     <h1>A small robot that picks up what you dropped.</h1>
-    <p class="lede">Nanobot is a hand-sized walking robot for the things that end up on the floor and under the furniture: an earbud, a key, a pill. We are building it for older adults and anyone who can't easily bend down or reach under a couch.</p>
-    <p class="lede">It is still in development. We design the boards, print the parts and write the software ourselves, and this page shows what works today and what doesn't yet.</p>
+    <p class="lede">Nanobot is a hand-sized walking robot for the jobs at floor level, built for older adults and anyone who can't easily bend down or reach under a couch. Its first job is fetching what ends up down there: an earbud, a key, a pill.</p>
+    <p class="lede">That is the start. The same body takes <a href="#tools">other tools for other jobs</a>. It is still in development, and this page shows what works today and what doesn't yet.</p>
     <p class="cta">
       <a class="btn primary" href="#does">What it will do</a>
       <a class="btn" href="https://github.com/steckleindesign/nanobot">Firmware on GitHub</a>
@@ -112,8 +113,23 @@
   </div>
 </section>
 
+<section id="tools">
+  <div class="label">02 / tools</div>
+  <h2>One robot, changeable tools</h2>
+  <p class="lede">Picking things up is the first job, not the only one. Nanobot can shift, turn, tilt and lower its body with all four feet planted, so most tools need no motor of their own: a pad, a magnet or a brush under the belly is aimed by the legs. Tools that do need a motor plug into spare outputs on the main board.</p>
+  <p class="status"><strong>Two of these exist today.</strong> The rest are ideas we have not built or tested.</p>
+  <ul class="tools">
+    <li><h3>Sticky pad</h3><p>Earbuds, coins, pills: anything small and light.</p><span class="chip testing">In testing</span></li>
+    <li><h3>Scoop tray with a closing finger</h3><p>Keys and other things too heavy or awkward to stick, and a way to carry them back.</p><span class="chip testing">Printed, not fitted</span></li>
+    <li><h3>Magnet</h3><p>Screws, pins, needles and paperclips.</p><span class="chip planned">Planned</span></li>
+    <li><h3>Soft brush</h3><p>Sweep crumbs and dust out from under furniture to where a vacuum can reach.</p><span class="chip concept">Idea</span></li>
+    <li><h3>Wiping pad</h3><p>Dust under low furniture and along the skirting board.</p><span class="chip concept">Idea</span></li>
+    <li><h3>Small gripper</h3><p>Odd-shaped things the pad and the scoop can't hold. Needs its own motor.</p><span class="chip concept">Idea</span></li>
+  </ul>
+</section>
+
 <section id="nanobot" class="robot">
-  <div class="label">02 / walks</div>
+  <div class="label">03 / walks</div>
   <h2>Nanobot</h2>
   <p class="lede">A four-legged robot that fits in your hand. It walks with no cables, on its own battery, and carries a small computer, a camera that recognises items and a thermal camera. Legs let it step over rug edges, thresholds and cables that stop small wheels.</p>
 
@@ -149,7 +165,7 @@
 </section>
 
 <section id="femtobot" class="robot">
-  <div class="label">03 / rolls</div>
+  <div class="label">04 / rolls</div>
   <h2>Femtobot</h2>
   <p class="lede">A four-wheeled robot low enough to drive under the fridge and the stove, with a camera at one end and a distance sensor at the other.</p>
 
@@ -175,7 +191,7 @@
 </section>
 
 <section id="log">
-  <div class="label">04 / progress</div>
+  <div class="label">05 / progress</div>
   <h2>Build log</h2>
   <ol class="log">
     <li><time datetime="2026-12-14">14 Dec 2026</time><p>Nanobot walked to an AirPod with nobody steering and stopped about 2 cm from it: a few steps, stand still, look, correct, repeat. Trying to steer while walking failed first, because the camera blurs in room light when the robot moves. Printed covers ordered.</p></li>
@@ -190,7 +206,7 @@
 </section>
 
 <section id="follow" class="follow">
-  <div class="label">05 / follow</div>
+  <div class="label">06 / follow</div>
   <h2>Follow the build</h2>
   <p class="lede">Short videos of each day's progress go on Instagram. The code lives on GitHub.</p>
   <p class="cta">
