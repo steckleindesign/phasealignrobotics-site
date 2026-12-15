@@ -94,6 +94,7 @@ h3 { font-size: 20px; line-height: 1.25; letter-spacing: -0.01em; margin: 12px 0
 .readout dd { margin: 0; color: var(--accent); }
 .gallery.quad { grid-template-columns: 1fr 1fr; }
 .is-concept img { border-style: dashed; border-color: #5a4f6e; }
+figure.wide { margin: 0 0 28px; }
 .is-concept figcaption strong { color: #c7a6ff; font-weight: 600; }
 
 .log { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--line); }
