@@ -83,6 +83,10 @@ h3 { font-size: 20px; line-height: 1.25; letter-spacing: -0.01em; margin: 12px 0
 
 .status { margin: 0 0 32px; padding: 14px 18px; border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 8px 8px 0; max-width: 78ch; }
 .gallery.pair { grid-template-columns: 1fr 1fr; }
+.readout { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; font: 12.5px/1.5 var(--mono); }
+.readout div { display: flex; gap: 6px; }
+.readout dt { color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; line-height: 1.7; }
+.readout dd { margin: 0; color: var(--accent); }
 .gallery.quad { grid-template-columns: 1fr 1fr; }
 .is-concept img { border-style: dashed; border-color: #5a4f6e; }
 .is-concept figcaption strong { color: #c7a6ff; font-weight: 600; }
