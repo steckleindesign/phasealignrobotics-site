@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Phase Align Robotics</title>
-<meta name="description" content="Small robots, built in the open. Nanobot is a palm-sized walking robot; Femtobot is a wheeled robot that fits under the fridge.">
+<meta name="description" content="Nanobot is a hand-sized walking robot being built to find and pick up small things dropped on the floor and under furniture. Built in the open: what works today and what doesn't yet.">
 <meta property="og:title" content="Phase Align Robotics">
-<meta property="og:description" content="Small robots, built in the open.">
+<meta property="og:description" content="A small robot that picks up what you dropped. In development, built in the open.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://phasealignrobotics.com/">
 <meta property="og:image" content="https://phasealignrobotics.com/img/nanobot-powered.jpg">
@@ -22,6 +22,7 @@
     <span>Phase Align Robotics</span>
   </a>
   <nav>
+    <a href="#does">What it does</a>
     <a href="#nanobot">Nanobot</a>
     <a href="#femtobot">Femtobot</a>
     <a href="#log">Build log</a>
@@ -34,10 +35,11 @@
 <section class="hero">
   <div class="hero-text">
     <p class="kicker">Robots for the places people can't reach</p>
-    <h1>Small robots,<br>built in the open.</h1>
-    <p class="lede">We design the circuit boards, print the parts and write the firmware ourselves, and we show the work as it happens, rough edges included.</p>
+    <h1>A small robot that picks up what you dropped.</h1>
+    <p class="lede">Nanobot is a hand-sized walking robot for the things that end up on the floor and under the furniture: an earbud, a key, a pill. We are building it for older adults and anyone who can't easily bend down or reach under a couch.</p>
+    <p class="lede">It is still in development. We design the boards, print the parts and write the software ourselves, and this page shows what works today and what doesn't yet.</p>
     <p class="cta">
-      <a class="btn primary" href="#nanobot">Meet the robots</a>
+      <a class="btn primary" href="#does">What it will do</a>
       <a class="btn" href="https://github.com/steckleindesign/nanobot">Firmware on GitHub</a>
     </p>
   </div>
@@ -47,21 +49,79 @@
   </figure>
 </section>
 
+<section id="does">
+  <div class="label">01 / the job</div>
+  <h2>What it is meant to do</h2>
+  <p class="lede">One job, start to finish: find the thing, fetch it, and bring it to where a hand can take it without bending down. Each step is marked with where it really stands today.</p>
+
+  <ol class="steps">
+    <li>
+      <span class="chip works">Working</span>
+      <h3>1. Find it</h3>
+      <p>A camera low to the floor recognises small items by itself, on the camera's own chip. It knows eleven kinds so far, from earbuds and keys to screws and paperclips.</p>
+      <p class="now">Today: found 33 of 42 items in test pictures of a real apartment floor.</p>
+    </li>
+    <li>
+      <span class="chip works">Working in tests</span>
+      <h3>2. Walk to it</h3>
+      <p>Nobody steers. The robot takes a few steps, stands still to look, corrects its heading and steps again, across wood floor and rug and under furniture.</p>
+      <p class="now">Today: from 30 cm away it stops about 2 cm from an AirPod.</p>
+    </li>
+    <li>
+      <span class="chip testing">In testing</span>
+      <h3>3. Pick it up</h3>
+      <p>A sticky pad under the belly for light things: the robot stands over the item and crouches onto it. A scoop tray with a closing finger for everything else.</p>
+      <p class="now">Today: the pad has lifted litter with a person driving. Not yet done unaided; the scoop goes on this week.</p>
+    </li>
+    <li>
+      <span class="chip planned">Planned</span>
+      <h3>4. Bring it back</h3>
+      <p>Carry the item out from under the furniture and back to the dock beside the couch or the bed.</p>
+      <p class="now">Today: not started.</p>
+    </li>
+    <li>
+      <span class="chip concept">Concept</span>
+      <h3>5. Hand it over, recharge</h3>
+      <p>The dock is a small side table. The robot walks in at floor level, a platform lifts it to arm height so the item can be taken without bending, and it charges while it waits.</p>
+      <p class="now">Today: a drawing only.</p>
+    </li>
+    <li>
+      <span class="chip planned">Planned</span>
+      <h3>Always: stay out of the way</h3>
+      <p>A robot on the floor must never be a trip hazard. It holds still whenever someone nearby is moving and works only when people are seated or away.</p>
+      <p class="now">Today: a design rule, not yet in the software.</p>
+    </li>
+  </ol>
+
+  <div class="gallery pair">
+    <figure>
+      <img loading="lazy" src="img/nanobot-pov-airpod.jpg" alt="View from the robot's camera, a few centimetres above a woven rug: an AirPod lies ahead with a green box drawn around it" width="600" height="450">
+      <figcaption>What Nanobot sees, 14 December: an AirPod on the rug, recognised as an earbud at 93%. The green box is drawn by the robot's camera.</figcaption>
+    </figure>
+    <figure class="is-concept">
+      <img loading="lazy" src="img/concept-dock.jpg" alt="Illustration of a wooden side table beside a couch with two open levels: a small four-legged robot sits on the upper shelf, and the lower bay has charging contacts on its floor and lift rails at the back" width="1400" height="1050">
+      <figcaption><strong>Concept illustration, computer-generated.</strong> The dock: in at floor level to charge, lifted to arm height to hand over. Not built yet, and the robot drawn here is not the real one.</figcaption>
+    </figure>
+  </div>
+</section>
+
 <section id="nanobot" class="robot">
-  <div class="label">01 / walks</div>
+  <div class="label">02 / walks</div>
   <h2>Nanobot</h2>
-  <p class="lede">A four-legged robot that fits in your hand. It carries a thermal camera, an AI camera and a lidar into tight spaces, and it can pick up litter by squatting onto it with a sticky pad.</p>
+  <p class="lede">A four-legged robot that fits in your hand. It walks with no cables, on its own battery, and carries a small computer, a camera that recognises items and a thermal camera. Legs let it step over rug edges, thresholds and cables that stop small wheels.</p>
 
   <dl class="specs">
     <div><dt>Legs</dt><dd>4 legs, 12 servos</dd></div>
-    <div><dt>Weight</dt><dd>about 300 g</dd></div>
+    <div><dt>Weight</dt><dd>about 600 g with its battery</dd></div>
     <div><dt>Main board</dt><dd>our own design, 100 × 60 mm, STM32G474</dd></div>
-    <div><dt>Senses</dt><dd>thermal camera, AI camera, 360° lidar, motion sensor</dd></div>
+    <div><dt>On board</dt><dd>Raspberry Pi Zero 2 W, AI camera, thermal camera</dd></div>
+    <div><dt>Power</dt><dd>on-board battery, no cables; commands over Wi-Fi</dd></div>
     <div><dt>Firmware</dt><dd>open source</dd></div>
-    <div><dt>Status</dt><dd>walking; next board revision in production</dd></div>
   </dl>
 
-  <div class="gallery three">
+  <p class="status"><strong>Where it stands, 15 December:</strong> walks to an item it sees with nobody steering. Unaided pickup is in testing. The next main board (rev E), a sensor deck with a lidar, and the first printed covers arrive this week.</p>
+
+  <div class="gallery quad">
     <figure>
       <img loading="lazy" src="img/nanobot-stair.jpg" alt="Nanobot reaching down from one stair step to the next" width="1200" height="1600">
       <figcaption>Bridging a stair step</figcaption>
@@ -72,13 +132,17 @@
     </figure>
     <figure>
       <img loading="lazy" src="img/board-rev-e-render.jpg" alt="Computer rendering of the rev E main board" width="908" height="552">
-      <figcaption>Rev E, ordered 3 December, with a sensor deck that carries the cameras and lidar</figcaption>
+      <figcaption>Rev E main board (rendering), arriving 17 December with a sensor deck for the cameras and a lidar</figcaption>
+    </figure>
+    <figure class="is-concept">
+      <img loading="lazy" src="img/shell-concept-render.jpg" alt="Computer rendering of Nanobot with a sand-coloured body shell and a dark brown head with two round eyes, on four dark legs" width="1200" height="900">
+      <figcaption><strong>Rendering.</strong> A shell to hide the wiring and give it a face. A first print is ordered; its eye openings are taller than drawn here.</figcaption>
     </figure>
   </div>
 </section>
 
 <section id="femtobot" class="robot">
-  <div class="label">02 / rolls</div>
+  <div class="label">03 / rolls</div>
   <h2>Femtobot</h2>
   <p class="lede">A four-wheeled robot low enough to drive under the fridge and the stove, with a camera at one end and a distance sensor at the other.</p>
 
@@ -88,7 +152,7 @@
     <div><dt>Drive</dt><dd>4 geared motors with encoders, 32 mm wheels</dd></div>
     <div><dt>Brain</dt><dd>Raspberry Pi Zero 2 W</dd></div>
     <div><dt>Senses</dt><dd>camera, laser distance sensor</dd></div>
-    <div><dt>Status</dt><dd>designed; first chassis print due 10 December</dd></div>
+    <div><dt>Status</dt><dd>first chassis printed and test-fitted; second revision drawn</dd></div>
   </dl>
 
   <div class="gallery two">
@@ -98,15 +162,19 @@
     </figure>
     <figure>
       <img loading="lazy" src="img/femtobot-drivetrain.jpg" alt="Four small geared motors with wheels fitted, on a glass table" width="1200" height="1600">
-      <figcaption>Motors and wheels, waiting for the chassis</figcaption>
+      <figcaption>Motors and wheels, before the first chassis was printed</figcaption>
     </figure>
   </div>
 </section>
 
 <section id="log">
-  <div class="label">03 / progress</div>
+  <div class="label">04 / progress</div>
   <h2>Build log</h2>
   <ol class="log">
+    <li><time datetime="2026-12-14">14 Dec 2026</time><p>Nanobot walked to an AirPod with nobody steering and stopped about 2 cm from it: a few steps, stand still, look, correct, repeat. Trying to steer while walking failed first, because the camera blurs in room light when the robot moves. Printed covers ordered.</p></li>
+    <li><time datetime="2026-12-12">12 Dec 2026</time><p>First walk with no cables: power from a battery on board, commands over Wi-Fi, from wood floor onto a rug and under chairs.</p></li>
+    <li><time datetime="2026-12-11">11 Dec 2026</time><p>The item detector runs on the camera's own chip. It was trained on computer-made pictures and found 33 of 42 real items on the apartment floor. Femtobot's first chassis came back from the printer; one part didn't seat, so a second revision is drawn.</p></li>
+    <li><time datetime="2026-12-09">9 Dec 2026</time><p>The goal is set: fetch dropped things for people who can't easily bend down. Scoop tray and camera bracket designed and sent to print.</p></li>
     <li><time datetime="2026-12-05">5 Dec 2026</time><p>Nanobot's firmware is public on GitHub.</p></li>
     <li><time datetime="2026-12-04">4 Dec 2026</time><p>Femtobot's chassis, new feet for Nanobot and the sticky pad holder went out for printing.</p></li>
     <li><time datetime="2026-12-03">3 Dec 2026</time><p>Ordered the rev E main board and the sensor deck. Thermal camera and AI camera both streaming live from the robot.</p></li>
@@ -115,7 +183,7 @@
 </section>
 
 <section id="follow" class="follow">
-  <div class="label">04 / follow</div>
+  <div class="label">05 / follow</div>
   <h2>Follow the build</h2>
   <p class="lede">Short videos of each day's progress go on Instagram. The code lives on GitHub.</p>
   <p class="cta">
