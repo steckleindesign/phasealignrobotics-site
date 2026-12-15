@@ -97,7 +97,8 @@ h3 { font-size: 20px; line-height: 1.25; letter-spacing: -0.01em; margin: 12px 0
 figure.wide { margin: 0 0 28px; }
 .aside { margin: 28px 0 0; color: var(--muted); font-size: 15px; max-width: 78ch; }
 figure.closeup { max-width: 760px; margin-bottom: 32px; }
-.hero figure img { max-height: 640px; width: auto; max-width: 100%; }
+.hero figure img, .hero figure video { max-height: 640px; width: auto; max-width: 100%; height: auto; }
+.hero figure video { display: block; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); }
 .is-concept figcaption strong { color: #c7a6ff; font-weight: 600; }
 
 .log { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--line); }
