@@ -94,6 +94,7 @@ h3 { font-size: 20px; line-height: 1.25; letter-spacing: -0.01em; margin: 12px 0
 .jobline .first a { border-color: var(--accent); color: var(--accent); }
 .lede.small { font-size: 16px; margin-bottom: 24px; }
 .steps.jobs { margin-bottom: 0; }
+.steps.jobs li:last-child:nth-child(3n+1) { grid-column: 1 / -1; }
 .status { margin: 0 0 32px; padding: 14px 18px; border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 8px 8px 0; max-width: 78ch; }
 .gallery.pair { grid-template-columns: 1fr 1fr; }
 .readout { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; font: 12.5px/1.5 var(--mono); }
@@ -130,6 +131,8 @@ footer p { margin: 0; }
   .specs { grid-template-columns: repeat(2, 1fr); }
   .gallery.three, .gallery.two, .gallery.pair, .gallery.quad { grid-template-columns: 1fr; }
   .steps { grid-template-columns: 1fr 1fr; }
+  .steps.jobs li:last-child:nth-child(3n+1) { grid-column: auto; }
+  .steps.jobs li:last-child:nth-child(2n+1) { grid-column: 1 / -1; }
   .tools li { grid-template-columns: 1fr; }
   .tools .chip { justify-self: start; }
   .gallery.three figure:first-child img { aspect-ratio: 4 / 3; }
