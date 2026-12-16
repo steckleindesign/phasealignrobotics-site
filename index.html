@@ -22,7 +22,8 @@
     <span>Phase Align Robotics</span>
   </a>
   <nav>
-    <a href="#does">What it does</a>
+    <a href="#jobs">Jobs</a>
+    <a href="#does">First job</a>
     <a href="#tools">Tools</a>
     <a href="#nanobot">Nanobot</a>
     <a href="#log">Build log</a>
@@ -38,9 +39,18 @@
     <p class="kicker">Robots for the places people can't reach</p>
     <h1>Small robot. <span class="nb">Many jobs.</span></h1>
     <p class="lede">Nanobot is a hand-sized household robot for the jobs at floor level and the places larger robots can't reach. Its first job: finding and picking up what you dropped, even under the couch or the bed. Built first for older adults and anyone who can't easily bend down.</p>
-    <p class="lede">One body, <a href="#tools">interchangeable tools</a>. It is still in development, and this page shows what works today and what doesn't yet.</p>
+    <p class="jobs-head">Jobs it is being built for</p>
+    <ul class="jobline">
+      <li class="first"><a href="#does">Pick up what you dropped</a></li>
+      <li><a href="#jobs">Find lost things</a></li>
+      <li><a href="#jobs">Clear pins and screws</a></li>
+      <li><a href="#jobs">Sweep under furniture</a></li>
+      <li><a href="#jobs">Wipe small spills</a></li>
+      <li><a href="#jobs">See under furniture</a></li>
+    </ul>
+    <p class="lede small">One body, <a href="#tools">interchangeable tools</a>. Still in development: the first job is in testing, the others are planned, and this page marks which is which.</p>
     <p class="cta">
-      <a class="btn primary" href="#does">What it will do</a>
+      <a class="btn primary" href="#jobs">What it will do</a>
       <a class="btn" href="#follow">Follow the build</a>
     </p>
   </div>
@@ -50,10 +60,57 @@
   </figure>
 </section>
 
+<section id="jobs">
+  <div class="label">01 / the platform</div>
+  <h2>One robot for the jobs at floor level</h2>
+  <p class="lede">Every home has small jobs below knee height and under furniture, where bending is hard and larger robots don't fit. Nanobot is built to get there by itself. What it does when it arrives depends on the tool it carries and the software it runs.</p>
+  <p class="status"><strong>The hard part is the same for every job:</strong> see the floor, get to the right spot with nobody steering, and place the body exactly. That is what we are building first. After that, each new job is a small tool and some software, not a new robot.</p>
+
+  <ul class="steps jobs">
+    <li>
+      <span class="chip testing">First job, in testing</span>
+      <h3>Pick up what you dropped</h3>
+      <p>Earbuds, pills, coins, keys: from the open floor or from under the couch, brought back to where you can take them without bending.</p>
+      <p class="now">Today: finds an AirPod and walks to it unaided. Pickup is in testing.</p>
+    </li>
+    <li>
+      <span class="chip testing">In testing</span>
+      <h3>Find what you lost</h3>
+      <p>Tell it what is missing and roughly where. It searches under and behind furniture and shows you where the thing is.</p>
+      <p class="now">Today: recognises eleven kinds of item and searches a small area by itself.</p>
+    </li>
+    <li>
+      <span class="chip testing">In testing</span>
+      <h3>See where you can't</h3>
+      <p>A live picture and a heat picture from floor level: under the fridge, behind the couch, at the back of a cabinet.</p>
+      <p class="now">Today: carries a camera and a thermal camera; the picture is watched on a laptop. No app yet.</p>
+    </li>
+    <li>
+      <span class="chip planned">Planned</span>
+      <h3>Clear sharp and metal bits</h3>
+      <p>Screws, pins, needles and staples, lifted with a magnet before a bare foot or a pet finds them.</p>
+      <p class="now">Today: it recognises screws and paperclips. The magnet is not built.</p>
+    </li>
+    <li>
+      <span class="chip concept">Idea</span>
+      <h3>Sweep where the vacuum can't</h3>
+      <p>Brush crumbs and dust out from under low furniture to where a vacuum or a person can get them.</p>
+      <p class="now">Today: not started.</p>
+    </li>
+    <li>
+      <span class="chip concept">Idea</span>
+      <h3>Wipe a small spill</h3>
+      <p>A cloth or a sponge under the body, pressed down and moved by the legs.</p>
+      <p class="now">Today: not started.</p>
+    </li>
+  </ul>
+  <p class="aside">The first job is the one we can show today. It comes first because it uses every part of the robot that the other jobs need.</p>
+</section>
+
 <section id="does">
-  <div class="label">01 / the job</div>
-  <h2>What it is meant to do</h2>
-  <p class="lede">One job, start to finish: find the thing, fetch it, and bring it to where a hand can take it without bending down. Each step is marked with where it really stands today.</p>
+  <div class="label">02 / first job</div>
+  <h2>The first job, start to finish</h2>
+  <p class="lede">Find the thing, fetch it, and bring it to where a hand can take it without bending down. Each step is marked with where it really stands today.</p>
 
   <ol class="steps">
     <li>
@@ -114,7 +171,7 @@
 </section>
 
 <section id="tools">
-  <div class="label">02 / tools</div>
+  <div class="label">03 / tools</div>
   <h2>One robot, changeable tools</h2>
   <p class="lede">Picking things up is the first job, not the only one. Nanobot can shift, turn, tilt and lower its body with all four feet planted, so most tools need no motor of their own: a pad, a magnet or a brush under the belly is aimed by the legs. Tools that do need a motor plug into spare outputs on the main board.</p>
   <p class="status"><strong>Two of these exist today.</strong> The rest are ideas we have not built or tested.</p>
@@ -137,7 +194,7 @@
 </section>
 
 <section id="nanobot" class="robot">
-  <div class="label">03 / walks</div>
+  <div class="label">04 / walks</div>
   <h2>Nanobot</h2>
   <p class="lede">A four-legged robot that fits in your hand. It walks with no cables, on its own battery, and carries a small computer, a camera that recognises items and a thermal camera. Legs let it step over rug edges, thresholds and cables that stop small wheels.</p>
   <figure class="wide closeup">
@@ -178,7 +235,7 @@
 </section>
 
 <section id="log">
-  <div class="label">04 / progress</div>
+  <div class="label">05 / progress</div>
   <h2>Build log</h2>
   <ol class="log">
     <li><time datetime="2026-12-14">14 Dec 2026</time><p>Nanobot walked to an AirPod with nobody steering and stopped about 2 cm from it: a few steps, stand still, look, correct, repeat. Trying to steer while walking failed first, because the camera blurs in room light when the robot moves. Printed covers ordered.</p></li>
@@ -192,14 +249,14 @@
 </section>
 
 <section id="who">
-  <div class="label">05 / who</div>
+  <div class="label">06 / who</div>
   <h2>Who is building this</h2>
   <p class="lede">Phase Align Robotics is one engineer in New York, with four years of experience designing FPGAs and software for big tech and scientific instruments.</p>
   <p class="lede">Everything on this page was designed and built by the same person: the main boards, the firmware, the printed parts and the vision software.</p>
 </section>
 
 <section id="follow" class="follow">
-  <div class="label">06 / follow</div>
+  <div class="label">07 / follow</div>
   <h2>Follow the build</h2>
   <p class="lede">Short videos of each day's progress go on Instagram.</p>
   <p class="cta">

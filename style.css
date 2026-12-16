@@ -87,6 +87,13 @@ h3 { font-size: 20px; line-height: 1.25; letter-spacing: -0.01em; margin: 12px 0
 .tools h3 { margin: 0; font-size: 17px; }
 .tools p { margin: 0; color: var(--muted); font-size: 15.5px; line-height: 1.5; }
 .tools .chip { align-self: center; white-space: nowrap; }
+.jobs-head { font: 12px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin: 0 0 10px; }
+.jobline { list-style: none; margin: 0 0 22px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.jobline a { display: block; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font: 13px var(--mono); color: var(--text); text-decoration: none; background: var(--panel); }
+.jobline a:hover { border-color: var(--accent); color: var(--accent); }
+.jobline .first a { border-color: var(--accent); color: var(--accent); }
+.lede.small { font-size: 16px; margin-bottom: 24px; }
+.steps.jobs { margin-bottom: 0; }
 .status { margin: 0 0 32px; padding: 14px 18px; border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 8px 8px 0; max-width: 78ch; }
 .gallery.pair { grid-template-columns: 1fr 1fr; }
 .readout { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; font: 12.5px/1.5 var(--mono); }
@@ -118,6 +125,7 @@ footer p { margin: 0; }
   .hero-text { text-align: center; }
   .hero .lede { margin-left: auto; margin-right: auto; }
   .hero .cta { justify-content: center; }
+  .jobline { justify-content: center; }
   .hero figcaption { text-align: center; }
   .specs { grid-template-columns: repeat(2, 1fr); }
   .gallery.three, .gallery.two, .gallery.pair, .gallery.quad { grid-template-columns: 1fr; }
