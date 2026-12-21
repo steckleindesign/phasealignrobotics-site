@@ -121,6 +121,13 @@ figure.wide.later { margin: 32px 0 0; }
 .aside { margin: 28px 0 0; color: var(--muted); font-size: 15px; max-width: 78ch; }
 .duo { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; margin: 0 0 32px; }
 .duo figure.clip.tall video { aspect-ratio: 9 / 16; }
+.duo.reve { grid-template-columns: 981fr 1220fr; }
+.duo.reve figure.clip video { aspect-ratio: 720 / 590; }
+.gallery.trio { grid-template-columns: repeat(3, 1fr); margin-bottom: 8px; }
+.gallery video { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 10%; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); }
+h3.rev { font-size: clamp(24px, 3vw, 32px); margin: 56px 0 8px; padding-top: 28px; border-top: 1px solid var(--line); }
+h3.rev span { font: 13px var(--mono); color: var(--accent); text-transform: uppercase; letter-spacing: 0.12em; margin-left: 12px; vertical-align: middle; }
+.revnote { color: var(--muted); max-width: 78ch; margin: 0 0 24px; }
 .hero figure { width: 100%; }
 .hero figure video { aspect-ratio: 16 / 9; }
 .hero figcaption { max-width: 100ch; }
@@ -152,7 +159,8 @@ footer p { margin: 0; }
   .hero figcaption { text-align: center; }
   .vision-pair { grid-template-columns: 1fr; }
   .vision-pair .dock img { aspect-ratio: 4 / 3; }
-  .duo { grid-template-columns: 1fr; }
+  .duo, .duo.reve { grid-template-columns: 1fr; }
+  .gallery.trio { grid-template-columns: 1fr; }
   .duo figure.clip.tall { max-width: 320px; margin: 0 auto; }
   .specs { grid-template-columns: repeat(2, 1fr); }
   .gallery.three, .gallery.two, .gallery.pair, .gallery.quad { grid-template-columns: 1fr; }

@@ -139,19 +139,9 @@
 </section>
 
 <section id="nanobot" class="robot">
-  <div class="label">04 / walks</div>
+  <div class="label">04 / the robot</div>
   <h2>Nanobot</h2>
   <p class="lede">A four-legged robot that fits in your hand. It carries a small computer and a camera that recognises items, and it has walked with no cables on its own battery. Legs let it step over rug edges, thresholds and cables that stop small wheels.</p>
-  <div class="duo">
-    <figure class="closeup">
-      <img loading="lazy" src="img/nanobot-closeup.jpg" alt="Close view of Nanobot standing on a wood floor with no cables attached: the camera sits in a white bracket at the front, a small computer board behind it, the main board with green LEDs on top, and twelve blue servos on four black legs" width="1200" height="958">
-      <figcaption>The robot on 14 December 2026, before the rev E board went on: no cables, camera at the front, computer and main board on top, battery in the middle.</figcaption>
-    </figure>
-    <figure class="clip tall">
-      <video src="img/nanobot-walk-to-airpod.mp4" poster="img/nanobot-walk-to-airpod-poster.jpg" width="540" height="960" muted loop playsinline controls preload="none" aria-label="Video, seen from above: Nanobot, with no cables attached and nobody steering, walks across a woven rug in short stages towards an AirPod and stops standing over it"></video>
-      <figcaption>An earlier run, 14 December 2026, on its own battery with no cables: nobody is steering as it finds the AirPod and walks to it. The pickup pad was not fitted yet. Shown at twice real speed.</figcaption>
-    </figure>
-  </div>
 
   <dl class="specs">
     <div><dt>Legs</dt><dd>4 legs, 12 servos</dd></div>
@@ -162,16 +152,24 @@
     <div><dt>Firmware</dt><dd>our own, written from scratch</dd></div>
   </dl>
 
-  <p class="status"><strong>Where it stands, 21 December:</strong> retrieves an AirPod from under a couch with nobody steering, in tests: one item, one room, power by cable. Next: the same run on battery, more kinds of item, and the scoop and leg moves guided by the camera. The rev E main board and the sensor deck arrived on 16 December and run the robot in the video above; the lidar is not connected yet.</p>
+  <p class="status"><strong>Where it stands, 21 December:</strong> retrieves an AirPod from under a couch with nobody steering, in tests: one item, one room, power by cable. Next: the same run on battery, more kinds of item, and the scoop and leg moves guided by the camera.</p>
 
-  <div class="gallery quad">
+  <h3 class="rev">Rev E <span>the current build</span></h3>
+  <p class="revnote">Our rev E main board with a sensor deck on top for the computer, the cameras and a lidar. The boards arrived on 16 December, and this build did the retrieval in the video at the top of the page. The lidar is mounted but the software does not use it yet.</p>
+  <div class="duo reve">
     <figure>
-      <img loading="lazy" src="img/nanobot-stair.jpg" alt="Nanobot reaching down from one stair step to the next" width="1200" height="1600">
-      <figcaption>Bridging a stair step</figcaption>
+      <img loading="lazy" src="img/nanobot-rev-e.jpg" alt="Close view of the rev E Nanobot on a green cloth: a round black lidar on top, a small computer board below it, a black bracket at the front holding a camera and a second sensor, two stacked green circuit boards under that, and twelve black servos on four legs with loose servo leads looping around the body" width="1400" height="1427">
+      <figcaption>Rev E, December 2026: lidar on top, the computer under it, the camera bracket at the front, then the sensor deck and the main board. Power comes by cable.</figcaption>
     </figure>
+    <figure class="clip">
+      <video src="img/nanobot-rev-e-walk.mp4" poster="img/nanobot-rev-e-walk-poster.jpg" width="720" height="590" muted loop playsinline controls preload="none" aria-label="Video: the rev E Nanobot, with a lidar on top and a red and black power cable trailing behind, walks across a wood floor while the camera moves round to its front"></video>
+      <figcaption>First walks on rev E, 17 December 2026, the day after the boards arrived. Steered by typed commands, power by cable.</figcaption>
+    </figure>
+  </div>
+  <div class="gallery trio">
     <figure>
-      <img loading="lazy" src="img/board-rev-d.jpg" alt="The rev D main circuit board, top side" width="1600" height="1200">
-      <figcaption>Main board, rev D: power for twelve servos and the processor on one board</figcaption>
+      <video src="img/nanobot-rev-e-shell-circle.mp4" poster="img/nanobot-rev-e-shell-circle-poster.jpg" width="540" height="960" autoplay muted loop playsinline preload="metadata" aria-label="Video: Nanobot wearing a grey box-shaped shell with two round eye openings stands on a table and moves its body round in a circle while all four feet stay planted"></video>
+      <figcaption>Rev E in its first printed shell, moving its body in a circle with all four feet planted</figcaption>
     </figure>
     <figure>
       <img loading="lazy" src="img/board-rev-e-render.jpg" alt="Computer rendering of the rev E main board" width="908" height="552">
@@ -180,6 +178,25 @@
     <figure class="is-concept">
       <img loading="lazy" src="img/shell-concept-render.jpg" alt="Computer rendering of Nanobot with a sand-coloured body shell and a dark brown head with two round eyes, on four dark legs" width="1200" height="900">
       <figcaption><strong>Rendering.</strong> A shell to hide the wiring and give it a face. A first print has been test-fitted; its eye openings are taller than drawn here.</figcaption>
+    </figure>
+  </div>
+
+  <h3 class="rev">Rev D <span>the first build that walked</span></h3>
+  <p class="revnote">The earlier main board. This build made the first walks with no cables, and a rev D board still runs the second prototype that carries the scoop.</p>
+  <div class="duo">
+    <figure class="closeup">
+      <img loading="lazy" src="img/nanobot-closeup.jpg" alt="Close view of Nanobot standing on a wood floor with no cables attached: the camera sits in a white bracket at the front, a small computer board behind it, the main board with green LEDs on top, and twelve blue servos on four black legs" width="1200" height="958">
+      <figcaption>The robot on 14 December 2026, before the rev E board went on: no cables, camera at the front, computer and main board on top, battery in the middle.</figcaption>
+    </figure>
+    <figure class="clip tall">
+      <video src="img/nanobot-walk-to-airpod.mp4" poster="img/nanobot-walk-to-airpod-poster.jpg" width="540" height="960" muted loop playsinline controls preload="none" aria-label="Video, seen from above: Nanobot, with no cables attached and nobody steering, walks across a woven rug in short stages towards an AirPod and stops standing over it"></video>
+      <figcaption>An earlier run, 14 December 2026, on its own battery with no cables: nobody is steering as it finds the AirPod and walks to it. The pickup pad was not fitted yet. Shown at twice real speed.</figcaption>
+    </figure>
+  </div>
+  <div class="gallery trio">
+    <figure>
+      <img loading="lazy" src="img/board-rev-d.jpg" alt="The rev D main circuit board, top side" width="1600" height="1200">
+      <figcaption>Main board, rev D: power for twelve servos and the processor on one board</figcaption>
     </figure>
   </div>
   <p class="aside">Also on the bench: Femtobot, a four-wheeled robot low enough to drive under a fridge. Its first chassis is printed; Nanobot comes first.</p>
