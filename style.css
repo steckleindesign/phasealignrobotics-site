@@ -115,6 +115,7 @@ h3 { font-size: 20px; line-height: 1.25; letter-spacing: -0.01em; margin: 12px 0
 .is-concept img { border-style: dashed; border-color: #5a4f6e; }
 figure.wide { margin: 0 0 28px; }
 figure.wide.later { margin: 32px 0 0; }
+#vision figure.wide { margin: 0; }
 .aside { margin: 28px 0 0; color: var(--muted); font-size: 15px; max-width: 78ch; }
 .duo { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; margin: 0 0 32px; }
 .duo figure.clip.tall video { aspect-ratio: 9 / 16; }
