@@ -98,7 +98,7 @@ h3 { font-size: 20px; line-height: 1.25; letter-spacing: -0.01em; margin: 12px 0
 .toolhead p { margin: 0; color: var(--muted); font-size: 15.5px; line-height: 1.5; max-width: 62ch; }
 .jobs-head { font: 12px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin: 0 0 10px; }
 .jobline { list-style: none; margin: 0 0 22px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.jobline a { display: block; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font: 13px var(--mono); color: var(--text); text-decoration: none; background: var(--panel); }
+.jobline a, .jobline span { display: block; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font: 13px var(--mono); color: var(--text); text-decoration: none; background: var(--panel); }
 .jobline a:hover { border-color: var(--accent); color: var(--accent); }
 .jobline .first a { border-color: var(--accent); color: var(--accent); }
 .lede.small { font-size: 16px; margin-bottom: 24px; }
