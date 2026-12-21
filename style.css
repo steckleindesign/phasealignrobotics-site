@@ -73,7 +73,7 @@ h3 { font-size: 20px; line-height: 1.25; letter-spacing: -0.01em; margin: 12px 0
 .hero-head h1 { margin-bottom: 0; }
 .hero-intro .lede { margin-bottom: 20px; }
 .hero-img, .hero-jobs { grid-column: 1 / -1; }
-.hero-jobs .lede.small { margin-bottom: 0; max-width: 78ch; }
+.hero-jobs .jobline { margin-bottom: 0; }
 
 /* the job, step by step, each with its real status */
 .steps { list-style: none; margin: 0 0 44px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
