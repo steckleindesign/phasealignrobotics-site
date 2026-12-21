@@ -23,7 +23,6 @@
   </a>
   <nav>
     <a href="#jobs">Jobs</a>
-    <a href="#does">First job</a>
     <a href="#tools">Tools</a>
     <a href="#nanobot">Nanobot</a>
     <a href="#log">Build log</a>
@@ -53,7 +52,7 @@
   <div class="hero-jobs">
     <p class="jobs-head">Jobs it is being built for. One body, <a href="#tools">interchangeable tools</a>.</p>
     <ul class="jobline">
-      <li class="first"><a href="#does">Pick up what you dropped</a></li>
+      <li class="first"><span>Pick up what you dropped</span></li>
       <li><span>Pick up toys</span></li>
       <li><span>Organize rooms</span></li>
       <li><span>Clear loose cables</span></li>
@@ -76,71 +75,8 @@
 
 </section>
 
-<section id="does">
-  <div class="label">02 / first job</div>
-  <h2>The first job, start to finish</h2>
-  <p class="lede">Find the thing, fetch it, and bring it to where a hand can take it without bending down. Built first for older adults and anyone who can't easily bend down. Each step is marked with where it really stands today.</p>
-
-  <ol class="steps">
-    <li>
-      <span class="chip works">Working</span>
-      <h3>1. Find it</h3>
-      <p>A camera low to the floor recognises small items by itself, on the camera's own chip. It knows eleven kinds so far, from earbuds and keys to screws and paperclips.</p>
-      <p class="now">Today: found 33 of 42 items in test pictures of a real apartment floor. Under the couch it uses a detector trained for one item, an AirPod.</p>
-    </li>
-    <li>
-      <span class="chip works">Working in tests</span>
-      <h3>2. Walk to it</h3>
-      <p>Nobody steers. The robot takes a few steps, stands still to look, corrects its heading and steps again. Its camera can't see the floor nearer than about 20 cm, so it walks the last stretch from memory.</p>
-      <p class="now">Today: starts about a metre away, walks under a couch and ends with its pad over the AirPod.</p>
-    </li>
-    <li>
-      <span class="chip works">Working in tests</span>
-      <h3>3. Pick it up</h3>
-      <p>A sticky pad under the belly for light things: the robot stands over the item and crouches onto it. A scoop tray with a closing finger for everything else.</p>
-      <p class="now">Today: the pad picked up the AirPod unaided in 10 runs out of 10. The scoop is fitted on a second prototype and has picked up a Lego brick with a scripted move.</p>
-    </li>
-    <li>
-      <span class="chip works">Working in tests</span>
-      <h3>4. Bring it back</h3>
-      <p>Carry the item out from under the furniture and back to the dock beside the couch or the bed.</p>
-      <p class="now">Today: walks back out to where it started and sits down so the item can be taken. A worn pad dropped the AirPod on the way in 3 runs; with a new pad it arrived 3 times out of 3. There is no dock yet.</p>
-    </li>
-    <li>
-      <span class="chip concept">Concept</span>
-      <h3>5. Hand it over, recharge</h3>
-      <p>The dock is a small side table. The robot walks in at floor level, a platform lifts it to arm height so the item can be taken without bending, and it charges while it waits.</p>
-      <p class="now">Today: a drawing only.</p>
-    </li>
-    <li>
-      <span class="chip planned">Planned</span>
-      <h3>Always: stay out of the way</h3>
-      <p>A robot on the floor must never be a trip hazard. It holds still whenever someone nearby is moving and works only when people are seated or away.</p>
-      <p class="now">Today: a design rule, not yet in the software.</p>
-    </li>
-  </ol>
-
-  <div class="gallery pair">
-    <figure>
-      <img loading="lazy" src="img/nanobot-pov-airpod.jpg" alt="View from the robot's camera, a few centimetres above a wood floor: an AirPod lies ahead with a green box around it and the label earbud 93%" width="640" height="480">
-      <dl class="readout">
-        <div><dt>Label</dt><dd>earbud</dd></div>
-        <div><dt>Score</dt><dd>93%</dd></div>
-        <div><dt>Taken</dt><dd>14 Dec 2026, 16:54</dd></div>
-        <div><dt>Camera</dt><dd>Raspberry Pi AI Camera, 640 × 480</dd></div>
-        <div><dt>Detector</dt><dd>ours, running on the camera's chip</dd></div>
-      </dl>
-      <figcaption>What Nanobot sees: an AirPod on the floor, found by the robot itself. The box and label are drawn by the robot; the frame is uncropped.</figcaption>
-    </figure>
-    <figure class="is-concept">
-      <img loading="lazy" src="img/concept-dock.jpg" alt="Illustration of a wooden side table beside a couch with two open levels: a small four-legged robot sits on the upper shelf, and the lower bay has charging contacts on its floor and lift rails at the back" width="1400" height="1050">
-      <figcaption><strong>Concept illustration, computer-generated.</strong> The dock: in at floor level to charge, lifted to arm height to hand over. Not built yet, and the robot drawn here is not the real one.</figcaption>
-    </figure>
-  </div>
-</section>
-
 <section id="tools">
-  <div class="label">03 / tools</div>
+  <div class="label">02 / tools</div>
   <h2>One robot, changeable tools</h2>
   <p class="lede">Picking things up is the first job, not the only one. Nanobot has no arm: the legs it walks on do the work. It can shift, turn, tilt and lower its body with all four feet planted, so most tools need no motor of their own. They come in two kinds: tools that ride on the body, and tools that sit on a leg. The few that do need a motor plug into spare outputs on the main board.</p>
   <p class="status"><strong>Three of these exist today.</strong> The rest are ideas we have not built or tested.</p>
@@ -190,7 +126,7 @@
 </section>
 
 <section id="nanobot" class="robot">
-  <div class="label">04 / walks</div>
+  <div class="label">03 / walks</div>
   <h2>Nanobot</h2>
   <p class="lede">A four-legged robot that fits in your hand. It carries a small computer and a camera that recognises items, and it has walked with no cables on its own battery. Legs let it step over rug edges, thresholds and cables that stop small wheels.</p>
   <div class="duo">
@@ -237,7 +173,7 @@
 </section>
 
 <section id="log">
-  <div class="label">05 / progress</div>
+  <div class="label">04 / progress</div>
   <h2>Build log</h2>
   <ol class="log">
     <li><time datetime="2026-12-20">20 Dec 2026</time><p>Legs as tools. On a second prototype, a front leg pulled a Lego brick out of a wall corner, and the scoop tray, now fitted with its closing finger, picked the brick up. Both are scripted moves for now. A one-minute video of the retrieval and these moves is at the top of this page.</p></li>
@@ -254,14 +190,14 @@
 </section>
 
 <section id="who">
-  <div class="label">06 / who</div>
+  <div class="label">05 / who</div>
   <h2>Who is building this</h2>
   <p class="lede">Phase Align Robotics is one engineer in New York, with four years of experience designing FPGAs and software for big tech and scientific instruments.</p>
   <p class="lede">Everything on this page was designed and built by the same person: the main boards, the firmware, the printed parts and the vision software.</p>
 </section>
 
 <section id="follow" class="follow">
-  <div class="label">07 / follow</div>
+  <div class="label">06 / follow</div>
   <h2>Follow the build</h2>
   <p class="lede">Short videos of each day's progress go on Instagram.</p>
   <p class="cta">
