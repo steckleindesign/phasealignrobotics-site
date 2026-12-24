@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G1 and G4 · Rev F front feet | Phase Align Robotics</title>
+<link rel="stylesheet" href="style.css">
+<style>
+main{padding-block:40px}nav.links{display:flex;flex-wrap:wrap;margin-bottom:40px}nav.links a{color:var(--accent)}
+h1{font-size:clamp(36px,5vw,62px)}h2{font-size:clamp(22px,3vw,30px);margin-top:18px}
+.picker{display:flex;gap:8px;margin-bottom:26px}.picker button{cursor:pointer;background:var(--panel);color:var(--text)}
+.picker button[aria-pressed=true]{border-color:var(--accent)}button::before{display:inline-block;content:"";width:12px;height:12px;background:#bd7558;border-radius:50%;margin-right:10px}button+button::before{background:#aebaaa}
+.pairfeet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+article p{color:var(--muted)}figure a{display:block;cursor:zoom-in}.measure{color:var(--accent);font:15px var(--mono)}
+.note{padding-top:22px;border-top:1px solid var(--line);margin-top:32px;max-width:77ch}
+@media(max-width:710px){.pairfeet{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<nav class="links"><a href="index.html#rev-f">← Rev F</a><a href="rev-f-studies.html#hybrids">H1–H5 hybrid layouts</a></nav>
+<div class="label">Rev F / H3 twin pockets</div>
+<h1>Two ways to stand on a claw</h1>
+<p class="lede">The fixed jaw supports the robot while the moving finger stays clear of the floor. Both concepts use the same XL330 chassis, two open trays and two front claws.</p>
+<div class="picker" aria-label="Finish"><button class="btn" aria-pressed="true" data-color="clay">Clay</button><button class="btn" aria-pressed="false" data-color="sage">Pale Sage</button></div>
+<div class="pairfeet">
+<article>
+<div class="label">G1 / Integrated claw</div>
+<figure><a href="img/revf/feet/g1-clay-detail.webp"><img src="img/revf/feet/g1-clay-detail.webp" alt="The fixed jaw rests on a narrow TPU shoe with the moving finger open above the floor."></a></figure>
+<h2>Stock claw with a narrow shoe</h2>
+<div class="measure">17.9 mm open finger clearance</div>
+<p>The Boards on Edge claw replaces the Low Drawer shin. A single TPU shoe wraps around the fixed jaw and forms the sole.</p>
+<figure><a href="img/revf/feet/g1-clay.webp"><img src="img/revf/feet/g1-clay.webp" alt="H3 standing on the two G1 claw shoes and its rear feet."></a><figcaption>G1 · Standing with 70 mm front ankle height</figcaption></figure>
+</article>
+<article>
+<div class="label">G4 / Braced fixed jaw</div>
+<figure><a href="img/revf/feet/g4-clay-detail.webp"><img src="img/revf/feet/g4-clay-detail.webp" alt="Two ribs brace the fixed jaw above a broad rubber tread."></a></figure>
+<h2>Wider heel with a treaded sole</h2>
+<div class="measure">22.9 mm open finger clearance</div>
+<p>A proposed braced heel extends the fixed jaw onto a 29 × 33 mm sole. The extra 5 mm under the shoe may make floor pickup harder.</p>
+<figure><a href="img/revf/feet/g4-clay.webp"><img src="img/revf/feet/g4-clay.webp" alt="H3 standing on two wide G4 soles and its rear feet."></a><figcaption>G4 · Standing with 75 mm front ankle height</figcaption></figure>
+</article>
+</div>
+<p class="note"><strong>Static CAD check.</strong> Both models place all four soles on the floor with the belly 41.4 mm above it. Clearance is measured to the lowest point on the moving pad at the opening shown. Joint fit, load capacity, walking, floor pickup and transfer to the trays still need testing.</p>
+</main>
+<script>
+const buttons=document.querySelectorAll('.picker button')
+for(const button of buttons)button.onclick=()=>{
+ for(const b of buttons)b.setAttribute('aria-pressed',String(b===button))
+ for(const img of document.querySelectorAll('figure img')){
+  const path=img.getAttribute('src').replace(/-(clay|sage)/,'-'+button.dataset.color)
+  img.src=path
+  img.parentElement.href=path
+ }
+}
+</script>
+</body>
+</html>
