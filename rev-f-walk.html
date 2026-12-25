@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>Nanobot playground · Phase Align Robotics</title>
+<style>
+
+*{box-sizing:border-box}body{background:#0b100f;color:#eef5f2;font:16px/1.45 system-ui;margin:0}main{max-width:1450px;margin:auto;padding:22px 3vw}a,.tag{color:#73e9af;text-decoration:none;font:13px monospace}h1{font-size:clamp(26px,3.3vw,44px);letter-spacing:-.045em;margin:14px 0}p{color:#a9bdb6;margin:8px 0}header,.bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px}header{justify-content:space-between}.layout{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:20px}aside{background:#131d19;border:1px solid #2a3932;border-radius:14px;padding:16px}button{font:500 14px system-ui;border:1px solid #35473f;color:#f2faf7;background:#16201c;padding:8px 11px;border-radius:7px;cursor:pointer}button:hover{border-color:#73e9af}button[aria-pressed=true]{background:#94edbd;color:#10261c;border-color:transparent}#stage{position:relative;overflow:hidden;isolation:isolate;background:#e8eae5;border-radius:12px;height:clamp(400px,58vh,710px);margin:10px 0;touch-action:none;cursor:grab}#stage:active{cursor:grabbing}canvas{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}.stamp{position:absolute;top:15px;left:16px;color:#213a30;font:600 14px monospace;background:#ffffffbd;padding:6px 10px;border-radius:5px}#buttons{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}#buttons button{text-align:left}aside p,small{font-size:14px;color:#b4c6bf}table{width:100%;font:13px monospace;text-align:right;border-collapse:collapse}td,th{border-bottom:1px solid #31413b;padding:7px 0}th{color:#aebeb7;font-weight:400}td:first-child,th:first-child{text-align:left}h2{font-size:19px;margin:14px 0 5px}.stats{display:flex;flex-wrap:wrap;gap:16px;margin:15px 0}b{display:block;font:600 17px monospace}.stats small{display:block;font-size:12px}button:focus-visible{outline:2px solid white}#gridpics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}#gridpics button{padding:0;overflow:hidden;text-align:left}#gridpics img{display:block;width:100%}#gridpics span{display:block;padding:9px}#note{margin:14px 0} @media(max-width:950px){.layout{display:block}#stage{height:clamp(290px,76vw,550px)}aside{margin-top:15px}#gridpics{grid-template-columns:1fr 1fr}button{padding:7px 9px;font-size:13px}}
+[hidden]{display:none!important}.joint{display:grid;grid-template-columns:52px minmax(0,1fr) 62px 8px;gap:9px;align-items:center;margin:11px 0}.joint label{font-size:14px}.joint input[type=range]{width:100%;height:26px;margin:0}.joint input[type=number]{font:14px monospace;width:100%;background:#0b100f;color:#f2faf7;border:1px solid #35473f;border-radius:6px;padding:6px 4px;text-align:right}input:focus-visible{outline:2px solid white}#legs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}#legs button{text-align:left}#why{min-height:2.9em;color:#ffc98a}#clawbar{margin-bottom:8px}aside .bar{margin-top:8px}.presets{margin-top:18px;border-top:1px solid #2a3932;padding-top:14px}
+#reach-controls{margin:8px 0 12px}#reach-controls input{flex:1;min-width:56px;accent-color:#73e9af}#play{background:#94edbd;color:#10261c}#reach-controls strong{color:#94edbd}
+
+.joint{grid-template-columns:84px minmax(0,1fr) 84px}.joint output{font:13px monospace;text-align:right;color:#dbe9e3}#gaits,#moves,#chores{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}#moves{grid-template-columns:1fr 1fr 1fr}#moves button{padding:8px 4px;font-size:13px}
+#pad{position:relative;width:150px;height:150px;border-radius:50%;background:#0b100f;border:1px solid #35473f;margin:10px auto;touch-action:none;cursor:pointer}#pad:before,#pad:after{content:"";position:absolute;background:#2a3932}#pad:before{left:50%;top:8px;bottom:8px;width:1px}#pad:after{top:50%;left:8px;right:8px;height:1px}
+#knob{position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;background:#94edbd;pointer-events:none}#pad span{position:absolute;font:11px monospace;color:#8fa39b;pointer-events:none}#pad .f{top:4px;left:50%;transform:translateX(-50%)}#pad .l{left:6px;top:50%;transform:translateY(-130%)}
+input[type=range]{accent-color:#73e9af}#chart{display:block;position:static;width:100%;height:92px;margin:8px 0}#gaittext{min-height:2.9em}#task{min-height:1.5em;color:#94edbd}#chores button:first-child{grid-column:1/-1}.sec{margin-top:16px;border-top:1px solid #2a3932;padding-top:14px}
+</style>
+<main>
+<a href="index.html#rev-f">← The next Nanobot</a> · <a href="rev-f-poses.html">Move every joint</a>
+<header><h1>Nanobot playground</h1><div class="bar" id="colors"></div></header>
+<p>Click a toy brick or a sock and Nanobot walks over, picks it up with a claw and drops it in its tray. Or steer it yourself: push the dot, press a move, or use the keys W A S D to go, Q and E to turn, space to stop. Drag the picture to look around.</p>
+<div class="layout">
+<section>
+<div id="views" class="bar"></div>
+<div id="stage"><canvas id="ground"></canvas><canvas id="robot"></canvas></div>
+<div class="bar"><button id="pause">Pause</button><button id="slow">Slow motion</button><button id="again">Start over</button><button id="follow">Follow the robot</button><button id="feet">Footprints and balance</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
+<div class="stats"></div>
+<p id="why" role="status"></p>
+</section>
+<aside>
+<div class="tag">TIDY UP</div>
+<div id="chores"></div>
+<p id="task" role="status"></p>
+<div class="sec"><div class="tag">GAIT</div>
+<div id="gaits"></div>
+<p id="gaittext"></p>
+<canvas id="chart" aria-label="Which feet are on the floor through one cycle"></canvas>
+<small>Bars show when each foot is on the floor. FL front left, FR front right, RL rear left, RR rear right.</small></div>
+<div class="sec"><div class="tag">STEER</div>
+<div id="pad" aria-label="Direction and speed"><span class="f">forward</span><span class="l">left</span><div id="knob"></div></div>
+<div id="moves"></div></div>
+<div class="sec"><div class="tag">ADJUST</div>
+<div id="sliders"></div></div>
+</aside>
+</div>
+<p id="note">This is a simulation of the current design, not a recording of a robot. The bricks and socks are simulated: they fall, slide, pile up and get pushed by whatever touches them. The robot is not: it moves exactly as commanded, with every joint angle worked out from where the feet and claws should be and kept inside the design’s limits. A step is shortened when a leg would run out of reach, parts would touch, or a joint would need to turn faster than its servo can. Motor strength, slipping feet and tipping over are not simulated, and a thing the claw closes on is simply held until the claw opens.</p>
+<p>Before it lifts a claw, Nanobot shifts its weight so the middle of its body (the dot) is inside the three feet that stay down (the green shape). Only the tray is loaded here: on this design the claws cannot reach inside the drawer.</p>
+<p><small>Each grid square is 25 mm. The camera and drawer face forward. The front feet are the claws. Bricks are 32 × 16 mm, socks about 110 mm long.</small></p>
+</main>
+<script src="img/revf/poses/geometry.js"></script>
+<script src="rev-f-physics.js"></script>
+<script src="rev-f-walk.js"></script>
+<script src="rev-f-play.js"></script>
+</html>

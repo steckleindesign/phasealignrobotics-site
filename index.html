@@ -22,13 +22,12 @@
     <span>Phase Align Robotics</span>
   </a>
   <nav>
-    <a href="#jobs">Applications</a>
     <a href="#tools">Tools</a>
-    <a href="#vision">Roadmap</a>
-    <a href="#rev-f">Rev F</a>
+    <a href="#vision">Future Vision</a>
+    <a href="#rev-f">Development</a>
     <a href="#nanobot">Specifications</a>
-    <a href="#log">Development</a>
-    <a href="#who">Who</a>
+    <a href="#log">Progress</a>
+    <a href="#who">Founder</a>
     <a href="#follow">Follow</a>
   </nav>
 </header>
@@ -44,14 +43,14 @@
     <p class="lede">Nanobot is a hand-sized household robot being developed to retrieve dropped belongings, tidy small spaces and perform everyday tasks in places larger robots cannot reach.</p>
     <p class="cta">
       <a class="btn primary" href="#jobs">Capabilities</a>
-      <a class="btn" href="#follow">Follow the build</a>
+      <a class="btn" href="#follow">Follow</a>
     </p>
   </div>
   <figure class="hero-img" id="demo">
     <video src="img/nanobot-demo.mp4" poster="img/nanobot-demo-poster.jpg" width="1280" height="720" autoplay muted loop playsinline controls preload="metadata" aria-label="One-minute video with captions and no sound: Nanobot walks under a couch, finds an AirPod with its own camera, presses a sticky pad onto it, walks back out and sits down, and a hand takes the AirPod. Then a second prototype pulls a Lego brick out of a wall corner with one leg and picks it up with a scoop."></video>
     <figcaption>Given a single start command, Nanobot locates an AirPod underneath a couch, retrieves it and returns without human steering. Experimental conditions: externally powered, single-room detection model, selected footage accelerated by 8×. Additional manipulation demonstrations are scripted.</figcaption>
   </figure>
-  <div class="hero-jobs">
+  <div class="hero-jobs" id="jobs" style="scroll-margin-top: 72px">
     <p class="jobs-head">Jobs it is being built for. One body, <a href="#tools">interchangeable tools</a>.</p>
     <ul class="jobline">
       <li class="first"><span>Pick up what you dropped</span></li>
@@ -69,16 +68,8 @@
   </div>
 </section>
 
-<section id="jobs">
-  <div class="label">01 / the platform</div>
-  <h2>One robot for the jobs at floor level</h2>
-  <p class="lede">Every home has small jobs below knee height and under furniture, where bending is hard and larger robots don't fit. Nanobot is built to do these jobs.</p>
-  <p class="status">The same twelve actuators that make Nanobot walk also enable it to perform useful physical work.</p>
-
-</section>
-
 <section id="tools">
-  <div class="label">02 / tools</div>
+  <div class="label">01 / tools</div>
   <h2>One robot, changeable tools</h2>
   <p class="lede">Picking things up is the first job, not the only one. Nanobot has no arm: the legs it walks on do the work. It can shift, turn, tilt and lower its body with all four feet planted, so most tools need no motor of their own. They come in two kinds: tools that ride on the body, and tools that sit on a leg. The few that do need a motor plug into spare outputs on the main board.</p>
   <div class="toolgroups">
@@ -119,58 +110,37 @@
 </section>
 
 <section id="vision">
-  <div class="label">03 / where it is going</div>
-  <h2>Future vision</h2>
-  <p class="lede">A finished robot you would want in your home: a smooth shell, tools that ride inside the body, a tray that carries what it picked up, and a dock that lifts it up to hand things over.</p>
-  <div class="vision-pair">
-  <figure class="is-concept bay">
-    <a href="img/concept-tool-bay.jpg"><img loading="lazy" src="img/concept-tool-bay.jpg" alt="Illustration of a sleek four-legged robot with a smooth shell and a camera at the front. A cutaway shows two trays inside its body: one holding a gripper tool, one holding an earbud case. Smaller panels show four tools, a gripper, a magnet, a sponge and a cloth roller, and the two trays lifted out." width="1672" height="941"></a>
-    <figcaption><strong>Future product concept.</strong> Not yet engineered or prototyped.</figcaption>
-  </figure>
-  <figure class="is-concept dock">
+  <div class="label">02 / future vision</div>
+  <h2>Modular home robotics</h2>
+  <p class="lede">Instead of requiring Nanobot to carry the weight and complexity of a long-reaching robotic arm, we're exploring compact elevator charging stations that provide access to elevated household surfaces. This would allow a small floor robot to deliver objects directly to someone sitting on a couch or lying in bed.</p>
+  <figure class="is-concept dock" style="max-width: 330px">
     <a href="img/concept-dock.jpg"><img loading="lazy" src="img/concept-dock.jpg" alt="Illustration of a wooden side table beside a couch with two open levels: a small four-legged robot sits on the upper shelf, and the lower bay has charging contacts on its floor and lift rails at the back" width="1400" height="1050"></a>
-    <figcaption><strong>Future product concept.</strong> Instead of requiring Nanobot to carry the weight and complexity of a long-reaching robotic arm, we're exploring compact elevator charging stations that provide access to elevated household surfaces. This would allow a small floor robot to deliver objects directly to someone sitting on a couch or lying in bed.</figcaption>
   </figure>
-  </div>
 </section>
 
 <section id="rev-f">
-  <div class="label">Rev F / In design</div>
-  <h2>The next Nanobot</h2>
-  <p class="lede">The next version is designed to pick things up with its front feet. Each one is also a claw: the robot walks on it, then uses it to lift something off the floor and drop it into the tray on its back.</p>
-  <p class="revnote">Everything here is a computer rendering of the current design. The first parts have not been printed yet.</p>
-  <div class="gallery pair">
-    <figure>
-      <a href="img/revf/stand-clay.webp"><img loading="lazy" width="1200" height="900" src="img/revf/stand-clay.webp" alt="Rendering of a four-legged robot in a clay orange finish, with an open cream tray on its back, one camera at the front, an open drawer below the camera and a claw on each front leg"></a>
-      <figcaption><strong>Clay</strong></figcaption>
-    </figure>
-    <figure>
-      <a href="img/revf/stand-sage.webp"><img loading="lazy" width="1200" height="900" src="img/revf/stand-sage.webp" alt="The same robot in a pale sage green finish"></a>
-      <figcaption><strong>Pale Sage</strong></figcaption>
-    </figure>
-  </div>
-  <p class="cta"><a class="btn primary" href="rev-f-poses.html">Rotate Nanobot and compare 12 poses →</a></p>
+  <div class="label">03 / development</div>
+  <h2>6th generation {Rev F}</h2>
+  <p class="lede">In development is Nanobot with claws on its 2 front legs, with the ability to grasp objects and carry them.</p>
   <div class="gallery trio">
     <figure>
+      <a href="img/revf/stand-clay.webp"><img loading="lazy" width="1200" height="900" src="img/revf/stand-clay.webp" alt="Rendering of a four-legged robot in a clay orange finish, with an open cream tray on its back, one camera at the front, an open drawer below the camera and a claw on each front leg"></a>
+    </figure>
+    <figure>
       <a href="img/revf/tray-clay.webp"><img loading="lazy" width="1200" height="900" src="img/revf/tray-clay.webp" alt="One front leg folded up over the body, its claw open above a red toy brick in the tray"></a>
-      <figcaption><strong>Legs that load the tray.</strong> A front leg swings up and over, and the claw lets go above the tray.</figcaption>
     </figure>
     <figure>
       <a href="img/revf/drawer-clay.webp"><img loading="lazy" width="1200" height="900" src="img/revf/drawer-clay.webp" alt="Front view with the lower drawer pulled part of the way out"></a>
-      <figcaption><strong>A drawer underneath.</strong> Extra storage that slides out of the front.</figcaption>
-    </figure>
-    <figure>
-      <a href="img/revf/inside-sage.webp"><img loading="lazy" width="1200" height="900" src="img/revf/inside-sage.webp" alt="View from above with the tray and lid removed: the circuit boards sit in a closed bay at the back, with a flat camera cable running forward over the drawer"></a>
-      <figcaption><strong>Electronics at the back.</strong> A wall separates the circuit boards from the drawer. Shown with the tray and lid off, servo cables left out.</figcaption>
     </figure>
   </div>
+  <p class="cta"><a class="btn primary" href="rev-f-poses.html">Move Nanobot’s legs in 3D →</a> <a class="btn" href="rev-f-walk.html">Watch it walk and tidy up →</a> <a class="btn" href="rev-f-poses.html#reach">See the claw reach into the tray →</a></p>
   <dl class="specs">
-    <div><dt>Size, standing</dt><dd>272 × 250 × 106 mm</dd></div>
-    <div><dt>Weight</dt><dd>about 735 g, estimated</dd></div>
+    <div><dt>Size, standing</dt><dd>250 × 250 × 100 mm</dd></div>
+    <div><dt>Weight</dt><dd>725 g, estimated</dd></div>
     <div><dt>Legs</dt><dd>4 legs, 12 DYNAMIXEL servos</dd></div>
     <div><dt>Claws</dt><dd>2, one on each front leg</dd></div>
-    <div><dt>Tray</dt><dd>114 × 102 mm inside</dd></div>
-    <div><dt>Camera</dt><dd>1 AI camera, facing forward</dd></div>
+    <div><dt>Tray</dt><dd>110 mm × 100 mm</dd></div>
+    <div><dt>Camera</dt><dd>Pi AI camera</dd></div>
   </dl>
 </section>
 
@@ -183,7 +153,7 @@
     <div><dt>Legs</dt><dd>4 legs, 12 servos</dd></div>
     <div><dt>Weight</dt><dd>350 g</dd></div>
     <div><dt>Main board</dt><dd>PCB designed in house, STM32G474 MCU</dd></div>
-    <div><dt>On board</dt><dd>Raspberry Pi Zero 2 W and an AI camera on our own sensor deck</dd></div>
+    <div><dt>On board</dt><dd>Raspberry Pi Zero 2 W, AI camera, and LiDAR on our own sensor deck</dd></div>
     <div><dt>Power</dt><dd>10 W typical, 30 W peak</dd></div>
     <div><dt>Firmware</dt><dd>designed in house, open source</dd></div>
   </dl>
@@ -201,24 +171,6 @@
       <figcaption>First walks on rev E, 17 December 2026, the day after the boards arrived. Steered by typed commands, power by cable.</figcaption>
     </figure>
   </div>
-  <div class="gallery quad">
-    <figure>
-      <a href="img/board-rev-e.jpg"><img loading="lazy" src="img/board-rev-e.jpg" alt="Photo of the rev E main circuit board on a blue mat, seen from above: a green board with a large square processor chip in the middle, four pink-topped capacitors, two grey power inductors, a USB-C socket and a round power socket on the left edge, and rows of black pin headers along the top and bottom edges" width="1400" height="1050"></a>
-      <figcaption>Rev E main board, as built: the processor in the middle, two power supplies for the servos, and sixteen servo outputs along the edges</figcaption>
-    </figure>
-    <figure>
-      <a href="img/deck-rev-a.jpg"><img loading="lazy" src="img/deck-rev-a.jpg" alt="Photo of the sensor deck circuit board on a blue mat, seen from above: a green board with an outlined area marked LIDAR on the left, three black printed posts, a long socket marked Raspberry Pi Zero 2 W in the middle and small white connectors on the right" width="1400" height="1050"></a>
-      <figcaption>The sensor deck that stacks on top of it: a socket for the Raspberry Pi, a place for the lidar, and connectors for the cameras. The black posts carry the shell.</figcaption>
-    </figure>
-    <figure>
-      <video src="img/nanobot-rev-e-shell-circle.mp4" poster="img/nanobot-rev-e-shell-circle-poster.jpg" width="540" height="960" autoplay muted loop playsinline preload="metadata" aria-label="Video: Nanobot wearing a grey box-shaped shell with two round eye openings stands on a table and moves its body round in a circle while all four feet stay planted"></video>
-      <figcaption>Rev E in its first printed shell, moving its body in a circle with all four feet planted</figcaption>
-    </figure>
-    <figure class="is-concept">
-      <img loading="lazy" src="img/shell-concept-render.jpg" alt="Computer rendering of Nanobot with a sand-coloured body shell and a dark brown head with two round eyes, on four dark legs" width="1200" height="900">
-      <figcaption><strong>Rendering.</strong> A shell to hide the wiring and give it a face. A first print has been test-fitted; its eye openings are taller than drawn here.</figcaption>
-    </figure>
-  </div>
 
   <h3 class="rev">Rev D <span>the first with AI capability</span></h3>
   <p class="revnote">The first revision with AI on board: a camera that recognises items by itself and steers the robot to them. This build also walked with no cables, on its own battery, and a rev D board still runs the second prototype that carries the scoop.</p>
@@ -232,13 +184,6 @@
       <figcaption>An earlier run, 14 December 2026, on its own battery with no cables: nobody is steering as it finds the AirPod and walks to it. The pickup pad was not fitted yet. Shown at twice real speed.</figcaption>
     </figure>
   </div>
-  <div class="gallery trio">
-    <figure>
-      <img loading="lazy" src="img/board-rev-d.jpg" alt="The rev D main circuit board, top side" width="1600" height="1200">
-      <figcaption>Main board, rev D: power for twelve servos and the processor on one board</figcaption>
-    </figure>
-  </div>
-  <p class="aside">Also on the bench: Femtobot, a four-wheeled robot low enough to drive under a fridge. Its first chassis is printed; Nanobot comes first.</p>
 </section>
 
 <section id="log">
@@ -263,16 +208,21 @@
 </section>
 
 <section id="who">
-  <div class="label">06 / who</div>
-  <h2>Who is building this</h2>
+  <div class="label">06 / founder</div>
+  <h2>NYC-based hardware engineer</h2>
   <p class="lede">Phase Align Robotics is one engineer in New York, with four years of experience designing FPGAs and software for big tech and scientific instruments.</p>
   <p class="lede">Everything on this page was designed and built by the same person: the main boards, the firmware, the printed parts and the vision software.</p>
 </section>
 
 <section id="follow" class="follow">
   <div class="label">07 / follow</div>
-  <h2>Follow the build</h2>
+  <h2>Keep up</h2>
   <p class="lede">Short videos of each day's progress go on Instagram.</p>
+  <div class="gallery quad">
+    <figure>
+      <video src="img/nanobot-rev-e-shell-circle.mp4" poster="img/nanobot-rev-e-shell-circle-poster.jpg" width="540" height="960" autoplay muted loop playsinline preload="metadata" aria-label="Video: Nanobot wearing a grey box-shaped shell with two round eye openings stands on a table and moves its body round in a circle while all four feet stay planted"></video>
+    </figure>
+  </div>
   <p class="cta">
     <a class="btn primary" id="instagram" href="https://www.instagram.com/phasealignrobotics/">Instagram</a>
   </p>
