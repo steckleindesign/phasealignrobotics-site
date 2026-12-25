@@ -178,3 +178,5 @@ footer p { margin: 0; }
   .steps { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+#rev-f .cta { margin: 28px 0; }
+#rev-f .specs { margin-top: 28px; }

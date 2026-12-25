@@ -2,30 +2,31 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rev F · Pose explorer</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>Nanobot in 12 poses · Phase Align Robotics</title>
 <style>
 *{box-sizing:border-box}body{background:#0b100f;color:#eef5f2;font:16px/1.45 system-ui;margin:0}main{max-width:1450px;margin:auto;padding:22px 3vw}a,.tag{color:#73e9af;text-decoration:none;font:13px monospace}h1{font-size:clamp(26px,3.3vw,44px);letter-spacing:-.045em;margin:14px 0}p{color:#a9bdb6;margin:8px 0}header,.bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px}header{justify-content:space-between}.layout{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:20px}aside{background:#131d19;border:1px solid #2a3932;border-radius:14px;padding:16px}button{font:500 14px system-ui;border:1px solid #35473f;color:#f2faf7;background:#16201c;padding:8px 11px;border-radius:7px;cursor:pointer}button:hover{border-color:#73e9af}button[aria-pressed=true]{background:#94edbd;color:#10261c;border-color:transparent}#stage{position:relative;overflow:hidden;isolation:isolate;background:#e8eae5;border-radius:12px;height:clamp(400px,58vh,710px);margin:10px 0;touch-action:none;cursor:grab}#stage:active{cursor:grabbing}canvas{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}.stamp{position:absolute;top:15px;left:16px;color:#213a30;font:600 14px monospace;background:#ffffffbd;padding:6px 10px;border-radius:5px}#buttons{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}#buttons button{text-align:left}aside p,small{font-size:14px;color:#b4c6bf}table{width:100%;font:13px monospace;text-align:right;border-collapse:collapse}td,th{border-bottom:1px solid #31413b;padding:7px 0}th{color:#aebeb7;font-weight:400}td:first-child,th:first-child{text-align:left}h2{font-size:19px;margin:14px 0 5px}.stats{display:flex;flex-wrap:wrap;gap:16px;margin:15px 0}b{display:block;font:600 17px monospace}.stats small{display:block;font-size:12px}button:focus-visible{outline:2px solid white}#gridpics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}#gridpics button{padding:0;overflow:hidden;text-align:left}#gridpics img{display:block;width:100%}#gridpics span{display:block;padding:9px}#note{margin:14px 0} @media(max-width:950px){.layout{display:block}#stage{height:clamp(290px,76vw,550px)}aside{margin-top:15px}#gridpics{grid-template-columns:1fr 1fr}button{padding:7px 9px;font-size:13px}}
 </style>
 <main>
-<a href="rev-f-camera.html">← REV F / FULL-LENGTH TRAY + G1</a>
-<header><h1>Chassis and leg geometry</h1><div class="bar" id="colors"></div></header>
+<a href="index.html#rev-f">← The next Nanobot</a>
+<header><h1>Rotate Nanobot</h1><div class="bar" id="colors"></div></header>
 <div class="layout">
 <section>
 <div id="views" class="bar"></div>
 <div id="stage"><canvas id="ground"></canvas><canvas id="robot"></canvas><canvas id="overlay"></canvas><span class="stamp"></span></div>
-<div class="bar" id="tools"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="reset">Reset view</button><button id="axes">Joint centers</button><button id="tray">Hide tray</button><button id="grid">Floor grid</button></div>
+<div class="bar" id="tools"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="reset">Reset view</button><button id="axes">Joint centers</button><button id="tray">Look inside</button><button id="grid">Floor grid</button></div>
 <p><small>H = hip · K = knee · A = ankle. Drag to rotate. Scroll or pinch to zoom. Each grid square is 25 mm. The camera and drawer face forward.</small></p>
 <div class="stats"></div>
 </section>
 <aside>
-<div class="tag">12 POSES / STATIC CAD</div><div id="buttons"></div>
+<div class="tag">12 POSES</div><div id="buttons"></div>
 <h2 id="label"></h2><p id="desc"></p>
-<table><thead><tr><th>Leg</th><th>Hip</th><th>Thigh</th><th>Ankle</th><th>Lift</th></tr></thead><tbody></tbody></table>
-<p>Hip swing starts along the body, outward from each end. Thigh angle is relative to the deck. Ankle bend starts at a straight leg. Lift is in mm.</p>
+<table><thead><tr><th>Leg</th><th>Hip</th><th>Knee</th><th>Ankle</th><th>Lift</th></tr></thead><tbody></tbody></table>
+<p>Hip: 0° points along the body, 90° straight out to the side. Knee: 0° is level, positive is up. Ankle: 0° is a straight leg. Lift is how far the foot is off the floor, in mm.</p>
 </aside>
 </div>
-<p id="note">Each pose is solved independently. Feet can shift between poses. Dimensions include the outstretched legs. The floor check uses the lowest point of each sole. Joint collisions, balance, torque and continuous motion remain unverified.</p>
-<h2>Compare poses</h2><a href="img/revf/poses/all.png">Open all 12 as one image ↗</a><p>Choose a view below to load its pose and camera angle.</p><div id="gridpics"></div>
+<p id="note">This is the current design, not a photo of a finished robot. Cables are left out. In every pose the parts were checked for collisions; balance, strength and movement between poses are still to be tested.</p>
+<h2>Compare poses</h2><p>Choose a view below to load its pose and camera angle.</p><div id="gridpics"></div>
 </main>
 <script src="img/revf/poses/geometry.js"></script>
 <script src="rev-f-poses.js"></script>

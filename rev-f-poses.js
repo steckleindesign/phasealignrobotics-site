@@ -60,7 +60,7 @@ function draw(){
  for(const [key,val] of Object.entries({right,up,eye}))gl.uniform3fv(loc(key),val)
  gl.uniform2f(loc('scale'),2*scale/W,2*scale/H)
  for(const [id,m] of p.parts){
- const part=assets[id];if(hidden&&/^(tray|seat|liner)/.test(part.name))continue
+ const part=assets[id];if(hidden&&/^(tray|lid)$/.test(part.name))continue
  gl.uniformMatrix4fv(loc('model'),false,m);gl.uniform3fv(loc('color'),part.colors[finish]);gl.bindVertexArray(part.vao);gl.drawElements(gl.TRIANGLES,part.count,gl.UNSIGNED_SHORT,0)
  }
  if(centers)p.marks.forEach((chain,i)=>{
@@ -69,14 +69,14 @@ function draw(){
  })
  document.querySelectorAll('#views button').forEach((b,i)=>b.setAttribute('aria-pressed',az===Object.values(views)[i][0]&&el===Object.values(views)[i][1]))
 }
-const angles=['Angle','Side','Angle','Side','Side','Front','Front','Top','Top','Front','Top','Angle']
+const angles=robot.poses.map(p=>p.view)
 function view(name){[az,el]=views[name];zoom=1;draw()}
 function show(i){
  pose=i;const p=robot.poses[i]
  $('#label').textContent=p.label;$('#desc').textContent=p.desc
  $('.stamp').textContent=String(i+1).padStart(2,'0')+' / '+p.label
  $('tbody').innerHTML=p.angles.map((r,j)=>'<tr><td style="border-left:4px solid '+hues[j]+';padding-left:4px">'+legs[j]+'</td>'+r.map((n,k)=>'<td>'+n+(k<3?'°':'')+'</td>').join('')+'</tr>').join('')
- $('.stats').innerHTML=[['L × W × H (mm)',p.dims.join(' × ')],['Belly center',p.h+' mm'],['Pitch',p.pitch+'°'],['Roll',p.roll+'°'],['Feet down',p.angles.filter(r=>!r[3]).length+' / 4']].map(([label,n])=>'<div><small>'+label+'</small><b>'+n+'</b></div>').join('')
+ $('.stats').innerHTML=[['L × W × H (mm)',p.dims.join(' × ')],['Belly height',p.h+' mm'],['Pitch',p.pitch+'°'],['Roll',p.roll+'°'],['Feet down',p.angles.filter(r=>!r[3]).length+' / 4']].map(([label,n])=>'<div><small>'+label+'</small><b>'+n+'</b></div>').join('')
  document.querySelectorAll('#buttons button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
  if(!gl)stage.style.background='center/contain no-repeat #e8eae5 url(img/revf/poses/'+i+'.webp)'
  draw()
@@ -87,7 +87,7 @@ buttons('#views',Object.keys(views),(i,n)=>view(n))
 buttons('#colors',['Clay','Pale Sage'],paint)
 $('#grid').onclick=()=>{pressed('#grid',grid=!grid);draw()}
 $('#axes').onclick=()=>{pressed('#axes',centers=!centers);draw()}
-$('#tray').onclick=()=>{pressed('#tray',hidden=!hidden);$('#tray').textContent=hidden?'Show tray':'Hide tray';draw()}
+$('#tray').onclick=()=>{pressed('#tray',hidden=!hidden);$('#tray').textContent=hidden?'Close it up':'Look inside';draw()}
 $('#reset').onclick=()=>view('Angle')
 function magnify(k){zoom=Math.max(.58,Math.min(3.2,zoom*k));draw()}
 $('#plus').onclick=()=>magnify(1.17);$('#minus').onclick=()=>magnify(1/1.17)
