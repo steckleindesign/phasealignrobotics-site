@@ -25,8 +25,7 @@
     <a href="#tools">Tools</a>
     <a href="#vision">Future Vision</a>
     <a href="#rev-f">Development</a>
-    <a href="#nanobot">Specifications</a>
-    <a href="#log">Progress</a>
+    <a href="#log">Log</a>
     <a href="#who">Founder</a>
     <a href="#follow">Follow</a>
   </nav>
@@ -120,8 +119,9 @@
 
 <section id="rev-f">
   <div class="label">03 / development</div>
-  <h2>6th generation {Rev F}</h2>
-  <p class="lede">In development is Nanobot with claws on its 2 front legs, with the ability to grasp objects and carry them.</p>
+  <h2>Development</h2>
+
+  <h3 class="rev first">6th generation {Rev F} <span>first to use leg tools</span></h3>
   <div class="gallery trio">
     <figure>
       <a href="img/revf/stand-clay.webp"><img loading="lazy" width="1200" height="900" src="img/revf/stand-clay.webp" alt="Rendering of a four-legged robot in a clay orange finish, with an open cream tray on its back, one camera at the front, an open drawer below the camera and a claw on each front leg"></a>
@@ -142,24 +142,8 @@
     <div><dt>Tray</dt><dd>110 mm × 100 mm</dd></div>
     <div><dt>Camera</dt><dd>Pi AI camera</dd></div>
   </dl>
-</section>
 
-<section id="nanobot" class="robot">
-  <div class="label">04 / the robot</div>
-  <h2>Specifications</h2>
-  <p class="lede">A four-legged robot that fits in your hand. Legs let it step over rug edges, thresholds and cables that stop small wheels.</p>
-
-  <dl class="specs">
-    <div><dt>Legs</dt><dd>4 legs, 12 servos</dd></div>
-    <div><dt>Weight</dt><dd>350 g</dd></div>
-    <div><dt>Main board</dt><dd>PCB designed in house, STM32G474 MCU</dd></div>
-    <div><dt>On board</dt><dd>Raspberry Pi Zero 2 W, AI camera, and LiDAR on our own sensor deck</dd></div>
-    <div><dt>Power</dt><dd>10 W typical, 30 W peak</dd></div>
-    <div><dt>Firmware</dt><dd>designed in house, open source</dd></div>
-  </dl>
-
-
-  <h3 class="rev">Rev E <span>the current build</span></h3>
+  <h3 class="rev" id="nanobot">5th generation {Rev E} <span>first to autonomously retrieve objects</span></h3>
   <p class="revnote">Our rev E main board with a sensor deck on top for the computer, the cameras and a lidar. The boards arrived on 16 December, and this build did the retrieval in the video at the top of the page. The lidar is mounted but the software does not use it yet.</p>
   <div class="duo reve">
     <figure>
@@ -171,8 +155,16 @@
       <figcaption>First walks on rev E, 17 December 2026, the day after the boards arrived. Steered by typed commands, power by cable.</figcaption>
     </figure>
   </div>
+  <dl class="specs">
+    <div><dt>Legs</dt><dd>4 legs, 12 servos</dd></div>
+    <div><dt>Weight</dt><dd>350 g</dd></div>
+    <div><dt>Main board</dt><dd>PCB designed in house, STM32G474 MCU</dd></div>
+    <div><dt>On board</dt><dd>Raspberry Pi Zero 2 W, AI camera, and LiDAR on our own sensor deck</dd></div>
+    <div><dt>Power</dt><dd>10 W typical, 30 W peak</dd></div>
+    <div><dt>Firmware</dt><dd>designed in house, open source</dd></div>
+  </dl>
 
-  <h3 class="rev">Rev D <span>the first with AI capability</span></h3>
+  <h3 class="rev">4th generation {Rev D} <span>the first with AI capability</span></h3>
   <p class="revnote">The first revision with AI on board: a camera that recognises items by itself and steers the robot to them. This build also walked with no cables, on its own battery, and a rev D board still runs the second prototype that carries the scoop.</p>
   <div class="duo">
     <figure class="closeup">
@@ -187,9 +179,11 @@
 </section>
 
 <section id="log">
-  <div class="label">05 / progress</div>
+  <div class="label">04 / log</div>
   <h2>Build log</h2>
   <ol class="log">
+    <li><time datetime="2026-12-26">26 Dec 2026</time><p>Ordered the next main board and the printed parts for two robots that will use it: the design with claws shown above, and a plainer walker built on bought servo brackets, to get the new servos walking sooner. Spare leg parts for the current robot and a revised Femtobot chassis went in the same order. Firmware for the new board is started.</p></li>
+    <li><time datetime="2026-12-25">25 Dec 2026</time><p>Laid out the main board for the next robot: one board for power, the servo buses and the sensors, with the computer plugged straight onto it. Each leg's three servos now chain from a single plug. Added two front lights so the camera can see in the dark.</p></li>
     <li><time datetime="2026-12-24">24 Dec 2026</time><p>The next Nanobot has a design. Its knees sit on top of its hips, its two front feet double as claws, and an open tray rides on its back. In the computer model, a front leg can carry a toy brick from the floor to the tray without any parts colliding. Sweeping things into the lower drawer worked poorly, so the tray is the main place for finds. The body and legs are drawn as printable parts, the cables are routed, and the circuit diagram for a new main board is done. Laying out that board comes next. <a href="rev-f-walk.html#move">Turn the robot around in 3D</a>.</p></li>
     <li><time datetime="2026-12-23">23 Dec 2026</time><p>Chose the leg layout: stacking the knee on the hip leaves clear space on the robot's back and lets the front legs work as arms. Drew five versions of that leg, then twenty complete robots to compare ways of carrying things and holding tools. One finding: a printed tool latch shared by several of the designs could never have let go, so it was dropped.</p></li>
     <li><time datetime="2026-12-22">22 Dec 2026</time><p>A day of comparing options on the computer: ten ideas for bodies, legs and grippers, then ten complete four-legged robots, each with three powered joints per leg.</p></li>
@@ -208,14 +202,14 @@
 </section>
 
 <section id="who">
-  <div class="label">06 / founder</div>
+  <div class="label">05 / founder</div>
   <h2>NYC-based hardware engineer</h2>
   <p class="lede">Phase Align Robotics is one engineer in New York, with four years of experience designing FPGAs and software for big tech and scientific instruments.</p>
   <p class="lede">Everything on this page was designed and built by the same person: the main boards, the firmware, the printed parts and the vision software.</p>
 </section>
 
 <section id="follow" class="follow">
-  <div class="label">07 / follow</div>
+  <div class="label">06 / follow</div>
   <h2>Keep up</h2>
   <p class="lede">Short videos of each day's progress go on Instagram.</p>
   <div class="gallery quad">
