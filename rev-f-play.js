@@ -1,10 +1,12 @@
 'use strict'
-// Playground for the walking preview: toy bricks and socks on a mat, and the routine that fetches one and drops it in the tray.
+// Playground for the walking preview: toy bricks and socks on a mat, the routine that fetches one and drops it in the tray,
+// and the routine that sits down and sweeps things into the drawer.
 // The things are simulated (rev-f-physics.js). The robot is not: it moves as commanded and pushes whatever it touches.
 // Loaded after rev-f-walk.js and uses its kinematics. Lengths in mm, angles in degrees.
 const MAT=[460,360],ROOM=[MAT[0]-150,MAT[1]-150],DRAWER=robot.meshes.findIndex(m=>m[0]==='drawer')
 const GRIP=65.2                                          // along the shin: where a gripped thing sits between shoe and finger
 const PAD=i=>1<<2*i,SHOE=i=>2<<2*i
+const LIP_END=98                                         // the drawer's lip ends this far ahead of the body's centre
 
 // ---- the robot's parts as boxes the things collide with. Body and drawer sizes are read off the CAD model.
 const solid=[],shin=[null,null,null,null]
@@ -26,10 +28,10 @@ function buildSolids(){
  }
 }
 // drawer: floor, lip, back wall, two sides, the bar across the top of its open front
-const DRAWER_BOXES=[[1.5,61.5,-51.1,51.1,0,1.6],[61.5,78,-40,40,0,1.6],[1.5,3.1,-51.1,51.1,0,35.2],[1.5,61.5,49.5,51.1,0,35.2],[1.5,61.5,-51.1,-49.5,0,35.2],[58.5,61.5,-51.1,51.1,24.3,35.2]]
+const DRAWER_BOXES=[[1.5,61.5,-51.1,51.1,0,1.6],[61.5,92,-40,40,0,1.6],[92,98,-40,40,0,.8],[1.5,3.1,-51.1,51.1,0,35.2],[1.5,61.5,49.5,51.1,0,35.2],[1.5,61.5,-51.1,-49.5,0,35.2],[58.5,61.5,-51.1,51.1,24.3,35.2]]
 const ONE=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]
 function placeSolids(){
- const b=bodyPose(),base=mul(move(b[0],b[1],sim.h),turnZ(b[2])),out=mul(base,move(sim.drawer,0,0)),f=sim.q.map((q,i)=>frames(i,q).map(m=>mul(base,m)))
+ const b=bodyPose(),base=baseOf(b),out=mul(base,move(sim.drawer,0,0)),f=sim.q.map((q,i)=>frames(i,q).map(m=>mul(base,m)))
  for(let i=0;i<4;i++)shin[i]=f[i][2]
  for(const k of solid)physics.move(k.box,k.on==='body'?base:k.on==='drawer'?out:k.on==='room'?ONE:f[k.on[0]][k.on[1]])
 }
@@ -67,6 +69,7 @@ function addSock(x,y,z,yaw,n){
 const MIDDLE=3                                           // the rung a sock is gripped at
 const centre=t=>t.kind==='brick'?t.bodies[0].x:[0,1,2].map(k=>(t.bodies[2*MIDDLE].x[k]+t.bodies[2*MIDDLE+1].x[k])/2)
 function scatter(pick){
+ if(set.height<28){set.height=34;set.stance=0}                    // it was sitting for a sweep
  physics.clear();things.length=0;seed=pick??7+Math.floor(performance.now())%1000
  auto.job=null;auto.queue=[];auto.all=false;auto.steps=null;say('')
  const spots=[]
@@ -85,16 +88,17 @@ function sortThings(){
  const b=bodyPose(),c=Math.cos(b[2]*D),s=Math.sin(b[2]*D)
  for(const t of things){
   if(t.bodies.some(k=>k.held)){t.at='claw';continue}
-  let tray=0,drawer=0
+  let tray=0,drawer=0,lip=0
   for(const k of t.bodies){
    const dx=k.x[0]-b[0],dy=k.x[1]-b[1],x=c*dx+s*dy,y=-s*dx+c*dy,z=k.x[2]-sim.h
    if(Math.abs(x)<57&&Math.abs(y)<51&&z>43&&z<80)tray++
    else if(x>1.5+sim.drawer&&x<63+sim.drawer&&Math.abs(y)<49.5&&z>0&&z<36)drawer++
+   else if(x>=63+sim.drawer&&x<LIP_END+1+sim.drawer&&Math.abs(y)<41&&z>0&&z<36)lip++
   }
-  t.at=tray>t.bodies.length*.6?'tray':drawer>t.bodies.length*.6?'drawer':t.bodies.some(k=>k.x[2]>22)?'robot':'floor'     // 'robot': hanging on it somewhere, e.g. over the tray's edge
+  t.at=tray>t.bodies.length*.6?'tray':drawer>t.bodies.length*.6?'drawer':drawer+lip>=t.bodies.length*.75?'lip':t.bodies.some(k=>k.x[2]>22)?'robot':'floor'     // 'robot': hanging on it somewhere, e.g. over the tray's edge
  }
 }
-const tally=()=>[['In the tray',things.filter(t=>t.at==='tray').length+' of '+things.length],...(things.some(t=>t.at==='robot')?[['Hanging on the robot',things.filter(t=>t.at==='robot').length]]:[])]
+const tally=()=>[['In the tray',things.filter(t=>t.at==='tray').length+' of '+things.length],['In the drawer',things.filter(t=>t.at==='drawer').length],['On the drawer lip',things.filter(t=>t.at==='lip').length],...(things.some(t=>t.at==='robot')?[['Hanging on the robot',things.filter(t=>t.at==='robot').length]]:[])]
 
 // ---- reaching: joint angles that put the claw's gripping spot at a point, and paths between arm poses
 const pitch=q=>q[1]-q[2]                                 // of the shin: -90 points straight down
@@ -268,6 +272,7 @@ function pilot(dt){
   }
   return
  }
+ if(job.sweep){sweeping(job,dt);return}
  if(job.phase==='arm'){sim.order=[0,0,0];runSteps(dt);return}
  job.t+=dt
  if(job.thing.at!=='floor'||job.t>45){say(job.t>45?'Could not get to '+job.thing.name+'.':'');job.thing.fails++;auto.job=null;return}
@@ -283,10 +288,63 @@ function pilot(dt){
   if(still()){const e=toBody(sim.pose,job.at);if(Math.hypot(e[0],e[1])>9||Math.abs(wrap(job.at[2]-sim.pose[2]))>7)job.phase='close';else begin(job)}
  }
 }
+// ---- sweeping into the drawer. The robot walks up to the nearest thing, sits on its belly,
+// and each front leg in turn wipes the floor in front of the drawer's open front.
+const SIT=.3
+function sweepSpot(){
+ const b=bodyPose();let best=null
+ for(const t of things){
+  if(t.at!=='floor')continue
+  const c=centre(t),d=Math.hypot(c[0]-b[0],c[1]-b[1]),a=Math.atan2(c[1]-b[1],c[0]-b[0]),to=[c[0]-112*Math.cos(a),c[1]-112*Math.sin(a),a/D]
+  if(Math.abs(to[0])<MAT[0]-140&&Math.abs(to[1])<MAT[1]-140&&(!best||d<best.d))best={d,to}
+ }
+ return best
+}
+function sweep(){
+ if(auto.job){say('Busy. Press Stop first.');return}
+ if(!sweepSpot()){say('Nothing on the floor that it can sit in front of.');return}
+ Object.assign(set,{speed:0,turn:0,step:14,height:34,stance:0,rate:GAITS[set.gait].rate});changed()
+ auto.queue=[];auto.all=false;auto.job={sweep:true,phase:'go',t:0,tick:0,passes:0}
+}
+function wipeSteps(job){
+ const steps=[]
+ for(let r=0;r<2;r++)for(const i of [0,1]){
+  const from=[0,0,0,0],mid=[0,30,30,24]
+  steps.push({run:()=>{from.splice(0,4,...sim.q[i]);mid[0]=from[0];job.from=from;sim.arm={leg:i,q:from.slice()}},say:'Sweeping with the front '+(i?'right':'left')+' leg'},
+   {q:[50,30,30,24]},{q:[50,-40,-40,24]},{q:[-60,-40,-40,24],rate:45},{q:[-60,30,30,24]},{q:mid},{q:from},{run:()=>{sim.arm=null}})
+ }
+ steps.push({run:()=>{auto.steps=null;job.phase='stand';job.t=0;set.height=34;set.stance=0;say('Standing up')}})
+ return steps
+}
+function sweeping(job,dt){
+ job.t+=dt
+ if(job.phase==='go'){
+  if(job.tick--<=0){job.tick=30;const s=sweepSpot();if(!s){auto.job=null;sim.order=null;say('Nothing left on the floor to sweep.');return}job.to=s.to}
+  say('Walking up to the nearest thing')
+  if(drive(job.to,60,6,4)||job.t>40)job.phase='halt'
+  return
+ }
+ sim.order=[0,0,0]
+ if(job.phase==='halt'){if(still()){job.phase='sit';job.t=0;job.sat=true;sim.leanAim=[0,0];set.height=SIT;set.stance=20;say('Sitting down')}}
+ else if(job.phase==='sit'){if(job.t>2.5&&Math.abs(sim.h-SIT)<.05&&still()){job.phase='wipe';auto.steps=wipeSteps(job)}}
+ else if(job.phase==='wipe')runSteps(dt)
+ else if(job.t>2.5&&Math.abs(sim.h-34)<.05){
+  sortThings();const n=k=>things.filter(t=>t.at===k).length;sim.leanAim=null
+  if(++job.passes<4&&sweepSpot()){job.phase='go';job.t=0;job.tick=0}                        // more on the floor: go and sweep there too
+  else{auto.job=null;say(n('drawer')+' in the drawer, '+n('lip')+' on its lip.')}
+ }
+}
+function stopSweep(job){
+ if(job.stopping)return
+ const done=()=>{auto.steps=null;auto.job=null;sim.order=null;sim.leanAim=null;if(set.height<28){set.height=34;set.stance=0};say('Stopped.')}
+ if(sim.arm){job.stopping=true;job.phase='wipe';auto.steps=[{q:[sim.arm.q[0],30,30,24]},{q:[job.from[0],30,30,24]},{q:job.from},{run:()=>{sim.arm=null;done()}}]}
+ else done()
+}
 /** A manual steering input takes over from the routine. */
 function mine(){
  auto.queue=[];auto.all=false
  const job=auto.job;if(!job)return
+ if(job.sweep){stopSweep(job);marks();return}
  if(job.phase!=='arm'){auto.job=null;sim.order=null;say('')}
  else if(!job.stopping){job.stopping=true;job.tries=9;auto.steps=[{open:Math.min(150,sim.arm.q[3]+50)},{run:()=>home_(job,'stop')}]}
  marks()
@@ -304,8 +362,9 @@ function under(pt){
  for(const t of things){const s=project(centre(t)),r=Math.hypot(s[0]-pt[0],s[1]-pt[1]);if(r<d){d=r;best=t}}
  return best
 }
-function hover(pt){auto.hot=pt&&under(pt);stage.style.cursor=auto.hot?'pointer':''}
+function hover(pt){if(sim.manual)pt=null;auto.hot=pt&&under(pt);stage.style.cursor=auto.hot?'pointer':''}
 function tap(pt){
+ if(sim.manual)return
  const t=under(pt);if(!t)return
  if(auto.job&&auto.job.thing===t)return
  if(auto.job||auto.queue.length){if(t.at==='floor'&&!auto.queue.includes(t)){auto.queue.push(t);say('Next: '+t.name)}}
@@ -364,7 +423,8 @@ function drawThings(model,color,glow,tint){
   gl.uniform3fv(color,t.colors[1]);gl.drawElements(gl.TRIANGLES,cuff,gl.UNSIGNED_SHORT,0);gl.drawElements(gl.TRIANGLES,toe,gl.UNSIGNED_SHORT,(m.count-toe)*2)
   gl.uniform3fv(color,t.colors[0]);gl.drawElements(gl.TRIANGLES,m.count-cuff-toe,gl.UNSIGNED_SHORT,cuff*2)
  }
- gl.uniform1f(glow,0);gl.uniform3fv(color,rgb('#c9b28b'));gl.bindVertexArray(cubeMesh.vao)
+ gl.uniform1f(glow,0);gl.bindVertexArray(cubeMesh.vao)
+ gl.uniform3fv(color,rgb('#c9b28b'))
  for(const k of solid)if(k.on==='room'){const s=span(...k.r);gl.uniformMatrix4fv(model,false,[s.e[0],0,0,0,0,s.e[1],0,0,0,0,s.e[2],0,...s.c,1]);gl.drawElements(gl.TRIANGLES,cubeMesh.count,gl.UNSIGNED_SHORT,0)}
 }
 function shadows(bg){
@@ -384,12 +444,9 @@ function buildPlay(){
   else{reset();scatter();plan();note()}
   marks()
  })
+ add('#chores',['Sweep into the drawer'],()=>{sweep();marks()})
  const old=marks
  marks=()=>{old();const t=document.querySelector('#chores button');if(t)t.setAttribute('aria-pressed',auto.all)}
 }
 
-if(gl){
- init();build();buildSolids();buildPlay();reset();scatter();changed()
- if(matchMedia('(prefers-reduced-motion: reduce)').matches){paused=true;marks()}
- requestAnimationFrame(frame)
-}else{stage.innerHTML='<p style="padding:20px;color:#213a30">This page needs WebGL 2, which this browser does not offer.</p>';buildSolids()}
+// The page starts at the end of rev-f-move.js, the last file loaded.

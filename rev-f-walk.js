@@ -1,5 +1,5 @@
 'use strict'
-// Walking preview. The playground (things to pick up, rev-f-play.js) is loaded after this file and uses it.
+// Walking preview. The playground (things to pick up, rev-f-play.js) and the hand-posing mode (rev-f-move.js) are loaded after this file and use it.
 // Walking: the gait places the feet, every joint is solved from the foot positions and kept inside the design's limits.
 // Kinematics only. Geometry, joint frames and limit tables are the same data the pose page uses (img/revf/poses/geometry.js).
 const $=s=>document.querySelector(s),stage=$('#stage'),canvas=$('#robot'),gl=canvas.getContext('webgl2',{antialias:true,alpha:true})
@@ -21,6 +21,7 @@ const mul=(a,b)=>{const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)
 const move=(x,y,z)=>[1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1]
 const turnZ=a=>{const c=Math.cos(a*D),s=Math.sin(a*D);return [c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1]}
 const lift=a=>{const c=Math.cos(a*D),s=Math.sin(a*D);return [c,0,s,0,0,1,0,0,-s,0,c,0,0,0,0,1]}
+const turnX=a=>{const c=Math.cos(a*D),s=Math.sin(a*D);return [1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]}
 const at=(m,p)=>[0,1,2].map(r=>m[r]*p[0]+m[4+r]*p[1]+m[8+r]*p[2]+m[12+r])
 const back=(m,p)=>{const d=[p[0]-m[12],p[1]-m[13],p[2]-m[14]];return [0,1,2].map(c=>m[c*4]*d[0]+m[c*4+1]*d[1]+m[c*4+2]*d[2])}   // inverse of a rigid transform
 const SX=[1,1,-1,-1],SY=[1,-1,1,-1]
@@ -126,13 +127,18 @@ function plan(){
 }
 
 // ---- the walk itself, in the room
-const sim={pose:[0,0,0],v:[0,0,0],t:0,phase:0,feet:[],air:[false,false,false,false],from:[],lean:[0,0],q:stand.map(q=>q.slice()),marks:[],trail:[],bad:[false,false,false,false],moving:false,arm:null,drawer:0,order:null,leanAim:null}
+const sim={pose:[0,0,0],v:[0,0,0],t:0,phase:0,feet:[],air:[false,false,false,false],from:[],lean:[0,0],q:stand.map(q=>q.slice()),marks:[],trail:[],bad:[false,false,false,false],moving:false,arm:null,drawer:0,order:null,leanAim:null,tilt:[0,0],manual:null,blend:null}      // tilt: nose up, left side up (deg); manual: joints set by hand (rev-f-move.js)
 function reset(){
  sim.pose=[0,0,0];sim.v=[0,0,0];sim.phase=0;sim.lean=[0,0];sim.marks=[];sim.trail=[];sim.air=[false,false,false,false]
- sim.h=set.height;sim.feet=legs.map((_,i)=>[...home(i),0]);sim.from=sim.feet.map(f=>f.slice());cam.at=[0,0];sim.arm=null;sim.drawer=0;sim.order=null;sim.leanAim=null;sim.q=stand.map(q=>q.slice())
+ sim.h=set.height;sim.feet=legs.map((_,i)=>[...home(i),0]);sim.from=sim.feet.map(f=>f.slice());cam.at=[0,0];sim.arm=null;sim.drawer=0;sim.order=null;sim.leanAim=null;sim.q=stand.map(q=>q.slice());sim.tilt=[0,0];sim.manual=null;sim.blend=null
 }
 const bodyPose=()=>{const o=toWorld(sim.pose,sim.lean);return [o[0],o[1],sim.pose[2]]}
+/** The body's frame in the world: place, heading, then tilt. */
+const baseOf=b=>mul(mul(move(b[0],b[1],sim.h),turnZ(b[2])),mul(lift(sim.tilt[0]),turnX(sim.tilt[1])))
+const jointOf=(i,g)=>i<0||g===4?-1:g===3?3:g              // which joint a part shows: the thigh the knee, the shin the ankle, the finger the claw
 function advance(dt){
+ if(sim.manual){manualStep(dt);return}
+ for(const k of [0,1])sim.tilt[k]-=clamp(sim.tilt[k],-25*dt,25*dt)                   // level again after posing by hand
  const g=GAITS[set.gait],want=sim.order||twist(limit.k),T=1/set.rate,blend=1-Math.exp(-dt/.25)
  {const o=toWorld(sim.pose,[0,0]),c=Math.cos(sim.pose[2]*D),s=Math.sin(sim.pose[2]*D),w=[c*want[0]-s*want[1],s*want[0]+c*want[1]]   // stay on the mat
   for(const k of [0,1])if(!sim.order&&Math.abs(o[k])>ROOM[k]&&w[k]*o[k]>0)w[k]=0
@@ -170,6 +176,7 @@ function advance(dt){
   }
   sim.bad[i]=!allowed(i,q);if(!sim.bad[i])sim.q[i]=q
  })
+ if(sim.blend){const s=sim.blend;s.t+=dt;const u=Math.min(1,s.t/.5),e=u*u*(3-2*u);sim.q=sim.q.map((q,i)=>q.map((v,j)=>s.q[i][j]+(v-s.q[i][j])*e));if(u>=1)sim.blend=null}   // ease out of a hand-made pose
  sim.t+=dt
  const o=toWorld(b,[0,0]),last=sim.trail[sim.trail.length-1];if(!last||Math.hypot(o[0]-last[0],o[1]-last[1])>4){sim.trail.push(o);if(sim.trail.length>400)sim.trail.shift()}
 }
@@ -186,7 +193,7 @@ function balance(){
 
 // ---- drawing
 const cam={az:-35,el:28,zoom:.8,at:[0,0],follow:true}
-let W,H,scale,right,up,eye,program,assets,finish=0,paused=false,slow=1,showFeet=true
+let W,H,scale,right,up,eye,program,assets,finish=0,paused=false,slow=1,showFeet=true,look=false
 function init(){
  program=gl.createProgram()
  function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,'#version 300 es\n'+src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(program,s)}
@@ -195,8 +202,9 @@ function init(){
  out vec3 p;
  void main(){p=(model*vec4(vertex*.01,1.)).xyz;vec3 q=p-middle;
  gl_Position=vec4(vec2(dot(q,right),dot(q,up))*scale,-dot(q,eye)/900.,1.);}`)
- shader(gl.FRAGMENT_SHADER,`precision highp float; in vec3 p; uniform vec3 color,eye,tint; uniform float glow; out vec4 pixel;
+ shader(gl.FRAGMENT_SHADER,`precision highp float; in vec3 p; uniform vec3 color,eye,tint; uniform float glow,plain; out vec4 pixel;
  void main(){
+ if(plain>.5){pixel=vec4(color,1.);return;}
  vec3 n=normalize(cross(dFdx(p),dFdy(p)));
  vec3 l=normalize(vec3(.45,-.55,1.));
  float key=max(dot(n,l),0.);
@@ -228,7 +236,8 @@ function draw(){
  camera()
  const d=Math.min(devicePixelRatio||1,2)
  for(const c of stage.querySelectorAll('canvas'))if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}
- const bg=$('#ground').getContext('2d');bg.setTransform(d,0,0,d,0,0);bg.clearRect(0,0,W,H)
+ const bg=$('#ground').getContext('2d'),fg=$('#overlay').getContext('2d')
+ for(const c of [bg,fg]){c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H)}
  const b=bodyPose(),bal=balance(),path=(pts,close)=>{bg.beginPath();pts.forEach((p,n)=>{const s=project([p[0],p[1],0]);n?bg.lineTo(...s):bg.moveTo(...s)});if(close)bg.closePath()}
  if(cam.el>3){
   bg.fillStyle='#f3f1e9';path([[-MAT[0],-MAT[1]],[MAT[0],-MAT[1]],[MAT[0],MAT[1]],[-MAT[0],MAT[1]]],true);bg.fill()
@@ -248,13 +257,16 @@ function draw(){
  gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
  for(const [key,val] of Object.entries({right,up,eye}))gl.uniform3fv(loc(key),val)
  gl.uniform3f(loc('middle'),cam.at[0],cam.at[1],MID);gl.uniform2f(loc('scale'),2*scale/W,2*scale/H)
- const base=mul(move(b[0],b[1],sim.h),turnZ(b[2])),f=sim.q.map((q,i)=>frames(i,q)),model=loc('model'),color=loc('color'),glow=loc('glow'),tint=loc('tint')
+ gl.uniform1f(loc('plain'),0)
+ const base=baseOf(b),f=sim.q.map((q,i)=>frames(i,q)),show=sim.manual&&sim.manual.show,model=loc('model'),color=loc('color'),glow=loc('glow'),tint=loc('tint')
  for(const [id,i,g] of robot.rig){
-  const hot=i>=0&&sim.bad[i]
-  gl.uniformMatrix4fv(model,false,i<0?(id===DRAWER?mul(base,move(sim.drawer,0,0)):base):mul(base,f[i][g]));gl.uniform3fv(color,assets[id].colors[finish]);gl.uniform1f(glow,hot?.55:0);if(hot)gl.uniform3fv(tint,rgb('#d0501f'))
+  if(look&&/^(tray|lid)$/.test(assets[id].name))continue
+  const hot=i>=0&&sim.bad[i],on=show&&i===show.leg&&jointOf(i,g)===show.joint
+  gl.uniformMatrix4fv(model,false,i<0?(id===DRAWER?mul(base,move(sim.drawer,0,0)):base):mul(base,f[i][g]));gl.uniform3fv(color,assets[id].colors[finish]);gl.uniform1f(glow,hot?.55:on?.5:0);if(hot||on)gl.uniform3fv(tint,rgb(hot?'#d0501f':hues[i]))
   gl.bindVertexArray(assets[id].vao);gl.drawElements(gl.TRIANGLES,assets[id].count,gl.UNSIGNED_SHORT,0)
  }
  drawThings(model,color,glow,tint)
+ if(sim.manual)drawMove(fg)
  chart();readout(bal)
 }
 // which feet are on the floor through one cycle, with a line at now
@@ -273,7 +285,7 @@ function readout(bal){
  if(performance.now()-shown<120)return;shown=performance.now()
  const g=GAITS[set.gait],v=Math.hypot(sim.v[0],sim.v[1]),down=4-sim.air.filter(a=>a).length-(sim.arm?1:0),stride=Math.hypot(set.speed*limit.k,set.turn*limit.k*D*100)*g.duty/set.rate
  const steady=bal.margin!==null?(bal.margin>=0?Math.round(bal.margin)+' mm inside':Math.round(-bal.margin)+' mm outside'):bal.line!==undefined?'on two feet':'in the air'
- $('.stats').innerHTML=[['Speed',Math.round(v)+' mm/s'],['Turning',Math.round(sim.v[2])+' °/s'],['Step length',Math.round(stride)+' mm'],['Feet on the floor',down+' / 4'],['Body centre vs feet',steady],['Fastest joint',(set.speed||set.turn?Math.round(limit.peak):0)+' °/s'],...tally()].map(([l,n])=>'<div><small>'+l+'</small><b>'+n+'</b></div>').join('')
+ $('.stats').innerHTML=(sim.manual?[...moveStats(),...tally()]:[['Speed',Math.round(v)+' mm/s'],['Turning',Math.round(sim.v[2])+' °/s'],['Step length',Math.round(stride)+' mm'],['Feet on the floor',down+' / 4'],['Body centre vs feet',steady],['Fastest joint',(set.speed||set.turn?Math.round(limit.peak):0)+' °/s'],...tally()]).map(([l,n])=>'<div><small>'+l+'</small><b>'+n+'</b></div>').join('')
 }
 function note(){
  const s=Math.round(set.speed*limit.k),t=Math.round(set.turn*limit.k),what=(set.speed?s+' mm/s':'')+(set.speed&&set.turn?' and ':'')+(set.turn?t+' °/s':'')
