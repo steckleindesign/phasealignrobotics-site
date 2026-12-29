@@ -35,3 +35,8 @@ nav.pages{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 6px;color:var(--mu
 [hidden]{display:none!important}
 @media(max-width:950px){.layout{display:block}#stage{height:clamp(320px,86vw,600px);margin-left:calc(-1*clamp(14px,3vw,48px));margin-right:calc(-1*clamp(14px,3vw,48px));border-radius:0}aside{margin-top:18px;padding:16px}button{padding:9px 11px}}
 @media(min-width:951px){.layout:not(:has(>.more))>section{position:sticky;top:10px;align-self:start}}
+/* coming from the gallery, its picture grows into the 3D view (turn.js) */
+@view-transition{navigation:auto}
+#stage{view-transition-name:sim}
+::view-transition-group(sim){animation-duration:.55s;animation-timing-function:cubic-bezier(.3,.7,.2,1)}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}

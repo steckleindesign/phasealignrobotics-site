@@ -13,6 +13,7 @@
 <meta name="theme-color" content="#0b0f0e">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<script src="turn.js"></script>
 </head>
 <body>
 
@@ -34,7 +35,7 @@
 <section class="hero">
   <div class="hero-head">
     <p class="kicker">Small robots with endless capabilities</p>
-    <h1>Meet <span class="nb">Nanobot.</span></h1>
+    <h1>Meet <span class="nb">Nanobot<span class="dot"><i>.</i></span></span></h1>
   </div>
   <div class="hero-intro">
     <p class="lede">Nanobot is an AI-powered, hand-sized robot being developed to save you an hour of housework every week.</p>
@@ -94,9 +95,18 @@
       <a href="img/revf/stand-clay.webp" data-turn="48"><img loading="lazy" width="800" height="600" src="img/revf/turn/00.webp" alt="Rendering of a four-legged robot in a clay orange finish, with an open cream tray on its back, one camera at the front, an open drawer below the camera and a claw on each front leg"></a>
     </figure>
     <figure>
-      <a href="img/revf/tray-clay.webp"><img loading="lazy" width="1200" height="900" src="img/revf/tray-clear.webp" alt="One front leg folded up over the body, its claw open above a red toy brick in the tray"></a>
+      <a class="apart" href="img/revf/tray-clay.webp" data-frames="60"><img loading="lazy" width="800" height="600" src="img/revf/apart/00.webp" alt="One front leg folded up over the body, its claw open above a red toy brick in the tray. The robot comes apart to show what is inside"></a>
     </figure>
   </div>
+  <ul class="inside">
+    <li data-part="tray"><b>Tray</b> 110 × 100 mm, carries what it picks up</li>
+    <li data-part="camera"><b>Pi AI camera</b> looks for things on the floor</li>
+    <li data-part="pi"><b>Raspberry Pi</b> runs the vision software</li>
+    <li data-part="board"><b>Main board</b> designed in house, drives all 12 servos</li>
+    <li data-part="drawer"><b>Drawer</b> opens at the front for sweeping things in</li>
+    <li data-part="servo"><b>Servos</b> 12 DYNAMIXEL X330, three in each leg</li>
+    <li data-part="claw"><b>Claws</b> one on each front leg, front feet when closed</li>
+  </ul>
   <dl class="specs">
     <div><dt>Size, standing</dt><dd>250 × 250 × 100 mm</dd></div>
     <div><dt>Weight</dt><dd>725 g, estimated</dd></div>
@@ -145,6 +155,7 @@
   <h2>NYC-based hardware engineer</h2>
   <p class="lede">Phase Align Robotics is one engineer in New York, with four years of experience designing FPGAs and software for big tech and scientific instruments.</p>
   <p class="lede">Everything on this page was designed and built by the same person: the main boards, the firmware, the printed parts and the vision software.</p>
+  <canvas class="waves" aria-hidden="true"></canvas>
 </section>
 
 </main>
@@ -155,5 +166,6 @@
 
 <script src="pages.js"></script>
 <script src="alive.js"></script>
+<script src="show.js"></script>
 </body>
 </html>

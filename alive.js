@@ -129,9 +129,10 @@ function pickUp(w,dt){                                     // true while it is b
  if(f>=PICK){w.now=null;w.el.classList.remove('busy');return false}
  w.arm.style.backgroundPosition=cell(f)+', '+cell(f);return true
 }
+const start=()=>{for(const w of walkers)if(!w.x)w.el.style.transform=flip(w,0,w.s.clientWidth,w.el.offsetWidth)};start();addEventListener('resize',start)      // at its own end from the first picture on
 let busy=false,before=0
 function step(now){
- const dt=Math.min(.05,(now-before)/1000);before=now;let more=false
+ const dt=Math.max(0,Math.min(.05,(now-before)/1000));before=now;let more=false
  const got=walkers.filter(w=>w.on).map(w=>[w,w.s.getBoundingClientRect(),w.el.offsetWidth])
  for(const [w,r,size] of got){
   const cycle=size*STRIDE,room=r.width-size,part=Math.min(1,Math.max(0,(innerHeight*.98-r.bottom)/(innerHeight*.8)))
@@ -161,7 +162,7 @@ if(foot){
  const el=document.createElement('div');el.className='walker sage';el.setAttribute('aria-hidden','true');foot.append(el)
  let x=null,way=1,then=0,frame=0
  const stroll=now=>{
-  const dt=Math.min(.05,(now-then)/1000),size=el.offsetWidth,room=foot.clientWidth;then=now
+  const dt=Math.max(0,Math.min(.05,(now-then)/1000)),size=el.offsetWidth,room=foot.clientWidth;then=now
   if(x===null)x=room*.06
   x+=way*size*.4*dt;if(x>room+8)way=-1;else if(x<-size-8)way=1
   const f=Math.floor(((way*x/(size*STRIDE))%1+1)%1*N)%N

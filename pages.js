@@ -68,7 +68,12 @@ for(const nav of document.querySelectorAll('nav[data-pages]')){
  nav.append(el('a','All simulations',{href:'simulations.html'}))
  for(const [file,name] of mine?mine[1]:[]){const a=el('a',name,{href:file});if(is(file))a.setAttribute('aria-current','page');nav.append(a)}
 }
-const card=([file,name,text],small)=>{const a=el('a','',{href:file}),img=el('img','',{src:'img/sims/'+file.replace('.html','')+'.webp',alt:'',width:800,height:600,loading:'lazy'});a.append(img,el('strong',name));if(small)a.title=text;else a.append(el('span',text));return a}
+// On a simulation page: its gallery picture stands in the 3D view until the scene has been drawn, so that there is something to see at once.
+if(document.querySelector('nav[data-pages]')&&GROUPS.some(g=>g[1].some(p=>is(p[0])))){
+ const s=el('style',`#stage{background:#dfe3e1 url(img/sims/${here}.webp) center/cover}`);document.head.append(s)
+ addEventListener('load',()=>setTimeout(()=>s.remove(),250))
+}
+const card=([file,name,text],small)=>{const a=el('a','',{href:file}),img=el('img','',{src:'img/sims/'+file.replace('.html','')+'.webp',alt:'',width:800,height:600,loading:'lazy'});const shot=el('i','',{className:'shot'});shot.append(img);a.append(shot,el('strong',name));if(small)a.title=text;else a.append(el('span',text));return a}
 for(const box of document.querySelectorAll('[data-gallery="small"]')){const row=el('div','',{className:'sims small'});row.append(...GROUPS.flatMap(g=>g[1]).map(p=>card(p,true)));box.append(row)}
 for(const box of document.querySelectorAll('[data-gallery=""]'))for(const [title,pages] of GROUPS){
  box.append(el('h2',title,{className:'simgroup'}));const row=el('div','',{className:'sims'})
