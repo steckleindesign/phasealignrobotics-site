@@ -129,7 +129,7 @@ figure.wide.later { margin: 32px 0 0; }
 .vision-pair .bay img { aspect-ratio: 1672 / 941; object-fit: cover; }
 .vision-pair .dock img { aspect-ratio: 836 / 941; object-fit: cover; object-position: left center; }
 .aside { margin: 28px 0 0; color: var(--muted); font-size: 15px; max-width: 78ch; }
-.duo { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; margin: 0 0 32px; }
+.duo { display: grid; grid-template-columns: 2227fr 1000fr; gap: 20px; align-items: start; margin: 0 0 32px; }
 .duo figure.clip.tall video { aspect-ratio: 9 / 16; }
 .duo.reve { grid-template-columns: 981fr 1220fr; }
 .duo.reve figure.clip video { aspect-ratio: 720 / 590; }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Phase Align Robotics</title>
-<meta name="description" content="Nanobot is a hand-sized household robot being developed to retrieve dropped belongings, tidy small spaces and perform everyday tasks in places larger robots cannot reach.">
+<meta name="description" content="Nanobot is an AI-powered, hand-sized robot being developed to save you an hour of housework every week.">
 <meta property="og:title" content="Meet Nanobot | Phase Align Robotics">
 <meta property="og:description" content="A hand-sized helper robot being developed to do small favours around the home. Watch it fetch an AirPod from under a couch, and perform other jobs in 3D simulation.">
 <meta property="og:type" content="website">
@@ -38,7 +38,7 @@
     <h1>Meet <span class="nb">Nanobot.</span></h1>
   </div>
   <div class="hero-intro">
-    <p class="lede">Nanobot is a hand-sized household robot being developed to retrieve dropped belongings, tidy small spaces and perform everyday tasks in places larger robots cannot reach.</p>
+    <p class="lede">Nanobot is an AI-powered, hand-sized robot being developed to save you an hour of housework every week.</p>
     <p class="cta">
       <a class="btn primary" href="#capabilities">Watch Nanobot go to work</a>
       <a class="btn" href="https://www.instagram.com/phasealignrobotics/">Instagram</a>
@@ -77,7 +77,7 @@
         <svg viewBox="0 0 120 90" width="120" height="90" aria-hidden="true"><g fill="none" stroke="#93a39d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M44 34 30 22 18 30"/><path d="M76 34 90 22 102 30"/><path d="M44 56 30 68 18 62"/><path d="M76 56 90 68 102 62"/></g><rect x="40" y="28" width="40" height="34" rx="8" fill="#24302c" stroke="#93a39d" stroke-width="2"/><path d="M76 34 90 22 102 30" fill="none" stroke="#3ddc84" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><rect x="98" y="26" width="16" height="10" rx="3" fill="#3ddc84"/></svg>
         <div>
           <h3>On a leg</h3>
-          <p>Reaching and moving things. The motors that walk the robot also work the tool, so it needs none of its own.</p>
+          <p>Reaching, grasping, handling various tools. Locomotion actuators reused for manipulation.</p>
         </div>
       </div>
     </div>
@@ -104,22 +104,21 @@
   <dl class="specs">
     <div><dt>Size, standing</dt><dd>250 × 250 × 100 mm</dd></div>
     <div><dt>Weight</dt><dd>725 g, estimated</dd></div>
-    <div><dt>Legs</dt><dd>4 legs, 12 DYNAMIXEL servos</dd></div>
+    <div><dt>Legs</dt><dd>4 legs, 12 DYNAMIXEL X330 servos</dd></div>
     <div><dt>Claws</dt><dd>2, one on each front leg</dd></div>
     <div><dt>Tray</dt><dd>110 mm × 100 mm</dd></div>
     <div><dt>Camera</dt><dd>Pi AI camera</dd></div>
   </dl>
 
   <h3 class="rev" id="nanobot">5th generation <span>first to autonomously retrieve objects</span></h3>
-  <p class="revnote">Our own main board with a sensor deck on top for the computer, the cameras and a lidar. The boards arrived on 16 December, and this build did the retrieval in the video at the top of the page. The lidar is mounted but the software does not use it yet.</p>
+  <p class="revnote">Compact 6x6x5 inch 12 DOF with made-in-house stacked shared PCB chassis. Armed with Pi AI camera, IR camera, LiDAR, STM32, IMU, and other auxiliary sensors.</p>
   <div class="duo reve">
     <figure>
       <img loading="lazy" src="img/nanobot-rev-e.jpg" alt="Close view of the 5th generation Nanobot on a green cloth: a round black lidar on top, a small computer board below it, a black bracket at the front holding a camera and a second sensor, two stacked green circuit boards under that, and twelve black servos on four legs with loose servo leads looping around the body" width="1400" height="1427">
-      <figcaption>5th generation, December 2026: lidar on top, the computer under it, the camera bracket at the front, then the sensor deck and the main board. Power comes by cable.</figcaption>
     </figure>
     <figure class="clip">
       <video src="img/nanobot-rev-e-walk.mp4" poster="img/nanobot-rev-e-walk-poster.jpg" width="720" height="590" muted loop playsinline controls preload="none" aria-label="Video: the 5th generation Nanobot, with a lidar on top and a red and black power cable trailing behind, walks across a wood floor while the camera moves round to its front"></video>
-      <figcaption>First walks of the 5th generation, 17 December 2026, the day after the boards arrived. Steered by typed commands, power by cable.</figcaption>
+      <figcaption>Tethered power</figcaption>
     </figure>
   </div>
   <dl class="specs">
@@ -132,11 +131,10 @@
   </dl>
 
   <h3 class="rev">4th generation <span>the first with AI capability</span></h3>
-  <p class="revnote">The first generation with AI on board: a camera that recognises items by itself and steers the robot to them. This build also walked with no cables, on its own battery, and one of these boards still runs the second prototype that carries the scoop.</p>
+  <p class="revnote">The first generation with AI on board: a 12 MP camera with object detection for household items.</p>
   <div class="duo">
     <figure class="closeup">
       <img loading="lazy" src="img/nanobot-closeup.jpg" alt="Close view of Nanobot standing on a wood floor with no cables attached: the camera sits in a white bracket at the front, a small computer board behind it, the main board with green LEDs on top, and twelve blue servos on four black legs" width="1200" height="958">
-      <figcaption>The robot on 14 December 2026, before the 5th generation board went on: no cables, camera at the front, computer and main board on top, battery in the middle.</figcaption>
     </figure>
     <figure class="clip tall">
       <video src="img/nanobot-walk-to-airpod.mp4" poster="img/nanobot-walk-to-airpod-poster.jpg" width="540" height="960" muted loop playsinline controls preload="none" aria-label="Video, seen from above: Nanobot, with no cables attached and nobody steering, walks across a woven rug in short stages towards an AirPod and stops standing over it"></video>
