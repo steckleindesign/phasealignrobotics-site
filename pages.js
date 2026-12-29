@@ -3,6 +3,11 @@
 // of every simulation (an empty <nav data-pages>). To add a page: add a line here and a picture img/sims/<name>.webp (800 x 600).
 ;(()=>{
 const GROUPS=[
+ ['Around the home',[
+  ['torch.html','Hold the light','Under the sink with both hands full. It keeps the lamp where your own hands cast no shadow.'],
+  ['bench.html','Mind the screws','Keeps every screw in order while you take something apart, and goes looking for the one that rolls away.'],
+  ['stairs.html','Climb and sweep the stairs','Climbs each step sideways, like a crab, then sweeps from the top down. Worked out in simulation, not yet tried.'],
+ ]],
  ['Tidying and cleaning',[
   ['rev-f-walk.html','Tidy the floor','Picks small things off the floor, or takes your orders. You can drive it yourself.'],
   ['hamper.html','Clear the bedroom floor','Socks on one mat, toys on the other. Pull the cord and each mat is a sack.'],
@@ -55,11 +60,6 @@ const GROUPS=[
   ['surprise.html','A domino surprise','Lays a heart, a wave or a letter overnight. In the morning you tip the first one.'],
   ['chess.html','Chess with a far-away friend','They send a move, Nanobot walks round the board and plays it.'],
  ]],
- ['Around the home',[
-  ['torch.html','Hold the light','Under the sink with both hands full. It keeps the lamp where your own hands cast no shadow.'],
-  ['bench.html','Mind the screws','Keeps every screw in order while you take something apart, and goes looking for the one that rolls away.'],
-  ['stairs.html','Climb and sweep the stairs','Climbs each step sideways, like a crab, then sweeps from the top down. Worked out in simulation, not yet tried.'],
- ]],
 ]
 const here=location.pathname.split('/').pop().replace(/\.html$/,''),is=f=>f.replace('.html','')===here
 const el=(tag,text,o={})=>Object.assign(document.createElement(tag),{textContent:text},o)
@@ -74,5 +74,16 @@ for(const box of document.querySelectorAll('[data-gallery=""]'))for(const [title
  box.append(el('h2',title,{className:'simgroup'}));const row=el('div','',{className:'sims'})
  row.append(...pages.map(p=>card(p)))
  box.append(row)
+}
+// The menu button for small screens (front page and simulations.html)
+const top=document.querySelector('header.top'),menu=top&&top.querySelector('nav')
+if(menu){
+ const b=el('button','',{type:'button',className:'menubtn',innerHTML:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>'})
+ const set=open=>{top.classList.toggle('open',open);b.setAttribute('aria-expanded',open);b.setAttribute('aria-label',open?'Close menu':'Open menu')}
+ menu.id='menu';b.setAttribute('aria-controls','menu');set(false);menu.before(b)
+ b.onclick=()=>set(!top.classList.contains('open'))
+ top.addEventListener('click',e=>{if(e.target.closest('a'))set(false)})
+ document.addEventListener('pointerdown',e=>{if(!top.contains(e.target))set(false)},true) // caught on the way down: a video's controls keep their taps
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&top.classList.contains('open')){set(false);b.focus()}})
 }
 })()
