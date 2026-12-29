@@ -272,7 +272,7 @@ function draw(){
 // which feet are on the floor through one cycle, with a line at now
 function chart(){
  const c=$('#chart'),d=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
- const x=c.getContext('2d'),g=GAITS[set.gait],left=30,row=(h-4)/4;x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);x.font='12px monospace';x.textBaseline='middle'
+ const x=c.getContext('2d'),g=GAITS[set.gait],left=30,row=(h-4)/4;x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);x.font='12px system-ui';x.textBaseline='middle'
  for(let i=0;i<4;i++){
   const y=2+i*row;x.fillStyle='#aebeb7';x.fillText(short[i],0,y+row/2);x.fillStyle='#1c2925';x.fillRect(left,y+3,w-left,row-6);x.fillStyle=hues[i]
   const a=(1-g.off[i])%1,bar=(s,e)=>x.fillRect(left+s*(w-left),y+3,(e-s)*(w-left),row-6)

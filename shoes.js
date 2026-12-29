@@ -518,48 +518,42 @@ app.tick=tick
 
 // ---- drawing
 const ob={shoes:[]}
-/** The surfaces of a shoe, from the same outline and curves that the physics uses. */
-function shoeMesh(g){
- const n=g.loop.length,M=g.M,Q=10,sole={p:[],i:[]},rings=[[0,-2],[3,1.5],[g.S-3,2.5],[g.S,.5]],flip_=M([0,1,0])[1]<0
- rings.forEach(([z,o])=>g.raw.forEach((p,k)=>{const a=g.raw[(k+n-1)%n],b=g.raw[(k+1)%n],t=norm([b[0]-a[0],b[1]-a[1],0]);sole.p.push(...M([p[0]-t[1]*o,p[1]+t[0]*o,z]))}))
- for(let r=0;r<rings.length-1;r++)for(let k=0;k<n;k++){const a=r*n+k,b=r*n+(k+1)%n;sole.i.push(a,b,a+n,b,b+n,a+n)}
- const c0=sole.p.length/3;sole.p.push(...M([0,0,0]));for(let k=0;k<n;k++)sole.i.push(c0,k,(k+1)%n)
- const c1=sole.p.length/3;sole.p.push(...M([0,0,g.S]));for(let k=0;k<n;k++)sole.i.push(c1,3*n+k,3*n+(k+1)%n);sole.n=P3.normals(sole.p,sole.i,true)
- const up={p:[],i:[]};g.raw.forEach((p,k)=>{const e=g.rim[k]?g.cut(p[0]):Math.PI/2;for(let q=0;q<=Q;q++)up.p.push(...g.upper(k,e*q/Q))});for(let k=0;k<n;k++)for(let q=0;q<Q;q++){const a=k*(Q+1)+q,b=((k+1)%n)*(Q+1)+q;up.i.push(a,b,a+1,b,b+1,a+1)}up.n=P3.normals(up.p,up.i,true)
- // the dark inside, just below the rim
- const R=[];for(let k=0;k<n;k++)if(g.rim[k])R.push([g.raw[k],g.rim[k]]);const cx=-.18*g.L,ins={p:[cx,0,g.H*.62],i:[]};R.sort((a,b)=>Math.atan2(a[1][1],a[1][0]-cx)-Math.atan2(b[1][1],b[1][0]-cx));for(const [,q] of R)ins.p.push(cx+(q[0]-cx)*.97,q[1]*.95,q[2]-5);for(let k=0;k<R.length;k++)ins.i.push(0,1+k,1+(k+1)%R.length);ins.n=P3.normals(ins.p,ins.i,true)
- const rimPts=R.map(([,q])=>[q[0],q[1],q[2]]);return {sole,up,ins,rimPts}
-}
 function dress(){
  for(const o of ob.shoes)for(const q of o.list)q.visible=false
  for(const s of shoes){
   const g=s.g,key=s.pair.kind+s.side,L0=(KIND[s.pair.kind].L[0]+KIND[s.pair.kind].L[1])/2;let o=ob.shoes.find(o=>o.key===key+s.pair.colour)
-  if(!o){const g0=shape(s.pair.kind,L0,s.side),m=shoeMesh(g0),k=s.pair.kind,c=s.pair.colour,light=k==='loafer'||k==='boot'||k==='ankle',list=[put(m.sole,{color:k==='loafer'?'#2b2320':k==='boot'?'#1d1d1f':k==='ankle'?'#3a2d24':k==='trainer'?'#f1eee6':'#e9ecec',shine:.08}),put(m.up,{color:c,shine:light?.22:.03,...(light?{}:{grain:[.12,.12,.12]})}),put(m.ins,{color:'#201c1a',shine:0,cast:false})].map((q,j)=>q)
-   const rp=m.rimPts,lip=[];for(let j=0;j<rp.length;j++)lip.push(rp[j]);lip.push(rp[0]);list.push(put(tube(lip,k==='child'?2.2:3,6),{color:k==='trainer'?'#2d3136':hexMix(c,'#1b1b1b',.45),shine:.05}))
-   const bits=[],z=x=>g0.ridge(x*g0.L);if(k!=='loafer'&&k!=='boot')for(const x of [.12,.17,.22,.27])bits.push(tube([g0.M([x*g0.L,.15*g0.W,z(x)*.93]),g0.M([x*g0.L-2,0,z(x)+1.6]),g0.M([x*g0.L,-.15*g0.W,z(x)*.93])],2.2,6));if(k==='loafer')bits.push(tube([g0.M([.13*g0.L,.24*g0.W,z(.13)*.82]),g0.M([.12*g0.L,0,z(.12)+2]),g0.M([.13*g0.L,-.24*g0.W,z(.13)*.82])],5,8));if(bits.length)list.push(put(merge(bits),{color:k==='loafer'?hexMix(c,'#000000',.35):k==='ankle'?'#d8b56a':'#f7f5ef',shine:.05}))
-   if(k==='boot'){list.push(put(loft([[g0.H*.55,64,52,-.2*g0.L,0],[130,60,51,-.2*g0.L,0],[180,58,50,-.2*g0.L,0],[g0.K.shaft-4,62,54,-.2*g0.L,0],[g0.K.shaft,58,50,-.2*g0.L,0],[g0.K.shaft-2,50,43,-.2*g0.L,0],[g0.K.shaft-40,46,40,-.2*g0.L,0],[g0.K.shaft-40,1,1,-.2*g0.L,0]]),{color:c,shine:.15}),put(loft([[g0.K.shaft-26,64,56,-.2*g0.L,0],[g0.K.shaft+3,66,58,-.2*g0.L,0],[g0.K.shaft+5,58,50,-.2*g0.L,0]]),{color:'#cfc4ae',grain:[.3,.3,.3],shine:0}))}
-   o={key:key+s.pair.colour,list,g:g0};ob.shoes.push(o)}
+  if(!o){const g0=shape(s.pair.kind,L0,s.side);o={key:key+s.pair.colour,list:DECOR_HALL.set(DECOR_HALL.shoeParts(g0,s.pair.colour,{kind:s.pair.kind})),g:g0};ob.shoes.push(o)}      // drawn from the same outline and curves that the physics uses
   s.look=o;s.fit=g.L/o.g.L;for(const q of o.list)q.visible=true}
 }
-const hexMix=(a,b,t)=>'#'+[1,3,5].map(k=>Math.round(parseInt(a.slice(k,k+2),16)*(1-t)+parseInt(b.slice(k,k+2),16)*t).toString(16).padStart(2,'0')).join('')
 const FLOORLOOK={tiles:[],boards:[]}
 function buildRoom(){
- const W='#e4dccb',TRIM='#f7f4ec'
- {const n0=scene.objects.length;planks(-2400,900,-1250,600);FLOORLOOK.boards=scene.objects.slice(n0)}
- {const n0=scene.objects.length,a=[],b=[],s=220;put(box([-2400,-1250,-14],[900,600,-1]),{color:'#8f9a95',cast:false});for(let i=0;i*s<3300;i++)for(let j=0;j*s<1850;j++){const x=-2400+i*s,y=-1250+j*s;((i+j)&1?a:b).push(box([x+1.5,y+1.5,-6],[Math.min(x+s,900)-1.5,Math.min(y+s,600)-1.5,0]))}put(merge(a),{color:'#c9d0c9',cast:false,shine:.22});put(merge(b),{color:'#bcc5bf',cast:false,shine:.22});FLOORLOOK.tiles=scene.objects.slice(n0)}
- wall(-2400,900,-1360,-1250,W);wall(-2400,900,600,710,W);wall(-2510,-2400,-1360,710,W);wall(900,1010,-1360,-560,W);wall(900,1010,340,710,W);wall(900,1010,-560,340,W,2060)
- for(const [a,b,c,d] of [[-2400,900,588,600],[-2400,900,-1250,-1238]])put(box([a,c,0],[b,d,85]),{color:TRIM,cast:false,hide:e=>crosses(e,view.at,[a,c-60,b,d+60])})
- put(merge([box([884,-620,0],[1012,-560,2120]),box([884,340,0],[1012,400,2120]),box([884,-620,2060],[1012,400,2120])]),{color:TRIM,cast:false})
- put(roundBox([905,-558,6],[950,338,2056],3,2),{color:'#3f5a47',shine:.2});{const p=[];for(const [z0,z1] of [[130,900],[1060,1900]])for(const s of [-1,1])p.push(roundBox([899,s>0?-60:-500,z0],[908,s>0?280:-160,z1],5,2));put(merge(p),{color:'#4a6a53',shine:.2})}
- put(merge([tube([[905,-490,1040],[850,-490,1040],[850,-380,1040]],11,10),cylinder([898,-490,1040],[906,-490,1040],26,20)]),{color:'#c9ab63',shine:.7})
- put(roundBox([MAT.x0,MAT.y0,0],[MAT.x1,MAT.y1,MAT.h],3,2),{color:'#6d5136',grain:[.3,.3,.3],shine:0,cast:false});put(box([MAT.x0+45,MAT.y0+45,MAT.h-.5],[MAT.x1-45,MAT.y1-45,MAT.h+.3]),{color:'#86684a',grain:[.4,.4,.4],shine:0,cast:false})
- // the bench, the umbrella stand, hooks with coats and a mirror
- put(merge([roundBox([-620,-1250,20],[560,-935,390],6,2),roundBox([-630,-1250,388],[570,-925,432],8,2)]),{color:'#a9774a',grain:[.002,.03,.3],shine:.12,hide:e=>e[1]<-1200});put(merge([0,1,2].map(k=>roundBox([-600+k*390,-938,50],[-230+k*390,-928,365],4,2))),{color:'#b98655',grain:[.002,.03,.3],shine:.12,hide:e=>e[1]<-1200})
- put(loft([[0,70,70],[520,80,80],[560,82,82],[560,72,72],[500,70,70],[500,1,1]].map(q=>[q[0],q[1],q[2],780,500])),{color:'#59636a',shine:.25});put(merge([tube([[790,490,80],[770,500,640],[770,480,730],[755,455,730]],9,8)]),{color:'#a5533a',shine:.1})
- put(box([-60,582,1560],[640,600,1640]),{color:'#a97b4f',grain:[.002,.03,.3]});for(const [x,c,w] of [[60,'#7a4f62',150],[280,'#4e6b7d',165],[520,'#b08a45',140]])put(loft([[700,w,46],[960,w*.96,52],[1320,w*.8,56],[1490,w*.55,44],[1560,30,20]].map(q=>[q[0],q[1],q[2],x,540])),{color:c,grain:[.15,.15,.15],shine:0})
- put(roundBox([-1500,586,900],[-900,600,1900],10,3),{color:'#8a5a38',shine:.12});put(box([-1470,583,930],[-930,587,1870]),{color:'#c4d3d6',shine:.7,cast:false})
+ const Q=DECOR,H=DECOR_HALL,Y0=-2150,UP='#e9e2d2',LOW='#8fa59b',RAIL=1010
+ // the floor goes on a little past the south wall, so that the room does not end in the air when that wall is left out of the picture
+ FLOORLOOK.boards=Q.planks({x0:-2400,y0:Y0,x1:900,y1:600,w:128,color:'#b78c5e',seed:8})
+ FLOORLOOK.tiles=Q.tiles({x0:-2400,y0:Y0,x1:900,y1:600,w:210,pattern:'hex',color:'#d9dad2',b:'#7e9399',grout:'#aeb0a8',vary:.06})
+ {const a=[],s=105;for(let x=-2400;x<900;x+=s)for(const y of [600-s])a.push(box([x+1.5,y+1.5,-3],[Math.min(900,x+s)-1.5,y+s-1.5,.3]));for(let y=Y0;y<600-s;y+=s)for(const x of [-2400,900-s])a.push(box([x+1.5,y+1.5,-3],[x+s-1.5,Math.min(600-s,y+s)-1.5,.3]));FLOORLOOK.tiles.push(put(merge([box([-2400,Y0,-3],[-2400+s,600,-.6]),box([900-s,Y0,-3],[900,600,-.6]),box([-2400,600-s,-3],[900,600,-.6])]),{color:'#aeb0a8',mat:'concrete',cast:false}),put(P3.facet(merge(a)),{color:'#6f858c',mat:'tile',cast:false}))}
+ const walls=[[[900,600],[-2400,600],[]],[[-2400,600],[-2400,-1250],[{a:640,b:1500,z0:930,z1:2030}]],[[900,-1250],[900,600],[{a:690,b:1590,z0:0,z1:2062}]],[[-2400,-1250],[900,-1250],[]]]
+ for(const [from,to_,openings] of walls){Q.wall({from,to:to_,color:UP,skirt:false,openings})
+  const L=hyp(to_[0]-from[0],to_[1]-from[1]),n=[-(to_[1]-from[1])/L,(to_[0]-from[0])/L],hide=e=>(e[0]-from[0])*n[0]+(e[1]-from[1])*n[1]<10,run=openings.length&&!openings[0].z0?[[0,openings[0].a-88],[openings[0].b+88,L]]:[[0,L]],win=openings.length&&openings[0].z0
+  Q.piece({at:[...from,0],turn:bearing(from,to_),hide,cast:false},to=>{for(const [a,b] of run){to({color:LOW,mat:'paint'},...(win?[box([a,0,0],[openings[0].a-70,2,RAIL]),box([openings[0].b+70,0,0],[b,2,RAIL]),box([openings[0].a-70,0,0],[openings[0].b+70,2,840])]:[box([a,0,0],[b,2,RAIL])]));to(Q.M.trim,...(win?[[a,openings[0].a-72],[openings[0].b+72,b]]:[[a,b]]).map(([p,q])=>Q.mould([[0,-14],[10,-12],[14,0],[20,6],[20,16],[8,24],[0,26]],[p,0,RAIL],[q,0,RAIL])),Q.mould([[0,0],[11,0],[11,96],[8,104],[8,112],[3,120],[0,122]],[a,0,0],[b,0,0]))}})}
+ H.batch(()=>{
+ // the front door
+ const hideE=e=>e[0]>890;Q.piece({at:[900,-110,0],turn:-90,cast:false,hide:hideE},to=>{H.casing(to,900,2062,{sill:5});H.leafParts(to,{w:864,h:2042,color:'#3f5a47',top:'arch',view:'street',seed:5})})
+ H.doormat({x0:MAT.x0,y0:MAT.y0,x1:MAT.x1,y1:MAT.y1,h:MAT.h,color:'#a88455',border:'#4b3b2b',n:6500})
+ // the bench stands at the south wall: it is left out, like the wall, when it would be in front of everything
+ const hideS=e=>e[1]<-880;H.bench({cast:false,at:[-30,-1090,0],turn:180,w:1180,d:320,h:430,closed:true,n:4,color:'#b98a5c',cushion:null,hide:hideS});Q.piece({at:[-250,-1090,430],hide:hideS,cast:false},to=>to({color:'#c9785a',mat:'linen'},moved(Q.pillow(380,380,120,{flat:true,seed:4}),move(0,0,58))))
+ H.umbrellaStand({at:[780,500,0],r:76,h:560,color:'#4c585e',umbrellas:['#a4483a','#2f4658']})
+ // coats, bags and a scarf
+ const R={at:[250,600,1640],w:900,hooks:[-.40,-.16,.08,.27,.42],color:'#a97b4f'};H.coatRack({...R,metal:'brass'});H.coat({at:H.hook(R,0),style:'coat',color:'#51636f',seed:3});H.coat({at:H.hook(R,1),style:'rain',color:'#d9a93f',len:700,k:.9,seed:5});H.coat({at:H.hook(R,2),style:'denim',color:'#5f7690',seed:7});H.scarf({at:H.hook(R,3),color:'#a9503f'});H.rucksack({at:H.hook(R,4),color:'#6f8a74',second:'#e0b765'})
+ // a shelf with a mirror over the place for the shoes
+ Q.piece({at:[-1290,600,1130],cast:false},to=>{to(Q.wood('#a97b4f',Q.X),roundBox([-430,-170,0],[430,0,26],6,2));to(Q.M.brass,...[-330,330].map(x=>tube([[x,-6,-120],[x,-6,-3],[x,-140,-3],[x,-6,-96]],5,8)))})
+ Q.mirror({at:[-1290,600,1620],w:620,round:true});H.keyBowl({at:[-1000,510,1156],color:'#c9785a'});Q.plant({at:[-1610,505,1156],h:300,r:62,kind:'trailing',color:'#e8e2d5',potMat:'ceramic',trail:120});Q.flowers({at:[-1370,505,1156],h:230,color:'#6f98a8',n:7})
+ Q.picture({at:[-540,600,1620],w:360,h:470,art:'leaf',frame:'brass'});Q.picture({at:[-2000,600,1650],w:420,h:540,art:'hills',seed:2});Q.socket({at:[800,600,1130],kind:'switch'});Q.socket({at:[-2250,600,300],gang:2})
+ Q.window({at:[-2400,-470,930],turn:90,w:860,h:1100,bars:[2,2],view:'street',blind:'#efe8d8',lowered:.25})
+ Q.picture({at:[-2400,220,1620],turn:90,w:320,h:420,art:'abstract',seed:4})
+ })
  // the line for the heels
- put(box([-2160,HEELS-2.5,0],[-330,HEELS+2.5,.7]),{color:'#e07b39',cast:false,shine:0})
+ put(roundBox([-2160,HEELS-3,-1],[-330,HEELS+3,.7],.6,1),{color:'#e07b39',mat:'print',cast:false})
 }
 function buildGear(){
  const DARK='#33393d'
@@ -577,10 +571,10 @@ function show(){
  end=add(tip,scl(dir,HANDLE+8));ob.crook.model=facing3(tip,sub([0,0,1],scl(dir,dir[2])),scl(dir,-1))
  const a=add(eye_,[0,0,8]),slack=Math.max(0,CORD-HANDLE-8-long(sub(end,a))),q=t=>{const w=add(a,scl(sub(end,a),t));return [w[0],w[1],Math.max(floorAt(w[0],w[1])+2,w[2]-Math.min(26,slack*.6)*4*t*(1-t))]};ob.cord.forEach((c,k)=>{c.visible=crook.state!=='park';stick(c,q(k/8),q((k+1)/8))})
 }
-const VIEWS={'The whole hall':{az:-100,el:37,dist:4900,at:[-760,-60,60]},'By the door':{az:-128,el:32,dist:2500,at:[250,-150,60]},'The robot':{az:-118,el:26,dist:1250,at:()=>{const b=bodyPose();return [b[0],b[1],70]}},'The row':{az:-96,el:30,dist:2900,at:[-1450,380,40]},'From above':{az:-90,el:86,dist:5400,at:[-760,-320,0]}}
+const VIEWS={'The whole hall':{az:-103,el:20,dist:5000,at:[-690,60,560]},'By the door':{az:-124,el:23,dist:2700,at:[260,-60,280]},'The robot':{az:-118,el:22,dist:1350,at:()=>{const b=bodyPose();return [b[0],b[1],70]}},'The row':{az:-103,el:20,dist:2900,at:[-1300,330,330]},'From above':{az:-90,el:86,dist:5400,at:[-760,-320,0]}}
 app.frame=dt=>{
  show()
- if(cam_.follow){const b=bodyPose(),k=1-Math.exp(-dt/.5),t=[b[0],b[1],70];view.at=view.at.map((v,j)=>v+(t[j]-v)*k);if(cam_.auto){const g=b[0]<-900?[-104,34,2000]:[-122,34,1900],e=1-Math.exp(-dt/1.1);view.az+=wrap(g[0]-view.az)*e;view.el+=(g[1]-view.el)*e;view.dist+=(g[2]*(stage.clientWidth<520?1.3:1)-view.dist)*e}}
+ if(cam_.follow){const b=bodyPose(),k=1-Math.exp(-dt/.5),t=[b[0],b[1],70];view.at=view.at.map((v,j)=>v+(t[j]-v)*k);if(cam_.auto){const g=b[0]<-900?[-104,28,2150]:[-120,27,2100],e=1-Math.exp(-dt/1.1);view.az+=wrap(g[0]-view.az)*e;view.el+=(g[1]-view.el)*e;view.dist+=(g[2]*(stage.clientWidth<520?1.3:1)-view.dist)*e}}
  if(performance.now()-cam_.shown>150){cam_.shown=performance.now();const P_=shoes.filter(s=>s.placed);P3.stats([['In the row',P_.length+' of '+shoes.length+' shoes'],['Force now',Math.max(state.pull||0,state.push||0).toFixed(1)+' of 4 N'],['Hardest pull',(state.peak||0).toFixed(1)+' N'],['Heels out of line',P_.length?Math.ceil(Math.max(...P_.map(s=>Math.abs(miss(s).dy))))+' mm at most':'nothing there yet'],['Time',clock(state.time)],['Now',state.what]])}
 }
 app.overlay=fg=>{for(const t of state.talk)bubble(fg,t.p(),t.text)}
@@ -599,7 +593,7 @@ function wire(){
  app.onDrop=()=>{const h=state.hand;if(!h)return;h.s.ext=h.s.ext.filter(e=>e!==h.ext);state.hand=null;wake(h.s)}
 }
 newHeap()
-if(live){buildRoom();buildGear();scene.centre=[-750,-300,150];scene.radius=2100;scene.sun=norm([-.36,-.5,1]);scene.sky='#e4e1d6'
+if(live){buildRoom();buildGear();scene.centre=[-750,-300,150];scene.radius=2100;scene.sun=norm([-.52,-.40,.92]);scene.sky='#e6e1d5';DECOR.sunbeam({u:0,z:900,w:900,h:1150,far:1900,k:.45,at:[-750,-300]})
  scene.labels=[{text:'Crook on a cord',p:()=>crook.state==='on'?spot(crook.s,crook.p):at(P3.robotBase(),PARKB),dx:40,dy:-90},{text:'Bumper with a cup for the heel',p:()=>at(P3.robotBase(),[166,-15,0]),dx:-170,dy:70},{text:'Heels go on this line',p:[-1300,HEELS,0],dx:-40,dy:80},{text:'Door mat: more friction',p:[MAT.x1-60,MAT.y0+60,8],dx:20,dy:60}]
  wire();Object.assign(view,VIEWS['The whole hall'],{at:VIEWS['The whole hall'].at.slice(),min:260,max:9000,fov:30});if(stage.clientWidth<520)view.dist*=1.5;app.speed=2;fresh();marks();P3.start()}
 return {rectOf,pressed,shoes,pairs,newHeap,state,job,halt,upright,over_,spotLow,wild,headingOf,crook,miss,spotsAt,PARKB,shove,slotOf,setR,wake,edgesOf,covered,gripAt,standFor,stands,ownClear,fits,things,cupFree,poseFor,spot,turned,way,good,hitchAt,start:start_,fresh,cam:cam_,views:VIEWS,get floorKind(){return floorKind},set floorKind(v){floorKind=v},set seed(v){seed=v}}

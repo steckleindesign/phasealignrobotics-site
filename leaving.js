@@ -228,6 +228,7 @@ function drop(b,how){
  else placeThing(b,[ran(-3300,-1500),ran(-650,100),ran(400,800)],Q,[ran(-500,500),ran(-500,500),0],spin)
 }
 let door={a:0,to:0},night=1,nightTo=1
+const outA=()=>door.a<.5,outD=()=>door.a<.5||night>=.5,outN=()=>door.a<.5||night<.5      // what lies outside is only drawn while the door is open
 function newEvening(o={}){
  app.job=null;person.on=false;person.gen=null;state.busy=false;state.done=false;state.result='';state.cut=false;state.morning=false;state.talk=[];state.time=0;state.minutes=22*60+ran(5,55);door.a=door.to=0;nightTo=1;heard.length=0;state.waitMorning=0;state.tapped=0;state.taken=[]
  shoes.length=0;for(let k=0;k<2;k++){const a=ran(-180,180);let c;for(let t=0;t<60;t++){c=[ran(-250,250),ran(150,500)];if(shoes.every(s=>hyp(s[0]-c[0],s[1]-c[1])>170)&&clearance(c,FURNITURE)>150)break}shoes.push([...c,a,138,48])}
@@ -480,81 +481,89 @@ function tick(dt){
 app.tick=tick
 
 // ---- what it looks like
-const ob={},NIGHT='#141d33',dims=[]
-const limb=(L,a,b,m=0,seg=18)=>{const R=[];for(let k=0;k<=4;k++){const t=k/4*Math.PI/2;R.push([a*Math.cos(t),Math.max(.5,a*Math.sin(t)),Math.max(.5,a*Math.sin(t))])}for(let k=1;k<8;k++){const t=k/8,r=a+(b-a)*t+m*Math.sin(Math.PI*Math.min(1,t*1.5));R.push([-L*t,r,r])}for(let k=0;k<=4;k++){const t=k/4*Math.PI/2;R.push([-L-b*Math.sin(t),Math.max(.5,b*Math.cos(t)),Math.max(.5,b*Math.cos(t))])}return loft(R,seg)}
+const ob={}
 function buildPerson(){
- const JK='#3f6a73',TR='#43495a',SK='#c98f6b',o=ob.man={}
- o.torso=put(loft([[-60,1,1],[-58,96,140],[-10,112,166],[90,106,158],[190,100,146],[310,112,168],[400,106,182],[455,88,168],[487,62,112],[506,52,60],[512,1,1]],28),{color:JK,shine:.03});o.hips=put(loft([[-130,1,1],[-126,60,90],[-95,104,150],[-40,116,170],[30,113,167],[44,100,150]],28),{color:TR,shine:.02})
- o.neck=put(cylinder([0,0,-30],[0,0,110],46,18),{color:SK,shine:.04});o.head=put(merge([cushion([6,0,0],[90,74,112],1,1,18),cushion([88,0,-14],[15,11,17],1,1,8),cushion([0,78,-8],[16,8,24],1,1,8),cushion([0,-78,-8],[16,8,24],1,1,8)]),{color:SK,shine:.04});o.hair=put(cushion([-20,0,24],[88,83,102],.95,.95,18),{color:'#3a2a22',shine:.1})
- o.collar=put(P3.ring([4,0,494],58,15),{color:'#c9a25a',shine:0});o.bag=put(merge([roundBox([-205,-120,120],[-104,120,440],34,4),roundBox([-226,-85,140],[-196,85,300],14,3)]),{color:'#a5533a',shine:.05})
- o.limbs=[0,1].map(()=>({thigh:put(limb(THIGH,88,62),{color:TR,shine:.02}),shin:put(limb(SHIN,62,46,6),{color:TR,shine:.02}),foot:[put(roundBox([-84,-44,-82],[186,44,-58],11,3),{color:'#efeade',shine:.05}),put(merge([cushion([68,0,-46],[112,41,32],.75,.9,14),cushion([-22,0,-24],[58,40,48],.8,.8,14)]),{color:'#5a4636',shine:.08})],up:put(limb(ARM_,58,45),{color:JK,shine:.03}),fore:put(limb(FORE-20,45,33),{color:JK,shine:.03}),hand:put(merge([cushion([0,0,-34],[15,34,44],.8,.9,12),cushion([4,0,-84],[13,31,26],.8,.9,10),tube([[4,24,-22],[12,42,-50],[14,42,-74]],10,8)]),{color:SK,shine:.04})}))
- o.all=[o.torso,o.hips,o.neck,o.head,o.hair,o.collar,o.bag,...o.limbs.flatMap(l=>[l.thigh,l.shin,...l.foot,l.up,l.fore,l.hand])]
+ const o=ob.man={};o.fig=FIGURE.make({man:true,top:'hoodie',shirt:'#5f7f86',bottom:'chinos',trousers:'#6b5a48',shoes:'#e9e2d2',hairStyle:'short',hair:'#3a2a22',skin:FIGURE.TONES.sand,grips:true});o.fig.build();o.fig.show(false)
+ // a rucksack in the frame of the body: x forward, z up along the spine
+ const H=DECOR_HALL,Q=DECOR,A=mul(turnZ(90),move(0,0,0)),c='#b5573a'
+ o.bag=H.set(H.parts(to=>{const p=g=>moved(g,A);to({color:c,mat:'cotton'},p(Q.puff([-125,118,130],[125,232,470],48,10,3,2)));to({color:'#4a5560',mat:'cotton'},p(Q.puff([-98,214,150],[98,262,320],30,8,5,1.6)));to(Q.M.iron,p(tube([[-104,228,430],[0,240,446],[104,228,430]],2.4,6)),p(tube([[-80,258,300],[0,264,306],[80,258,300]],2.2,6)));to({color:'#4a5560',mat:'cotton'},p(tube([[-28,170,468],[-20,172,500],[20,172,500],[28,170,468]],6,8)))
+  for(const s of [-1,1])to({color:'#4a5560',mat:'cotton'},p(P3.merge([tube(H.curve([[s*78,125,470],[s*92,60,512],[s*100,-60,498],[s*108,-112,400],[s*118,-70,250],[s*112,60,170],[s*96,122,160]],6),13,8)])))}))
 }
 function showPerson(){
- const o=ob.man,on=person.on;for(const q of o.all)q.visible=on;if(!on)return
- const J=pose3(person),F=J.F,bone=(q,a,b,x)=>{q.model=facing3(a,sub(a,b),x)},T=facing3(J.pel,J.up,F);o.torso.model=o.hips.model=o.collar.model=o.bag.model=T
- const hz=norm(add(J.up,[0,0,.9])),hd=facing3(add(J.head,scl(hz,58)),hz,F);o.neck.model=facing3(J.neck,sub(J.head,J.neck),F);o.head.model=o.hair.model=hd
- J.legs.forEach((g,k)=>{const l=o.limbs[k];bone(l.thigh,g.hip,g.knee,F);bone(l.shin,g.knee,g.an,F);const m=mul([...F,0,...J.L,0,0,0,1,0,...g.an,1],lift(g.tilt));for(const f of l.foot)f.model=m})
- J.arms.forEach((g,k)=>{const l=o.limbs[k];bone(l.up,g.sh,g.el,F);const w=add(g.el,scl(sub(g.hand,g.el),.78));bone(l.fore,g.el,w,F);l.hand.model=mul(facing3(w,sub(g.el,g.hand),F),turnZ(k?90:-90))})
+ const o=ob.man,on=person.on;for(const q of o.bag)q.visible=on;if(!on){if(o.shown){o.fig.show(false);o.shown=false}return}
+ const J=pose3(person),F=J.F,L=J.L,hand=a=>{const d=norm(sub(a.hand,a.el));return {to:sub(a.hand,scl(d,FIGURE.HN)),pole:add(scl(F,-1),add(scl(L,a.s*.35),[0,0,-.4])),dir:d,palm:scl(L,-a.s)}}
+ o.fig.pose({floor:0,at:J.pel,up:norm(add(J.up,[0,0,.5])),lat:L,upC:J.up,latC:L,upH:norm(add(J.up,[0,0,.9])),latH:L,hands:J.arms.map(hand),feet:J.legs.map((g,k)=>({to:g.an,pole:add(F,scl(L,k?-.12:.12)),dir:norm(add(scl(F,Math.cos((g.tilt-14)*D)),[0,0,Math.sin((g.tilt-14)*D)]))}))});if(!o.shown){o.fig.show(true);o.shown=true}
+ const m=facing3(J.pel,J.up,F);for(const q of o.bag)q.model=m
 }
 function build(){
- const W='#e7dfd0',W2='#d8dccf',TRIM='#f7f4ec'
- planks(-3900,900,-900,750);planks(-3900,-1500,750,1900)
- wall(-3900,900,-1010,-900,W);wall(-1500,900,750,860,W);wall(-1500,-1390,860,1900,W);wall(-3900,-1500,1900,2010,W2);wall(-4010,-3900,-60,2010,W2);wall(-4010,-3900,-1010,-700,W2);wall(-4010,-3900,-700,-60,W2,2060)
- wall(900,1010,-1010,-420-0,W);wall(900,1010,420,860,W);wall(900,1010,-420,420,W,2060)
- for(const [a,b,c,d] of [[-1500,900,736,750],[-3900,-1500,1886,1900],[-3900,900,-900,-886]])put(box([a,c,0],[b,d,85]),{color:TRIM,cast:false,hide:e=>crosses(e,view.at,[a,c-60,b,d+60])})
- put(merge([box([884,-486,0],[1012,-420,2126]),box([884,420,0],[1012,486,2126]),box([884,-486,2060],[1012,486,2126])]),{color:TRIM,cast:false})
- // outside: a step, a path and the sky, seen when the door opens
- ob.out=[put(box([1010,-900,-60],[3200,900,-20]),{color:'#a9aca4',cast:false}),put(box([1010,-420,-30],[1300,420,-4]),{color:'#c6c1b4',cast:false}),put(box([2600,-2600,-60],[2620,2600,900]),{color:'#7f9a78',cast:false})]
- {const L=DOOR.len,m=[put(roundBox([-DOOR.t,-L,12],[0,0,2050],4,2),{color:'#2f5d62',shine:.18})],p=[];for(const [z0,z1] of [[150,900],[1060,1880]])for(const s of [-1,1])p.push(roundBox([s>0?-3:-DOOR.t-5,-L+110,z0],[s>0?5:-DOOR.t+3,-110,z1],6,2));m.push(put(merge(p),{color:'#386d73',shine:.18}),put(merge([tube([[-DOOR.t,-L+70,1000],[-DOOR.t-52,-L+70,1000],[-DOOR.t-52,-L+190,1000]],10,10),tube([[0,-L+70,1000],[52,-L+70,1000],[52,-L+190,1000]],10,10),box([-DOOR.t-2,-L+200,945],[2,-L+440,985])]),{color:'#c9b27a',shine:.6}));ob.door=m}
- put(roundBox([MATT[0],MATT[1],0],[MATT[2],MATT[3],7],3,2),{color:'#7b5a3c',grain:[.3,.3,.3],shine:0,cast:false});put(box([MATT[0]+40,MATT[1]+40,7],[MATT[2]-40,MATT[3]-40,7.6]),{color:'#8d6a49',grain:[.4,.4,.4],shine:0,cast:false})
- put(roundBox([RUG[0],RUG[1],0],[RUG[2],RUG[3],6],2,1),{color:'#b7603f',grain:[.2,.2,.2],shine:0,cast:false});put(box([RUG[0]+50,RUG[1]+50,6],[RUG[2]-50,RUG[3]-50,6.5]),{color:'#d9b48a',grain:[.25,.25,.25],shine:0,cast:false});put(box([RUG[0]+80,RUG[1]+80,6.5],[RUG[2]-80,RUG[3]-80,7]),{color:'#c0704b',grain:[.25,.25,.25],shine:0,cast:false})
- put(roundBox([DOCK[0]-150,DOCK[1]-150,0],[DOCK[0]+150,DOCK[1]+150,2.4],1,1),{color:'#3a4045',cast:false})
- // the couch
- const [x0,y0,x1,y1]=COUCH,cl='#7f8f86',n=2;put(merge([roundBox([x0,y0+30,120],[x1,y1,300],26,4),roundBox([x0,y1-210,120],[x1,y1,800],50,5),roundBox([x0,y0+10,120],[x0+150,y1,560],45,5),roundBox([x1-150,y0+10,120],[x1,y1,560],45,5)]),{color:cl,grain:[.12,.12,.12],shine:0})
- for(let k=0;k<n;k++){const a=x0+155+k*(x1-x0-310)/n,b=a+(x1-x0-310)/n-6;put(roundBox([a,y0,290],[b,y1-200,432],38,5),{color:'#8c9c92',grain:[.12,.12,.12],shine:0});put(roundBox([a+8,y1-330,430],[b-8,y1-170,790],60,5),{color:'#8c9c92',grain:[.12,.12,.12],shine:0})}
- put(moved(cushion([0,0,0],[190,70,190],.5,.7,16),mul(move(x0+300,y1-370,590),turnX(-18))),{color:'#d9a441',shine:0});put(merge(solids.filter(s=>s[4]===0&&s[5]===120).map(s=>roundBox([s[0],s[1],0],[s[2],s[3],124],5,2))),{color:'#6b4a2f'})
- put(merge([roundBox([TABLE[0],TABLE[1],370],[TABLE[2],TABLE[3],400],8,2),...solids.filter(s=>s[5]===370).map(s=>roundBox([s[0],s[1],0],[s[2],s[3],372],5,2))]),{color:'#a26f41',grain:[.002,.03,.3],shine:.12});put(merge([roundBox([-2880,400,400],[-2700,520,422],3,2)]),{color:'#c9785a'});put(roundBox([-2870,405,422],[-2710,515,438],3,2),{color:'#e8dfc9'});put(merge([cylinder([-2480,500,400],[-2480,500,490],38,20)]),{color:'#efe9dc',shine:.3})
- // the shoe bench, with shoes put away on it
- put(merge([roundBox([BENCH[0],BENCH[1],410],[BENCH[2],BENCH[3],440],6,2),box([BENCH[0],BENCH[1]+4,0],[BENCH[0]+24,BENCH[3],412]),box([BENCH[2]-24,BENCH[1]+4,0],[BENCH[2],BENCH[3],412]),box([BENCH[0]+24,BENCH[1]+10,52],[BENCH[2]-24,BENCH[3],SHELF_Z])]),{color:'#c08f5a',grain:[.002,.03,.3],shine:.1});put(roundBox([BENCH[0]+40,BENCH[1]+20,438],[BENCH[2]-40,BENCH[3]-20,482],20,3),{color:'#8c5f6e',grain:[.2,.2,.2],shine:0})
- const shoe=(x,y,z,a,c)=>{const m=mul(move(x,y,z),turnZ(a));put(cushion([0,0,14],[138,45,15],.75,.4,16),{color:'#efeade',shine:.05,model:m});put(merge([cushion([35,0,38],[98,40,33],.8,.9,14),cushion([-70,0,52],[58,37,42],.75,.7,14)]),{color:c,grain:[.2,.2,.2],shine:.05,model:m});put(cushion([-66,0,88],[43,24,8],.9,1,10),{color:'#2a2623',shine:0,cast:false,model:m})}
- for(const [k,c] of [[0,'#6b4a36'],[1,'#6b4a36'],[3,'#40566e'],[4,'#40566e'],[6,'#8f3f35'],[7,'#8f3f35']])shoe(BENCH[0]+95+k*100,610,SHELF_Z,-90,c)
- ob.shoes=[0,1].map(()=>{const n0=scene.objects.length;shoe(0,0,0,0,'#b98a3c');return scene.objects.slice(n0)})
+ const Q=DECOR,H=DECOR_HALL,M=Q.M,A='#e7dfcf',B='#9fb1ab',WD='#c79a68'
+ const hS=e=>e[1]<-890,hE=e=>e[0]>890,hN=e=>e[1]>750&&e[0]>-1500,hC=e=>e[1]>750&&e[0]>-1500,hN2=e=>e[1]>1900,hW=e=>e[0]<-3900
+ H.batch(()=>{
+ // one floor through the whole flat, oak in a herringbone pattern
+ Q.planks({x0:-3900,y0:-1500,x1:900,y1:750,w:92,l:520,color:'#c09363',pattern:'herringbone',seed:4});Q.planks({x0:-3900,y0:750,x1:-1500,y1:1900,w:92,l:520,color:'#c09363',pattern:'herringbone',seed:9})
+ H.walls([[900,750],[-1500,750],[-1500,1900],[-3900,1900],[-3900,-900],[900,-900],[900,750]],{color:A,openings:{2:[{a:650,b:1650,z0:950,z1:2050}],3:[{a:1960,b:2600,z0:0,z1:2062}],5:[{a:480,b:1320,z0:0,z1:2062}]},each:{0:{hide:hN},1:{color:B,hide:hC},2:{color:B,hide:hN2},3:{color:B,hide:hW},4:{hide:hS},5:{hide:hE}}})
+ Q.piece({cast:false,hide:hC},to=>to(M.trim,roundBox([-1512,740,0],[-1488,762,2500],5,2)))
+ // the way to the bedroom
+ Q.piece({at:[-3900,-380,0],turn:90,cast:false,hide:hW},to=>H.casing(to,640,2062))
+ Q.piece({cast:false,hide:hW},to=>{to({color:'#c7b9a0',mat:'paint'},box([-4900,-1100,0],[-4880,300,2400]),box([-4900,-1100,0],[-3990,-1080,2400]),box([-4900,280,0],[-3990,300,2400]));to(Q.wood('#b98a5c',Q.X,'floorwood'),box([-4900,-1100,-12],[-3895,300,-1]));to(M.trim,box([-4880,-1080,0],[-4866,280,92]))});Q.picture({at:[-4880,-380,1500],turn:90,w:380,h:480,art:'leaf',hide:hW})
+ // the front door: it opens inwards, and there is a street outside
+ Q.piece({at:[900,0,0],turn:-90,cast:false,hide:hE},to=>H.casing(to,840,2062,{sill:4}))
+ Q.tiles({x0:992,y0:-520,x1:1500,y1:520,z:-14,w:260,color:'#b9b4a6',grout:'#8d897e',mat:'stone',hide:outA});Q.piece({cast:false,hide:outA},to=>{to({color:'#8ba06f',mat:'leaf'},box([1000,-1500,-60],[3000,1500,-34]));to({color:'#c3bba9',mat:'stone'},roundBox([1500,-420,-50],[3000,420,-28],4,1))});for(const [v,f] of [['street',outD],['night',outN]])Q.piece({at:[2900,1900,-120],turn:-90,cast:false,hide:f},to=>Q.outside(to,3800,2600,v,3))
+ H.doormat({x0:MATT[0],y0:MATT[1],x1:MATT[2],y1:MATT[3],h:7,color:'#9c7a50',border:'#3f4a4a',n:5200})
+ Q.rug({x0:RUG[0],y0:RUG[1],x1:RUG[2],y1:RUG[3],z:6,t:6,style:'diamonds',c:['#e5dcc6','#48707a','#d0a045','#48707a'],fringe:true})
+ H.dock({at:[DOCK[0],DOCK[1],1],cable:[[-150,-60],[-190,-242]]})
+ // the couch, the low table
+ const mx=(a,b)=>(a+b)/2;Q.sofa({at:[mx(COUCH[0],COUCH[2]),mx(COUCH[1],COUCH[3]),0],w:1550,d:840,seat:424,back:832,arm:570,armW:140,n:2,fabric:'#48707a',legs:'#6b4a30',pillows:['#d0a045','#e6dcc6',null]})
+ Q.throwOver({at:[mx(COUCH[0],COUCH[2]),mx(COUCH[1],COUCH[3]),0],x0:-740,x1:-400,path:[[-424,250],[-424,424],[-380,440],[180,442],[215,470],[250,800],[300,852],[400,842],[424,700]],color:'#e3d6ba',stripes:'#d0a045',seed:3})
+ Q.table({at:[mx(TABLE[0],TABLE[2]),mx(TABLE[1],TABLE[3]),0],w:850,d:400,h:400,top:30,inset:45,lr:20,legs:'square',color:WD});Q.bookStack({at:[-2790,470,400],n:2,colors:['#c9785a','#e8dfc9'],seed:6});Q.mug({at:[-2480,500,400],color:'#e9e2d2',drink:'#6b4428',turn:140});Q.plant({at:[-2620,560,400],kind:'succulent',h:110,r:42,color:'#d8d1c2',potMat:'ceramic'})
+ // the shoe bench with shoes put away on it
+ H.bench({at:[mx(BENCH[0],BENCH[2]),mx(BENCH[1],BENCH[3]),0],w:850,d:330,h:440,shelf:SHELF_Z,side:24,color:WD})
+ for(const [k,kind,c] of [[0,'loafer','#5a3b29'],[1,'loafer','#5a3b29'],[3,'runner','#4f6f86'],[4,'runner','#4f6f86'],[6,'ankle','#a9683c'],[7,'ankle','#a9683c']])H.shoe({at:[BENCH[0]+95+k*100,606,SHELF_Z],turn:-90,kind,side:k%2,len:272,color:c})
  // the hall table, high; left out while it hides the robot, unless something lies on it
  const tableAway=e=>cam_.follow&&crosses(e,bodyPose(),HALLT)&&!ITEMS.some(b=>!b.gone&&!b.hidden&&bead(b)[2]>800&&bead(b)[1]<-600)
- put(merge([roundBox([HALLT[0],HALLT[1],TOP_Z-30],[HALLT[2],HALLT[3],TOP_Z],6,2),box([HALLT[0]+20,HALLT[1]+10,TOP_Z-110],[HALLT[2]-20,HALLT[3]-20,TOP_Z-28]),...solids.filter(s=>s[5]===TOP_Z-30).map(s=>roundBox([s[0],s[1],0],[s[2],s[3],TOP_Z-28],5,2))]),{color:'#8a5a38',grain:[.002,.03,.3],shine:.12,hide:tableAway});put(loft([[TOP_Z,1,1],[TOP_Z,60,60],[TOP_Z+30,90,90],[TOP_Z+34,86,86],[TOP_Z+8,54,54],[TOP_Z+7,1,1]].map(q=>[q[0],q[1],q[2],-880,-780])),{color:'#5f8f9b',shine:.35,hide:tableAway})
- put(roundBox([-1290,-898,1150],[-890,-880,1750],6,2),{color:'#4a3a2b',cast:false,hide:e=>e[1]<-880});put(box([-1275,-880,1165],[-905,-877,1735]),{color:'#cfe0e4',cast:false,shine:.5,hide:e=>e[1]<-880})
- // coats on hooks, the umbrella stand, the plant, the lamp, the window
- put(roundBox([-130,734,1310],[470,750,1390],5,2),{color:'#8a5a38',cast:false});for(const x of [-60,90,250,400])put(tube([[x,736,1350],[x,712,1345],[x,704,1330],[x,712,1322]],6,8),{color:'#c9b27a',shine:.5,cast:false})
- for(const [x,c,l] of [[-60,'#6d3f4b',860],[90,'#4c5f77',760]])put(loft([[1340,20,12],[1300,95,40],[1250,150,52],[1100,160,60],[900,165,64],[1340-l,180,70],[1336-l,1,1]].map(q=>[q[0],q[1],q[2],x,682])),{color:c,grain:[.12,.12,.12],shine:0})
- put(loft([[0,1,1],[0,70,70],[500,82,82],[500,74,74],[60,64,64],[60,1,1]].map(q=>[q[0],q[1],q[2],810,640])),{color:'#59636a',shine:.25});put(merge([tube([[800,650,80],[790,620,620],[790,600,700],[780,570,700]],9,8)]),{color:'#a5533a',shine:.1});put(tube([[825,640,80],[835,660,640],[835,690,700],[820,715,690]],9,8),{color:'#2f3b4a',shine:.1})
- put(loft([[0,1,1],[0,110,110],[330,150,150],[330,136,136],[290,132,132],[290,1,1]].map(q=>[q[0],q[1],q[2],-3710,1710])),{color:'#d8d2c4',shine:.15});{const lf=[];for(let k=0;k<13;k++){const a=k*137.5,t=22+k%5*13;lf.push(moved(cushion([0,0,300],[52,7,300],1,1,10),mul(move(-3710,1710,280),mul(turnZ(a),lift(-t*.8)))))}put(merge(lf),{color:'#4f7d56',shine:.15})}
- put(merge([cylinder([-3745,165,0],[-3745,165,22],105,28),cylinder([-3745,165,20],[-3745,165,1420],9,12)]),{color:'#3a3d40',shine:.4});ob.lamp=put(loft([[1380,150,150],[1640,105,105]].map(q=>[q[0],q[1],q[2],-3745,165])),{color:'#ffd9a0',shine:0,cast:false})
- put(roundBox([-3150,1880,950],[-2150,1902,1900],5,2),{color:TRIM,cast:false});ob.window=put(merge([box([-3110,1874,990],[-2665,1880,1860]),box([-2635,1874,990],[-2190,1880,1860])]),{color:'#1a2440',cast:false,shine:.1})
- dims.push(...scene.objects)
+ Q.table({at:[mx(HALLT[0],HALLT[2]),mx(HALLT[1],HALLT[3]),0],turn:180,w:660,d:280,h:TOP_Z,top:30,inset:35,lr:20,legs:'square',color:'#9a6a40',drawer:2,hide:tableAway});Q.flowers({at:[-1230,-830,TOP_Z],h:300,color:'#7f9a92',c:['#f3efe2','#e0b765','#c9785a'],hide:tableAway})
+ Q.mirror({at:[-1090,-900,1450],turn:180,hide:hS,w:440,h:640});Q.picture({at:[-2500,-900,1500],turn:180,hide:hS,w:520,h:400,art:'hills'})
+ // hooks with coats and a bag; the third hook stays free for the keys
+ const R={at:[170,750,1350],w:640,h:80,hooks:[-.38,-.13,HOOK[0]/640-170/640,.38],color:'#9a6a40'};H.coatRack({...R,metal:'iron'});H.coat({at:H.hook(R,0),style:'coat',color:'#7a4a52',k:.82,seed:3});H.coat({at:H.hook(R,1),style:'denim',color:'#56718c',k:.72,seed:5});H.scarf({at:H.hook(R,3),color:'#d0a045',stripe:'#f3ead6',len:560,w:80})
+ Q.picture({at:[-960,750,1480],w:360,h:460,art:'abstract',colors:['#48707a','#d0a045','#c9785a','#e6dcc6']});Q.picture({at:[-540,750,1480],w:360,h:460,art:'lines',colors:['#c9785a','#e0b765','#48707a','#32455a']});Q.socket({at:[700,750,1130],kind:'switch'});Q.clock({at:[-1300,750,1700],r:120})
+ H.umbrellaStand({at:[810,640,0],r:76,h:520,mat:'wicker',color:'#b98e5a',umbrellas:['#c9583f','#2f4658']})
+ Q.plant({at:[-3710,1710,0],kind:'monstera',h:1250,r:132,potH:330,color:'#e0d8c8',potMat:'ceramic',seed:4})
+ Q.piece({at:[-3745,165,0]},to=>{to(M.brass,Q.lathe(0,0,[[0,0],[104,0],[105,6],[98,14],[18,24],[11,40],[0,40]],36),cylinder([0,0,24],[0,0,1450],8,14),cylinder([0,0,1410],[0,0,1470],17,16));to({color:'#c9b27a',mat:'cotton'},cylinder([60,0,1250],[60,0,1420],1.4,6))})
+ for(const [y,z,a,s] of [[700,1560,'hills',1],[1180,1560,'leaf',2]])Q.picture({at:[-3900,y,z],turn:90,w:380,h:500,art:a,seed:s,frame:'#9a6a40'})
+ Q.piece({at:[-1500,1400,1180],turn:-90,cast:false},to=>{to(Q.wood(WD,Q.X),roundBox([-330,-190,-24],[330,0,0],6,2),roundBox([-330,-190,306],[330,0,330],6,2));Q.books(to,-310,-90,0,360,{seed:4,h:220});Q.books(to,20,-90,330,280,{seed:8,h:200})});Q.plant({at:[-1595,1210,1180],kind:'trailing',h:220,r:56,color:'#c9785a',trail:100});Q.candle({at:[-1595,1560,1510]})
+ H.sconce({at:[640,750,1720],on:true})
+ })
+ // the window: by day and by night
+ const win={at:[-2650,1900,950],w:1000,h:1100,bars:[2,2],curtains:'#d9c49a',closed:.08,drop:-880};ob.winDay=Q.window({...win,view:'garden'});ob.winNight=Q.window({...win,view:'night'})
+ ob.door=H.set(H.parts(to=>{const T=mul(move(-DOOR.t,-DOOR.len/2,8),turnZ(-90)),L=[];H.leafParts((m,...g)=>L.push([m,g]),{w:DOOR.len,h:2042,t:DOOR.t,color:'#35606a',top:'panels',kick:false});for(const [m,g] of L)to(m,...g.flat(3).filter(Boolean).map(s=>moved(s,T)));to(M.brass,tube([[0,-DOOR.len+70,1008],[46,-DOOR.len+70,1008],[52,-DOOR.len+84,1008],[52,-DOOR.len+184,1008]],9,10),roundBox([-1,-DOOR.len+52,930],[5,-DOOR.len+88,1090],2,2))}))
+ ob.shoes=[0,1].map(k=>H.set(H.shoeParts(H.last('trainer',276,k),'#d0a045',{kind:'trainer'})))
+ ob.lamp=Q.piece({at:[-3745,165,0],cast:false},to=>{{const [m,g]=Q.shadeOf(0,0,1390,1650,165,120,true);to(m,g)}})
  // the three things
- const BD='#e07b39',bead_=()=>put(merge([cushion([0,0,0],[BEAD,BEAD,BEAD],1,1,14),cylinder([0,0,-BEAD-.6],[0,0,BEAD+.6],3.4,10)]),{color:BD,shine:.3}),cord=()=>put(cylinder([0,0,0],[0,0,1],1.5,8),{color:'#4a3527',shine:.05})
- ob.keys={bead:bead_(),cord:cord(),ring:put(P3.ring([0,0,0],14,1.7,[0,0,1],24),{color:'#c8ccd0',shine:.7}),blade:['#c9a94e','#b9bfc4','#8f979d'].map(c=>put(merge([cylinder([0,0,-1.4],[0,0,1.4],12,20),box([8,-3.6,-1.2],[52,3.6,1.2]),...[22,30,38,46].map((x,k)=>box([x,3,-1.2],[x+4,5+k%2*2,1.2]))]),{color:c,shine:.7}))}
- const rec=(L,W_,r,c)=>roundBox([-L/2,-W_/2,-r],[L/2,W_/2,r],Math.min(r,3),2)
- ob.wallet={bead:bead_(),cord:cord(),parts:[put(merge([roundBox([-47,-36,-6],[47,36,-.8],2.4,2),roundBox([-47,-36,.8],[47,36,6],2.4,2),roundBox([-46,30,-5],[46,36,5],3,2)]),{color:'#5b3423',grain:[.2,.2,.2],shine:.1}),put(roundBox([-40,-37.5,-1.2],[40,20,1.2],.8,1),{color:'#e8d9a8',shine:0})]}
- ob.card={bead:bead_(),cord:cord(),parts:[put(roundBox([-45,-29,-2.4],[45,29,2.4],2,2),{color:'#2b6cb0',shine:.35}),put(merge([box([-38,-22,-2.7],[38,-12,2.7]),box([-38,4,-2.7],[-14,20,2.7])]),{color:'#f2ead2',shine:.2}),put(box([10,2,-2.7],[36,20,2.7]),{color:'#e8b63a',shine:.2})]}
+ const BD='#e07b39',bead_=()=>H.set([[{color:BD,mat:'oak',grain:[.03,.03,.03],rough:.35},cushion([0,0,0],[BEAD,BEAD,BEAD],1,1,16)],[{color:'#8a4a22',mat:'plastic'},cylinder([0,0,-BEAD-.6],[0,0,BEAD+.6],3.4,12)]]),cord=()=>put(cylinder([0,0,0],[0,0,1],1.5,8),{color:'#4a3527',mat:'cotton'})
+ const key=(m,k)=>H.set([[m,merge([P3.ring([0,0,0],9.4,2.5,[0,0,1],22),cylinder([0,0,-1.1],[0,0,1.1],8,18),roundBox([8,-3.4,-1.2],[52,3.4,1.2],.8,1),...[22,28,34,40,46].map((x,j)=>box([x,3,-1.1],[x+4,4.4+(j*7+k*3)%3,1.1]))])],[{color:'#8d8571',mat:'steel'},merge([box([12,-.7,-1.5],[50,.7,1.5])])]])
+ ob.keys={bead:bead_(),cord:cord(),ring:put(P3.ring([0,0,0],14,1.7,[0,0,1],28),M.steel),blade:[M.brass,M.steel,{color:'#9aa2a8',mat:'steel'}].map(key)}
+ ob.wallet={bead:bead_(),cord:cord(),parts:H.set(H.parts(to=>{const le={color:'#6b3f2a',mat:'leather',scale:.35},st={color:'#d9b98a',mat:'cotton'};to(le,roundBox([-47,-36,-6],[47,36,-.8],2.4,3),roundBox([-47,-36,.8],[47,36,6],2.4,3),roundBox([-46,30,-5],[46,36.6,5],3,3));const S=[];for(const z of [-6.1,6.1])for(let x=-43;x<43;x+=5)for(const y of [-33,27])S.push(roundBox([x,y-.35,z-.25],[x+3,y+.35,z+.25],.2,1));for(const z of [-6.1,6.1])for(let y=-31;y<26;y+=5)for(const x of [-44,44])S.push(roundBox([x-.35,y,z-.25],[x+.35,y+3,z+.25],.2,1));to(st,S);to({color:'#e8d9a8',mat:'paper'},roundBox([-40,-37.6,-.5],[40,20,.3],.3,1));to({color:'#8fb0a0',mat:'paper'},roundBox([-38,-37.2,.3],[36,20,.8],.2,1));to({color:'#5a3322',mat:'leather',scale:.35},roundBox([12,-20,5.8],[40,6,6.6],.4,1))}))}
+ ob.card={bead:bead_(),cord:cord(),parts:H.set(H.parts(to=>{to({color:'#2f6ba5',mat:'gloss',rough:.28},roundBox([-45,-29,-2.4],[45,29,2.4],2.2,3));for(const s of [-1,1]){to({color:'#f2ead2',mat:'print'},...[[-38,-22,38,-13]].map(q=>box([q[0],q[1],s*2.55-.1],[q[2],q[3],s*2.55+.1])),box([-38,14,s*2.55-.1],[-8,19,s*2.55+.1]),box([-38,7,s*2.55-.1],[-18,10,s*2.55+.1]));to({color:'#e8b63a',mat:'print'},moved(cylinder([0,0,s*2.55-.1],[0,0,s*2.55+.1],9.5,24),move(27,9,0)));to({color:'#2f6ba5',mat:'print'},roundBox([21,5,s*2.7-.1],[33,13,s*2.7+.1],.1,1));to({color:'#e8b63a',mat:'print'},box([23,7,s*2.82-.06],[26,11,s*2.82+.06]),box([28,7,s*2.82-.06],[31,11,s*2.82+.06]))}}))}
  buildPerson()
  scene.centre=[-1450,300,200];scene.radius=2700;scene.sun=norm([-.34,-.6,1])
+ // lamps: the standing one, the one by the door, and a night light over the couch
+ ob.lamps=[[[-3745,165,1500],'#ffcf8e',2.6,3600],[[640,640,1810],'#ffc987',2.2,2800],[[-1595,1400,1650],'#ffd6a0',.9,1500]];scene.lamps.push(...ob.lamps.map(([p,color,power,reach])=>({p,color,power,reach})))
  scene.labels=[...ITEMS.map(b=>({text:'The '+b.name,p:()=>b.gone||b.hidden?null:bead(b),dx:30,dy:-60})),{text:'Camera and ears',p:()=>at(P3.robotBase(),[66,0,60]),dx:60,dy:-90},{text:'Low shelf, 7 cm',p:[-700,430,70],dx:-60,dy:90},{text:'Hall table, 85 cm: too high',p:[-1090,-620,845],dx:-60,dy:-60},{text:'The door swings this way',p:[480,200,8],dx:40,dy:70}]
 }
 const hex=(a,b,t)=>'#'+[1,3,5].map(k=>Math.round(parseInt(a.slice(k,k+2),16)*(1-t)+parseInt(b.slice(k,k+2),16)*t).toString(16).padStart(2,'0')).join('')
 let shownNight=-1
 function show(){
- if(Math.abs(shownNight-night)>.004){shownNight=night;for(const o of dims){o.glow=.5*night;o.tint=NIGHT}scene.sky=hex('#e7dfd0','#1d2436',night);ob.window.paint(hex('#dfeaf0','#141c36',night));ob.window.glow=0;ob.lamp.glow=0;ob.lamp.emit=.1+night*.9;for(const o of ob.out)o.glow=0}
+ if(Math.abs(shownNight-night)>.004){shownNight=night;const n=night,mix=(a,b)=>a.map((v,k)=>v+(b[k]-v)*n);scene.sky=hex('#e7dfd0','#1d2436',n);scene.sunlight=mix([1.14,1.02,.86],[.33,.35,.43]);scene.skylight=mix([.43,.465,.51],[.29,.31,.37]);scene.floorlight=mix([.285,.25,.215],[.22,.19,.17]);scene.lamps.forEach((l,k)=>{l.power=ob.lamps[k][2]*(.12+.88*n)});for(const o of ob.winDay)o.visible=n<.5;for(const o of ob.winNight)o.visible=n>=.5;for(const o of ob.lamp)o.emit=.10+.62*n
+  if(n<.6)DECOR.sunbeam({u:-500,z:900,w:1100,h:1200,far:2300,k:.5*(1-n/.6)});else scene.panes=null}
  for(const o of ob.door)o.model=mul(move(900,420,0),turnZ(-door.a))
  ob.shoes.forEach((g,k)=>{const s=shoes[k];for(const o of g){o.visible=!!s;if(s)o.model=mul(move(s[0],s[1],0),turnZ(s[2]))}})
- const vis=(o,on)=>{o.visible=on},K=ITEMS[0],k=ob.keys,on=b=>!b.gone&&!b.hidden
- const beadM=(b,o)=>{vis(o,on(b));o.model=facing3(bead(b),sub(bead(b),b.n===8?b.X[1]:b.X[2]),[0,.3,1])}
- beadM(K,k.bead);vis(k.cord,on(K));vis(k.ring,on(K));stick(k.cord,bead(K),K.X[1]);k.ring.model=facing3(K.X[1],Math.abs(sub(bead(K),K.X[1])[2])>18?[0,1,.1]:[0,0,1],sub(bead(K),K.X[1]));k.blade.forEach((o,j)=>{vis(o,on(K));const a=K.X[2+2*j],b=K.X[3+2*j],d=norm(sub(b,a)),m=facing3(a,Math.abs(d[2])>.7?cross(d,[0,1,.2]):[0,0,1],d);o.model=m})
+ const vis=(o,on)=>{for(const q of Array.isArray(o)?o:[o])q.visible=on},put_=(o,m)=>{for(const q of Array.isArray(o)?o:[o])q.model=m},K=ITEMS[0],k=ob.keys,on=b=>!b.gone&&!b.hidden
+ const beadM=(b,o)=>{vis(o,on(b));put_(o,facing3(bead(b),sub(bead(b),b.n===8?b.X[1]:b.X[2]),[0,.3,1]))}
+ beadM(K,k.bead);vis(k.cord,on(K));vis(k.ring,on(K));stick(k.cord,bead(K),K.X[1]);k.ring.model=facing3(K.X[1],Math.abs(sub(bead(K),K.X[1])[2])>18?[0,1,.1]:[0,0,1],sub(bead(K),K.X[1]));k.blade.forEach((o,j)=>{vis(o,on(K));const a=K.X[2+2*j],b=K.X[3+2*j],d=norm(sub(b,a)),m=facing3(a,Math.abs(d[2])>.7?cross(d,[0,1,.2]):[0,0,1],d);put_(o,m)})
  for(const [b,o] of [[ITEMS[1],ob.wallet],[ITEMS[2],ob.card]]){beadM(b,o.bead);vis(o.cord,on(b));stick(o.cord,bead(b),scl(add(b.X[2],lay(b).slice(12,15)),.5).map((v,q)=>b.X[2][q]*.97+lay(b)[12+q]*.03));const m=lay(b);for(const q of o.parts){vis(q,on(b));q.model=m}}
  showPerson()
 }
-const VIEWS={'The whole home':{az:-104,el:40,dist:7000,at:[-1500,250,100]},'By the door':{az:-126,el:19,dist:3500,at:[420,-260,480]},'The robot':{az:-125,el:20,dist:1250,at:()=>{const b=bodyPose();return [b[0],b[1],70]}},'In the tray':{az:-70,el:52,dist:560,at:()=>{const b=bodyPose();return [b[0],b[1],110]}},'From above':{az:-90,el:86,dist:7600,at:[-1500,450,0]}}
+const VIEWS={'The whole home':{az:-99,el:25,dist:6000,at:[-930,250,420]},'By the door':{az:-116,el:19,dist:3600,at:[170,-160,480]},'The robot':{az:-125,el:20,dist:1250,at:()=>{const b=bodyPose();return [b[0],b[1],70]}},'In the tray':{az:-70,el:52,dist:560,at:()=>{const b=bodyPose();return [b[0],b[1],110]}},'From above':{az:-90,el:86,dist:7600,at:[-1500,450,0]}}
 const time_=()=>{const m=Math.floor(state.minutes);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
 app.frame=dt=>{
  show()

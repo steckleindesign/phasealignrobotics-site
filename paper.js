@@ -605,75 +605,60 @@ const leafBlocks=e=>{const p=onLeaf(0),q=onLeaf(LEAF.len),r=bodyPose(),sd=c=>(q[
 /** One shape turned about the x axis from a list of [along, radius]. */
 function lathe(P,seg=40){const p=[],i=[],w=P.length;for(let j=0;j<=seg;j++){const a=j/seg*2*Math.PI;for(const [x,r] of P)p.push(x,Math.cos(a)*r,Math.sin(a)*r)}for(let j=0;j<seg;j++)for(let k=0;k<w-1;k++){const a=j*w+k;i.push(a,a+w,a+1,a+1,a+w,a+w+1)}const g={p,i};g.n=P3.normals(p,i,true);return g}
 const RR=54,RL=104                                              // the drawn roll; it is stretched to the size of the day's roll
-function rollMesh(squashed){
- const H=RL/2,list=[],paper=put(merge([lathe([[-H,HOLE+1],[-H,RR-3]]),lathe([[-H,RR-3],[-H+1,RR-1],[-H+3,RR],[H-3,RR],[H-1,RR-1],[H,RR-3]]),lathe([[H,RR-3],[H,HOLE+1]])]),{color:WHITE,grain:[.02,.35,.35],shine:0});list.push(paper)
- const line=[];for(const r of [27,34,41,47])for(const s of [-1,1])line.push(lathe([[s*(H+.25),r-.45],[s*(H+.25),r+.45]],32));list.push(put(merge(line),{color:'#d9d5ca',shine:0,cast:false}))
- if(squashed){                                                   // the tube is pressed flat: a slit in the middle of paper that has closed in
-  const flat=s=>{const p=[],i=[];for(let j=0;j<24;j++){const a=j/24*2*Math.PI;p.push(s*(H+.4),Math.cos(a)*(HOLE+2),Math.sin(a)*(HOLE+2),s*(H+.4),Math.cos(a)*19,Math.sin(a)*3.2)}for(let j=0;j<24;j++){const a=2*j,b=2*((j+1)%24);i.push(a,b,a+1,a+1,b,b+1)}return {p,i}}
-  list.push(put(merge([flat(1),flat(-1)]),{color:'#e9e4d8',shine:0,cast:false}));const slit=s=>{const p=[s*(H+.3),0,0],i=[];for(let j=0;j<24;j++){const a=j/24*2*Math.PI;p.push(s*(H+.3),Math.cos(a)*19,Math.sin(a)*3.2);i.push(0,1+j,1+(j+1)%24)}return {p,i}}
-  list.push(put(merge([slit(1),slit(-1)]),{color:'#6b5238',shine:0,cast:false}))
- }else{list.push(put(merge([lathe([[-H-.3,HOLE+2.2],[-H-.3,HOLE],[H+.3,HOLE],[H+.3,HOLE+2.2]])]),{color:'#a98660',shine:0}))}
- return list
-}
+function rollMesh(squashed){return DECOR_HALL.set(DECOR_HALL.rollParts(RR,RL,{hole:HOLE,flat:squashed,color:'#f8f6f0',tail:squashed?0:34}))}
 const showRoll=(set,on,r)=>{for(const o of set){o.visible=on;if(!on)continue;const v=crs(r.a,r.u),x=r.L/RL,y=r.R/RR;o.model=[r.a[0]*x,r.a[1]*x,r.a[2]*x,0,r.u[0]*y,r.u[1]*y,r.u[2]*y,0,v[0]*y,v[1]*y,v[2]*y,0,r.c[0],r.c[1],r.c[2],1]}}
 let meshes={},trailObj=null,leafObj=[],handObj=[],gear={},silh=[]
 function build(){
- const WALL='#e7dfd0',TRIM='#f7f4ec',TILE='#dfe8e8'
- const cutaway=(x0,x1,y0,y1)=>e=>crosses(e,view.at,x0,x1,y0,y1)||crosses(e,bodyPose(),x0,x1,y0,y1)
- const wall=(x0,x1,y0,y1,color,z0=0,z1=2300)=>{const h=cutaway(x0,x1,y0,y1);put(box([x0,y0,z0],[x1,y1,z1]),{color,cast:false,shine:0,hide:h})}
- // floors
- const tones=['#b98d5f','#b28456','#c29768','#ac7f52'],pl=tones.map(()=>[])
- for(let y=-HY;y<HY-1;y+=112){let x=HW-ran(0,800);while(x<WX+75){const l=ran(600,1300),a=Math.max(x,HW),b=Math.min(x+l,WX+75);if(b>a+2)pl[Math.floor(rnd()*4)].push(box([a+.7,y+.6,-14],[b-.7,Math.min(y+112,HY)-.6,0]));x+=l}}
- put(box([HW,-HY,-16],[WX+75,HY,-1]),{color:'#5b432b',cast:false});pl.forEach((g,k)=>put(merge(g),{color:tones[k],grain:[.0018,.03,.5],cast:false,shine:.1}))
- put(box([CUP.x0,HY,-14],[CUP.x1,CUP.y,0]),{color:'#a77b50',grain:[.0018,.03,.5],cast:false})
- put(box([-36,BS,-16],[BX,BN,-1.4]),{color:'#aeb6b4',cast:false});const tl=[[],[]]
- for(let i=0,x=-36;x<BX;x+=156,i++)for(let j=0,y=BS;y<BN;y+=156,j++)tl[(i+j)%2].push(box([x+1.4,y+1.4,-14],[Math.min(x+154.6,BX),Math.min(y+154.6,BN),0]))
- put(merge(tl[0]),{color:'#eef0ec',cast:false,shine:.25});put(merge(tl[1]),{color:'#bfcfce',cast:false,shine:.25})
- put(roundBox([-2480,-215,0],[-640,215,2],1,1),{color:'#8c3f38',grain:[.25,.25,.25],shine:0,cast:false});for(const y of [-190,-170,165,185])put(box([-2460,y,2],[-660,y+6,2.4]),{color:'#e2c79b',shine:0,cast:false});for(let x=-2360;x<-700;x+=207)put(P3.moved(box([-52,-52,0],[52,52,.4]),mul(move(x,0,2),turnZ(45))),{color:'#d8b483',shine:0,cast:false})
- // walls
- wall(HW,CUP.x0,HY,HY+110,WALL);wall(CUP.x1,WX,HY,HY+110,WALL);wall(CUP.x0,CUP.x1,HY,HY+110,WALL,2020);wall(HW,WX,-HY-110,-HY,WALL);wall(HW-110,HW,-HY-110,HY+110,'#dcd3c2')
- wall(WX,0,DY+70,HY+110,WALL);wall(WX,0,-HY-110,-DY-70,WALL);wall(WX,0,-DY-70,DY+70,WALL,2100);wall(-60,0,HY+110,BN,TILE);wall(-60,BX,BN,BN+60,TILE);wall(BX,BX+60,BS,BN,TILE);wall(-60,BX,BS-60,BS,TILE)
- wall(CUP.x0-40,CUP.x0,HY+110,CUP.y+40,'#efe9dc');wall(CUP.x1,CUP.x1+40,HY+110,CUP.y+40,'#efe9dc');wall(CUP.x0,CUP.x1,CUP.y,CUP.y+40,'#f3eee3')
- const tr=[];for(const s of [-1,1])tr.push(roundBox([WX-14,s*(DY+35)-35,0],[14,s*(DY+35)+35,2070],5,2));tr.push(roundBox([WX-14,-DY-70,2030],[14,DY+70,2100],5,2));put(merge(tr),{color:TRIM,shine:.12,hide:e=>false,cast:false})
- for(const [x0,x1] of [[HW,CUP.x0-60],[CUP.x1+60,WX-16]])put(roundBox([x0,HY-14,0],[x1,HY,95],4,2),{color:TRIM,cast:false})
- put(merge([box([HW,-HY-14,0],[WX,-HY,40]),box([0,BS-14,0],[BX,BS,40])]),{color:TRIM,cast:false})
- for(const s of [0,1])put(roundBox([s?CUP.x1:CUP.x0-60,HY-14,0],[s?CUP.x1+60:CUP.x0,HY,2080],4,2),{color:TRIM,cast:false})
- put(P3.moved(merge([roundBox([-300,0,20],[0,22,2010],4,2)]),mul(move(CUP.x0-2,HY-16,0),turnZ(-14))),{color:'#f1ebdf',cast:false});put(P3.moved(merge([roundBox([0,0,20],[300,22,2010],4,2)]),mul(move(CUP.x1+2,HY-16,0),turnZ(14))),{color:'#f1ebdf',cast:false})
- // the cupboard: shelves, towels, bottles, and the low basket
- const sh=[];for(const z of [420,790,1160,1530])sh.push(box([CUP.x0,HY+20,z],[CUP.x1,CUP.y,z+20]));put(merge(sh),{color:'#e9dfcb',grain:[.002,.03,.5]})
- ;[[-2230,440,'#7fa39a',4],[-1960,440,'#e5d9c4',3],[-2200,810,'#c97f5d',4],[-1930,810,'#93a8bd',5]].forEach(([x,z,c,n])=>{for(let k=0;k<n;k++)put(roundBox([x+k%2*5,HY+40,z+k*50],[x+225-k%3*5,CUP.y-50,z+47+k*50],21,3),{color:c,grain:[.35,.35,.35],shine:0})})
- ;[[-1700,'#4e7fb0',210,34],[-1690,'#e6b13f',150,30]].forEach(([x,c,h,r],k)=>{const y=700+k*95;put(merge([cylinder([x,y,440],[x,y,440+h],r,20),cylinder([x,y,440+h],[x,y,470+h],r*.4,14)]),{color:c,shine:.3})})
- put(merge([roundBox([-2230,600,1180],[-1900,860,1400],8,2)]),{color:'#b08a5c',grain:[.05,.05,.05]});put(roundBox([-1850,610,1180],[-1690,850,1330],10,2),{color:'#7a8f6f'})
- {const st=[];for(let z=8;z<78;z+=11)st.push(tube([[STORE.x0+4,STORE.y0+8,z],[STORE.x0+4,STORE.y1,z],[STORE.x1-4,STORE.y1,z],[STORE.x1-4,STORE.y0+8,z]],5.2,6));for(const x of [STORE.x0+4,STORE.x1-4])st.push(tube([[x,STORE.y0+4,2],[x,STORE.y0+4,80]],5,6));put(merge([box([STORE.x0,STORE.y0,0],[STORE.x1,STORE.y1,STORE.h]),...st]),{color:'#b98d57',grain:[.2,.2,.2],shine:.05})}
- // things on the hall walls
- ;[[-2700,1250,330,420,'#d7c08a'],[-1290,1300,300,380,'#8fb0a8'],[-920,1330,360,300,'#c9785a']].forEach(([x,z,w,h,c])=>{const y=HY;put(roundBox([x,y-22,z],[x+w,y,z+h],4,2),{color:'#4a3a2b',cast:false});put(box([x+20,y-24,z+20],[x+w-20,y-22,z+h-20]),{color:'#f2ede1',cast:false,shine:0});put(cushion([x+w/2,y-24,z+h*.45],[w*.24,1.5,h*.22],.8,.8,12),{color:c,cast:false,shine:0})})
- put(cylinder([-560,HY-10,1060],[-560,HY,1060],44,24),{color:'#fbfaf5',cast:false})
- // home: a flat mat with a light
- put(roundBox([HOMEPOSE[0]-150,HOMEPOSE[1]-150,0],[HOMEPOSE[0]+150,HOMEPOSE[1]+150,2.4],1,1),{color:'#3a4045',cast:false})
- // the bathroom
- put(box([STRIP.x0+7,-DY,0],[STRIP.x1-7,DY,STRIP.h]),{color:'#a9a294',shine:.35});for(const s of [0,1]){const a=s?STRIP.x1-7:STRIP.x0+7,b=s?STRIP.x1+4:STRIP.x0-4;put({p:[a,-DY,STRIP.h,a,DY,STRIP.h,b,-DY,.4,b,DY,.4],i:[0,1,2,1,3,2]},{color:'#a9a294',shine:.35,cast:false})}
- put(roundBox([MAT.x0,MAT.y0,0],[MAT.x1,MAT.y1,MAT.h],5,3),{color:'#5f8f9b',grain:[.22,.22,.22],shine:0});put(roundBox([MAT.x0+35,MAT.y0+35,2],[MAT.x1-35,MAT.y1-35,MAT.h+.6],4,2),{color:'#79a8b2',grain:[.22,.22,.22],shine:0,cast:false})
- const [tx,ty]=SEAT,CER='#fbfbf8'
- put(merge([cushion([tx+100,ty,200],[175,115,205],.75,.6,18),cushion([tx+90,ty,372],[245,185,46],.85,.6,20),roundBox([8,ty-190,390],[165,ty+190,770],26,3),roundBox([4,ty-200,768],[172,ty+200,800],12,3)]),{color:CER,shine:.35})
+ const Q=DECOR,H=DECOR_HALL,M=Q.M,UP='#ecdcae',BATH='#f3efe4',PANEL='#f5f1e6',WD='#c39362',cutaway=(x0,x1,y0,y1)=>e=>crosses(e,view.at,x0,x1,y0,y1)||crosses(e,bodyPose(),x0,x1,y0,y1)
+ const hN=cutaway(HW,WX,HY,HY+110),hS=cutaway(HW,WX,-HY-110,-HY),hW=cutaway(HW-110,HW,-HY-110,HY+110),hD=cutaway(WX,0,DY+70,HY+110),hD2=cutaway(WX,0,-HY-110,-DY-70),hBW=cutaway(-60,0,HY+110,BN),hBN=cutaway(-60,BX,BN,BN+60),hBE=cutaway(BX,BX+60,BS,BN),hBS=e=>e[1]<BS,hMid=e=>hD(e)||hD2(e)
+ H.batch(()=>{
+ // floors: dark oak in the hall, small six-sided tiles in the bathroom
+ Q.planks({x0:HW,y0:-HY-700,x1:WX+70,y1:HY,w:112,color:'#8f6440',dir:'x',seed:7});put(box([CUP.x0,HY,-14],[CUP.x1,CUP.y,0]),{color:'#8f6440',mat:'floorwood',grain:Q.X,cast:false})
+ Q.tiles({x0:-36,y0:BS-500,x1:BX,y1:BN,w:104,pattern:'hex',color:'#f1f0e8',b:'#8fb0a6',grout:'#c2c4bb',vary:.025,gap:3})
+ Q.rug({x0:-2480,y0:-215,x1:-640,y1:215,z:2.2,t:2,style:'persian',c:['#8f4038','#33475c','#e2c79b','#c98a4b'],fringe:true})
+ // the hall: white panelling, a yellow wall; the cupboard is a real recess in the wall
+ const wl=(from,to,hide,o={})=>Q.wall({from,to,hide,color:UP,panel:860,panelColor:PANEL,h:2400,t:55,...o})
+ wl([WX,HY],[HW,HY],hN,{openings:[{a:WX-CUP.x1,b:WX-CUP.x0,z0:0,z1:2022}]});wl([HW,HY],[HW,-HY],hW);wl([HW,-HY],[WX,-HY],hS)
+ wl([WX,-HY],[WX,HY],hMid,{openings:[{a:HY-DY,b:HY+DY,z0:0,z1:2032}]})
+ const bw=(from,to,hide,o={})=>Q.wall({from,to,hide,color:BATH,h:2400,t:55,skirt:false,...o});bw([0,BN],[0,BS],e=>hMid(e)||hBW(e),{openings:[{a:BN-DY,b:BN+DY,z0:0,z1:2032}]});bw([0,BS],[BX,BS],hBS);bw([BX,BS],[BX,BN],hBE);bw([BX,BN],[0,BN],hBN)
+ const T={z1:1180,tw:150,th:75,pattern:'metro',color:'#5d8f92',b:'#6f9da0',share:.25,grout:'#dfe3dc',trim:'#e9ebe2',gap:3};H.wallTiles({...T,at:[0,BN,0],w:BX,hide:hBN});H.wallTiles({...T,at:[BX,BN,0],turn:-90,w:BN-BS,hide:hBE,seed:4});H.wallTiles({...T,at:[0,HY-90,0],turn:90,w:BN-HY+90,hide:hBW,seed:6})
+ // the frame of the bathroom door
+ Q.piece({cast:false},to=>{for(const s of [-1,1]){to(M.trim,roundBox([WX-16,s*(DY+35)-37,0],[16,s*(DY+35)+37,2070],5,2),roundBox([WX-22,s*(DY+62)-10,0],[22,s*(DY+62)+10,2070],4,2))}to(M.trim,roundBox([WX-16,-DY-72,2030],[16,DY+72,2104],5,2),roundBox([WX-24,-DY-84,2100],[24,DY+84,2122],5,2))})
+ // the linen cupboard: frame, doors standing open, shelves with towels, soap and boxes
+ Q.piece({cast:false},to=>{for(const s of [0,1])to(M.trim,roundBox([s?CUP.x1:CUP.x0-64,HY-16,0],[s?CUP.x1+64:CUP.x0,HY,2086],4,2));to(M.trim,roundBox([CUP.x0-72,HY-20,2022],[CUP.x1+72,HY,2100],5,2));to({color:'#f3ecdc',mat:'paint'},box([CUP.x0-20,HY,0],[CUP.x0,CUP.y+20,2030]),box([CUP.x1,HY,0],[CUP.x1+20,CUP.y+20,2030]),box([CUP.x0,CUP.y,0],[CUP.x1,CUP.y+20,2030]),box([CUP.x0,HY,2022],[CUP.x1,CUP.y,2040]))
+  to(Q.wood('#d9b98c',Q.X),...[420,790,1160,1530].map(z=>roundBox([CUP.x0,HY+20,z],[CUP.x1,CUP.y,z+20],3,1)));to(Q.wood('#d9b98c',Q.Y),...[420,790,1160,1530].flatMap(z=>[box([CUP.x0,HY+30,z-22],[CUP.x0+16,CUP.y,z]),box([CUP.x1-16,HY+30,z-22],[CUP.x1,CUP.y,z])]))
+  for(const s of [-1,1]){const T_=mul(move(s<0?CUP.x0-2:CUP.x1+2,HY-18,0),turnZ(s*14)),p=g=>P3.moved(g,T_),x0=s<0?-300:0;to(M.trim,p(roundBox([x0,0,18],[x0+300,20,2012],4,2)));for(const [z0,z1] of [[70,900],[970,1960]])to(M.trim,...[p(roundBox([x0+34,-6,z0],[x0+266,2,z0+16],3,1)),p(roundBox([x0+34,-6,z1-16],[x0+266,2,z1],3,1)),p(roundBox([x0+34,-6,z0],[x0+50,2,z1],3,1)),p(roundBox([x0+250,-6,z0],[x0+266,2,z1],3,1))]);to(M.brass,p(P3.moved(Q.lathe(0,0,[[0,0],[7,0],[6,12],[14,17],[14,24],[8,28],[0,29]],16),mul(move(x0+(s<0?18:282),0,1010),turnX(90)))))}})
+ H.towelStack({at:[-2115,725,440],w:215,d:250,n:4,t:49,colors:['#5d8f92'],band:'#e9ebe2'});H.towelStack({at:[-1870,725,440],w:215,d:250,n:3,t:50,colors:['#f0e6d0'],band:'#c97f5d',seed:3});H.towelStack({at:[-2085,725,810],w:225,d:250,n:4,t:49,colors:['#c97f5d','#e9d2bd'],seed:5});H.towelStack({at:[-1820,725,810],w:225,d:250,n:5,t:48,colors:['#93a8bd','#f0e6d0'],seed:7})
+ H.bottle({at:[-1704,690,440],kind:'jug',h:235,color:'#4e7fb0',label:'#f3ead6'});H.bottle({at:[-1698,800,440],kind:'spray',h:220,color:'#e9e6dc',label:'#e0b14c'})
+ H.hamper({at:[-2075,730,1180],w:290,d:240,h:170,color:'#c39a63',fill:['#e9dfcb','#b9c9c4','#e9d2bd']});Q.piece({at:[-1800,730,1180]},to=>{to({color:'#6f8f86',mat:'paper'},roundBox([-120,-115,0],[120,115,105],4,2),roundBox([-124,-119,88],[124,119,128],4,2));to(M.brass,roundBox([-34,-121,40],[34,-114,66],1,1));to(M.paper,box([-28,-122,45],[28,-120,61]))});Q.basket({at:[-2130,730,1550],r:92,h:150,fill:null});H.towelStack({at:[-1870,725,1550],w:330,d:250,n:2,t:80,colors:['#e9e2cf','#8f4038'],seed:9})
+ // the low open basket on the cupboard's floor
+ Q.piece({},to=>{const W={color:'#b98d57',mat:'wicker'},st=[];to(W,roundBox([STORE.x0,STORE.y0,0],[STORE.x1,STORE.y1,STORE.h],2,1));for(let z=8,k=0;z<80;z+=10.5,k++)st.push(tube(H.curve([...Array(33)].map((_,j)=>{const u=j/32*3,s=Math.floor(Math.min(u,2.999)),f=u-s,o=(j+k)%2?2:-2,P=[[STORE.x0+4,STORE.y0+8],[STORE.x0+4,STORE.y1-4],[STORE.x1-4,STORE.y1-4],[STORE.x1-4,STORE.y0+8]],a=P[s],b=P[s+1];return [a[0]+(b[0]-a[0])*f+(s===1?0:o),a[1]+(b[1]-a[1])*f+(s===1?o:0),z]}),2),4.6,6));to(W,st);to({color:'#a87b48',mat:'wicker'},...[STORE.x0+4,STORE.x1-4].flatMap(x=>[tube([[x,STORE.y0+5,2],[x,STORE.y0+5,84]],5.4,7),tube([[x,STORE.y0+5,84],[x,STORE.y1-4,86]],5.4,7)]),tube([[STORE.x0+4,STORE.y1-4,86],[STORE.x1-4,STORE.y1-4,86]],5.4,7));to({color:'#e9dfcb',mat:'linen'},box([STORE.x0+14,STORE.y0+4,4.6],[STORE.x1-14,STORE.y1-14,5.2]))})
+ // on the walls of the hall
+ Q.picture({at:[-2590,HY,1460],w:330,h:430,art:'hills',frame:'#8a5a38',hide:hN});Q.picture({at:[-1290,HY,1470],w:300,h:380,art:'leaf',frame:'brass',hide:hN});Q.picture({at:[-900,HY,1470],w:300,h:380,art:'abstract',frame:'brass',colors:['#8f4038','#e0b765','#5d8f92','#33475c'],hide:hN});H.sconce({at:[-470,HY,1500],hide:hN});Q.socket({at:[-560,HY,1060],kind:'switch',hide:hN});H.shelf({at:[-1095,HY,1130],w:640,d:130,color:WD,hide:hN});Q.plant({at:[-1330,HY-68,1130],kind:'trailing',h:200,r:46,color:'#f0e6d0',potMat:'ceramic',trail:70,hide:hN});Q.bookStack({at:[-1050,HY-66,1130],n:3,scale:.72,hide:hN});Q.candle({at:[-850,HY-66,1130],hide:hN})
+ Q.window({at:[HW,0,950],turn:90,w:620,h:1000,view:'garden',curtains:'#f3ead6',closed:.1,drop:-300,hide:hW})
+ H.dock({at:[HOMEPOSE[0],HOMEPOSE[1],1],cable:[[-150,-60],[-190,-320]]})
+ // the threshold and the bathroom
+ Q.piece({},to=>{to({color:'#c9bfa8',mat:'stone'},roundBox([STRIP.x0+6,-DY,0],[STRIP.x1-6,DY,STRIP.h],1.5,2));for(const s of [0,1]){const a=s?STRIP.x1-7:STRIP.x0+7,b=s?STRIP.x1+4:STRIP.x0-4;to({color:'#c9bfa8',mat:'stone'},P3.facet({p:[a,-DY,STRIP.h,a,DY,STRIP.h,b,-DY,.4,b,DY,.4],i:[0,1,2,1,3,2]}))}})
+ H.bathMat({x0:MAT.x0,y0:MAT.y0,x1:MAT.x1,y1:MAT.y1,h:MAT.h,color:'#d9a08a'})
+ H.toilet({at:[10,SEAT[1],0],turn:90,reach:630,seat:416,cist:800,w:188,cw:200,cd:165,lid:'up',foot:108,hide:hBW})
+ H.vanity({at:[BX,640,0],turn:-90,w:720,d:450,h:870,z0:300,color:WD,drawers:2,knob:'brass',hide:hBE});Q.mirror({at:[BX,640,1490],turn:-90,w:520,h:740,hide:hBE});H.brushCup({at:[BX-80,360,870],color:'#d9a08a',hide:hBE});H.bottle({at:[BX-90,900,870],kind:'pump',h:170,color:'#f0e6d0',label:'#5d8f92',turn:-90,hide:hBE});H.soapDish({at:[BX-140,830,870],hide:hBE})
+ H.towelRail({at:[1350,BN-8,1190],w:540,metal:'brass',towels:[{x:-110,w:210,len:470,color:'#d9a08a',band:'#f3ead6'},{x:130,w:190,len:400,color:'#f0e6d0',band:'#5d8f92'}],hide:hBN});Q.picture({at:[1350,BN,1660],w:460,h:330,art:'lines',frame:WD,hide:hBN});Q.window({at:[780,BN,1330],w:420,h:720,bars:[1,2],view:'garden',hide:hBN})
+ Q.plant({at:[1560,60,0],kind:'monstera',h:640,r:84,potH:170,color:'#f0e6d0',potMat:'ceramic',seed:6})
+ // the tube of the last roll, dropped
+ put(P3.moved(lathe([[-52,18],[-52,20],[52,20],[52,18],[-52,18]]),mul(move(175,575,20),turnZ(24))),{color:'#b08c66',mat:'paper'})
+ },1.5)
  // the screen: frosted glass in a thin frame. Whoever is behind it is only a soft shape.
- const GLASS='#d3e2e2';put(box([8,SCREEN.y-5,SCREEN.z0],[SCREEN.x1-8,SCREEN.y+5,SCREEN.z1]),{color:GLASS,shine:.2})
- put(merge([box([0,SCREEN.y-9,SCREEN.z0-14],[SCREEN.x1,SCREEN.y+9,SCREEN.z0]),box([0,SCREEN.y-9,SCREEN.z1],[SCREEN.x1,SCREEN.y+9,SCREEN.z1+14]),box([SCREEN.x1-12,SCREEN.y-9,0],[SCREEN.x1+4,SCREEN.y+9,SCREEN.z1+14]),box([0,SCREEN.y-9,0],[12,SCREEN.y+9,SCREEN.z1+14])]),{color:'#8d9a9c',shine:.5})
+ const GLASS='#d3e2e2',FROST={mat:'gloss',rough:.38};put(box([8,SCREEN.y-5,SCREEN.z0],[SCREEN.x1-8,SCREEN.y+5,SCREEN.z1]),{color:GLASS,...FROST})
+ put(merge([roundBox([0,SCREEN.y-9,SCREEN.z0-14],[SCREEN.x1,SCREEN.y+9,SCREEN.z0],3,2),roundBox([0,SCREEN.y-9,SCREEN.z1],[SCREEN.x1,SCREEN.y+9,SCREEN.z1+14],3,2),roundBox([SCREEN.x1-12,SCREEN.y-9,0],[SCREEN.x1+4,SCREEN.y+9,SCREEN.z1+14],4,2),roundBox([0,SCREEN.y-9,0],[12,SCREEN.y+9,SCREEN.z1+14],4,2),roundBox([SCREEN.x1-40,SCREEN.y-34,0],[SCREEN.x1+32,SCREEN.y+34,5],2,1)]),M.brass)
  // a soft shape: the outline of head, back and lap, drawn as many flat layers, each a little smaller and darker
  const oval=(x,z,a,b,ex)=>k=>{const p=[x,0,z],i=[];for(let j=0;j<44;j++){const t=j/44*2*Math.PI,w=v=>Math.sign(v)*Math.pow(Math.abs(v),ex);p.push(x+w(Math.cos(t))*(a+k),0,z+w(Math.sin(t))*(b+k));i.push(0,1+j,1+(j+1)%44)}return {p,i}},body=[oval(275,1125,74,96,1),oval(262,985,46,70,1),oval(262,850,112,150,.75),oval(290,640,140,110,.75),oval(470,545,190,52,.7)]
- for(let n=0;n<9;n++){const t=n/8,c='#'+[[211,166],[226,190],[226,194]].map(([u,v])=>Math.round(u+(v-u)*(1-(1-t)*(1-t))).toString(16).padStart(2,'0')).join('');silh.push(put(merge(body.map(b=>b(34-n*6.5))),{color:c,shine:.1,cast:false}))}
- gear.button=put(merge([roundBox([SCREEN.x1-12,SCREEN.y-34,600],[SCREEN.x1+4,SCREEN.y-9,660],4,2)]),{color:'#eceae2'});gear.lamp=put(cylinder([SCREEN.x1-4,SCREEN.y-34,630],[SCREEN.x1-4,SCREEN.y-40,630],15,20),{color:'#ff6a00',emit:.1})
- put(P3.moved(lathe([[-52,18],[-52,20],[52,20],[52,18],[-52,18]]),mul(move(175,575,20),turnZ(24))),{color:'#a98660',shine:0})   // the empty tube, dropped
- put(merge([roundBox([BX-430,300,380],[BX,980,830],10,2)]),{color:'#b08a62',grain:[.02,.002,.3]});put(roundBox([BX-450,280,830],[BX,1000,870],8,2),{color:CER,shine:.3});put(cushion([BX-230,640,880],[150,205,55],.8,.8,18),{color:CER,shine:.35});put(tube([[BX-60,640,870],[BX-60,640,1010],[BX-90,640,1040],[BX-160,640,1030]],11,10),{color:'#b9bfc2',shine:.6})
- put(roundBox([BX-14,380,1120],[BX,900,1860],6,2),{color:'#4a3a2b',cast:false});put(box([BX-16,400,1140],[BX-14,880,1840]),{color:'#cfe0e4',cast:false,shine:.4})
- put(merge([cylinder([1080,BN-60,1150],[1620,BN-60,1150],9,12),cylinder([1090,BN,1150],[1090,BN-60,1150],7,10),cylinder([1610,BN,1150],[1610,BN-60,1150],7,10)]),{color:'#b9bfc2',shine:.5});put(roundBox([1170,BN-78,700],[1480,BN-44,1166],15,3),{color:'#c97f5d',grain:[.3,.3,.3],shine:0})
- {const px=1560,py=60;put(lathe([[0,0],[0,70],[170,92],[170,78]]).p?P3.moved(lathe([[0,1],[0,70],[170,92],[170,78],[150,1]]),mul(move(px,py,0),lift(90))):null,{color:'#d8d2c4',shine:.2});const lf=[];for(let k=0;k<11;k++){const a=k*137.5,t=30+k%4*14,d=dir(a);lf.push(P3.moved(cushion([0,0,150],[30,5,160],1,1,10),mul(move(px,py,140),mul(turnZ(a),lift(-t*.7)))))}put(merge(lf),{color:'#4f7d56',shine:.15})}
- // the door
- const L=LEAF.len,dm=merge([roundBox([0,0,14],[L,LEAF.t,2020],3,2)]),pan=[];for(const [z0,z1] of [[160,860],[1010,1880]])pan.push(roundBox([110,LEAF.t-1,z0],[L-110,LEAF.t+5,z1],5,2),roundBox([110,-5,z0],[L-110,1,z1],5,2))
- leafObj=[put(dm,{color:'#f1ece0',shine:.12,hide:leafBlocks}),put(merge(pan),{color:'#e9e2d2',shine:.12,hide:leafBlocks}),put(merge([tube([[L-60,LEAF.t,980],[L-60,LEAF.t+48,980],[L-170,LEAF.t+48,980]],9,10),tube([[L-60,0,980],[L-60,-48,980],[L-170,-48,980]],9,10)]),{color:'#8d8a82',shine:.6,hide:leafBlocks}),put(box([0,0,14],[L,LEAF.t,46]),{color:'#f1ece0',shine:.1})]
+ for(let n=0;n<9;n++){const t=n/8,c='#'+[[211,166],[226,190],[226,194]].map(([u,v])=>Math.round(u+(v-u)*(1-(1-t)*(1-t))).toString(16).padStart(2,'0')).join('');silh.push(put(merge(body.map(b=>b(34-n*6.5))),{color:c,...FROST,cast:false}))}
+ gear.button=put(merge([roundBox([SCREEN.x1-14,SCREEN.y-34,596],[SCREEN.x1+6,SCREEN.y-9,664],6,3)]),M.white);gear.lamp=put(cylinder([SCREEN.x1-4,SCREEN.y-34,630],[SCREEN.x1-4,SCREEN.y-40,630],15,28),{color:'#ff6a00',mat:'plastic',emit:.1})
+ // the door, panelled on both sides; the lowest part always stays in the picture
+ leafObj=H.set(H.parts(to=>{for(const s of [0,1]){const T_=s?mul(move(LEAF.len/2,LEAF.t,6),turnZ(180)):move(LEAF.len/2,0,6),L=[];H.leafParts((m,...g)=>L.push([m,g]),{w:LEAF.len,h:2014,t:LEAF.t/2,color:'#f3efe4',top:'panels',hinge:s?1:-1,metal:'brass',kick:false});for(const [m,g] of L)to(m,...g.flat(3).filter(Boolean).map(q=>P3.moved(q,T_)))}}),{hide:leafBlocks});leafObj.foot=put(roundBox([0,0,14],[LEAF.len,LEAF.t,46],3,1),M.white)
  // loose things
- gear.basket=[put(merge([roundBox([-185,-125,0],[185,125,12],5,2),...Array.from({length:17},(_,k)=>{const z=8+k*14.5,w=.9+k*.0062,P=[];for(let j=0;j<28;j++){const a=j/28*2*Math.PI,p=(v)=>Math.sign(v)*Math.pow(Math.abs(v),.35);P.push([p(Math.cos(a))*180*w,p(Math.sin(a))*120*w,z])}return tube(P,7.6,6,true)})]),{color:'#c9a878',grain:[.15,.15,.15],shine:.04}),
-  put(merge([cushion([-60,20,235],[105,80,42],.8,.9,14),cushion([80,-30,240],[90,75,38],.8,.9,14)]),{color:'#6d86a3',grain:[.3,.3,.3],shine:0}),put(merge([cushion([20,45,262],[95,52,30],.7,.9,14),tube([[150,60,250],[186,70,225],[196,74,150]],19,8)]),{color:'#d9dcd2',grain:[.3,.3,.3],shine:0})]
- for(const c of ['#c65f3a','#c65f3a','#31506e','#31506e'])shoes.push([put(merge([cushion([0,0,14],[139,46,15],.75,.4,18)]),{color:'#efeade',shine:.05}),put(merge([cushion([35,0,38],[98,41,34],.8,.9,16),cushion([-70,0,52],[60,38,43],.75,.7,16)]),{color:c,grain:[.2,.2,.2],shine:.05}),put(cushion([-66,0,88],[44,25,9],.9,1,12),{color:'#2a2623',shine:0,cast:false}),put(merge([-6,18,42].map(x=>tube([[x,-24,64-x*.12],[x+3,0,76-x*.2],[x,24,64-x*.12]],3,6))),{color:'#f7f4ec',shine:0,cast:false})])
+ gear.basket=H.hamper({w:366,d:246,h:250,color:'#c9a878',lining:'#f0e6d0',fill:['#6d86a3','#d9dcd2','#c97f5d']})
+ for(const [k,c] of [[0,'#c65f3a'],[1,'#c65f3a'],[0,'#31506e'],[1,'#31506e']])shoes.push(H.set(H.shoeParts(H.last(c==='#c65f3a'?'trainer':'runner',274,k),c,{kind:c==='#c65f3a'?'trainer':'runner'})))
  // the robot's two tools
  const DARK='#2b2f33',OR='#ff6a00'
  gear.peg=[put(merge([roundBox([-66,-34,40],[-57,34,66],3,2),roundBox([-82,-15,PEG.z-9],[-60,15,PEG.z+9],4,2),cylinder([-80,0,PEG.z],[PEG.stop,0,PEG.z],7,14),cylinder([PEG.stop+5,0,PEG.z],[PEG.stop,0,PEG.z],27,28),cylinder([PEG.stop,0,PEG.z],[PEG.tip+16,0,PEG.z],PEG.r,14)]),{color:DARK,shine:.3}),put(cushion([PEG.tip+9,0,PEG.z],[10,7.5,7.5],1,1,12),{color:OR,shine:.15})]
@@ -682,15 +667,15 @@ function build(){
  gear.cradle=put(merge([roundBox([-50,46,58.8],[-6,64,64],2.5,2),roundBox([6,46,58.8],[50,64,64],2.5,2)]),{color:DARK,shine:.2})
  // the rolls
  meshes={roll:rollMesh(false),flat:rollMesh(true),spare:rollMesh(false),dud:rollMesh(false),dudFlat:rollMesh(true)}
- trailObj=put({p:[0,0,0,0,0,0,0,0,0],i:[0,1,2]},{color:WHITE,shine:0,dynamic:true,cast:false,emit:.05})
+ trailObj=put({p:[0,0,0,0,0,0,0,0,0],i:[0,1,2]},{color:'#f8f6f0',mat:'paper',dynamic:true,cast:false,emit:.05})
  // the person behind the screen, dressed, and the one hand that comes down
- makePerson({pose:'sitting',at:SEAT,turn:90,seat:SEAT[2],cell:17,shirt:'#d9a441',trousers:'#46566b'}).build()
+ {const w=FIGURE.make({top:'sweater',shirt:'#d9a441',trousers:'#46566b',socks:'#e8e0cc',slippers:'#7a8f86',hair:'#5a4030',skin:'#c98f6b'});w.build();w.pose(DECOR_HALL.sitting({at:[SEAT[0]-10,SEAT[1]],turn:90,seat:SEAT[2],lean:.14,look:.2,hands:[[110,-300,SEAT[2]+190],[-110,-300,SEAT[2]+190]],feet:[[110,-440],[-110,-440]]}))}
  const SK='#c98f6b',arm_=[tube([[-6,0,18],[-12,0,60],[-22,0,150],[-34,0,260]],25,12)],slv=tube([[-32,0,230],[-46,0,330],[-90,0,760]],43,14)
  const curl=(R,a0,a1,y,r)=>{const p=[];for(let k=0;k<=6;k++){const a=(a0+(a1-a0)*k/6)*D;p.push([Math.cos(a)*R,y*(1-.12*k/6),-55+Math.sin(a)*R])}return tube(p,r,8)}
  const claw=(R,e)=>merge([cushion([-2,0,17],[37,45,15],.8,.9,14),...[-32,-11,11,32].map((y,k)=>curl(R+[2,0,0,3][k],72,e+(k===3?12:0),y,9.6)),(()=>{const p=[];for(let k=0;k<=5;k++){const a=(112+k/5*(e<20?52:26))*D;p.push([Math.cos(a)*(R+1),-30-k*2,-55+Math.sin(a)*(R+1)])}return tube(p,11,8)})(),...arm_])
- handObj=[put(claw(66,8),{color:SK,shine:.04}),put(claw(82,30),{color:SK,shine:.04}),put(slv,{color:'#d9a441',shine:.02}),
-  put(merge([cushion([0,0,0],[38,33,31],.75,.8,14),...[-19,-6,7,20].map(z=>cushion([-20,-20,z],[23,18,7.6],.8,.9,8)),tube([[12,-4,18],[4,-8,46],[-2,-8,78]],11,10),tube([[30,4,4],[90,20,60],[150,36,130],[190,46,240]],24,12)]),{color:SK,shine:.04}),put(tube([[172,42,196],[200,48,290],[215,52,620]],43,14),{color:'#d9a441',shine:.02})]
- scene.centre=[-650,150,150];scene.radius=2500;scene.sun=P3.norm([-.32,-.62,1]);scene.sky='#e7dfd0'
+ handObj=[put(claw(66,8),{color:SK,mat:'skin'}),put(claw(82,30),{color:SK,mat:'skin'}),put(slv,{color:'#d9a441',mat:'knit'}),
+  put(merge([cushion([0,0,0],[38,33,31],.75,.8,14),...[-19,-6,7,20].map(z=>cushion([-20,-20,z],[23,18,7.6],.8,.9,8)),tube([[12,-4,18],[4,-8,46],[-2,-8,78]],11,10),tube([[30,4,4],[90,20,60],[150,36,130],[190,46,240]],24,12)]),{color:SK,mat:'skin'}),put(tube([[172,42,196],[200,48,290],[215,52,620]],43,14),{color:'#d9a441',mat:'knit'})]
+ scene.centre=[-650,150,150];scene.radius=2500;scene.sun=P3.norm([-.32,-.62,1]);scene.sky='#ece2cb';DECOR.sunbeam({u:-1500,z:900,w:620,h:1000,far:1800,k:.4});scene.lamps.push({p:[-470,HY-110,1590],color:'#ffd9a0',power:1.1,reach:2000})
  scene.labels=[{text:'The peg: it carries the roll like a tail',p:()=>at(P3.robotBase(),[PEG.tip,0,PEG.z]),dx:30,dy:60},{text:'The scoop, for tipping a standing roll',p:()=>at(P3.robotBase(),[0,55,66]),dx:-240,dy:-80},{text:'Camera',p:()=>at(P3.robotBase(),[70,0,50]),dx:60,dy:-60},{text:'The roll',p:()=>roll.c,dx:40,dy:-90},{text:'Low basket, open at the front',p:[-1950,606,20],dx:-60,dy:-130},{text:'Door strip, 12 mm',p:[-55,-150,12],dx:-130,dy:70},{text:'Bath mat, 10 mm',p:[780,0,10],dx:40,dy:50},{text:'Frosted screen, open below',p:[640,510,900],dx:50,dy:-60},{text:'Call button',p:[SCREEN.x1-4,SCREEN.y-40,630],dx:60,dy:10}]
 }
 function showTrail(){
@@ -705,13 +690,13 @@ function show(){
  showRoll(meshes.roll,!roll.squashed,roll);showRoll(meshes.flat,roll.squashed,roll)
  showRoll(meshes.spare,!!spare.c,{...spare,a:[Math.cos(spare.a*D),Math.sin(spare.a*D),0],u:[0,0,1]});showRoll(meshes.dud,!!dud.c&&!dud.squashed,dud);showRoll(meshes.dudFlat,!!dud.c&&dud.squashed,dud)
  if(trail.dirty)showTrail()
- const lm=mul(move(0,-DY,0),turnZ(90-door.a));for(const o of leafObj)o.model=lm
+ const lm=mul(move(0,-DY,0),turnZ(90-door.a));for(const o of [...leafObj,leafObj.foot])o.model=lm
  const b=things[0];gear.basket.forEach(o=>{o.model=mul(move(b.c[0],b.c[1],0),turnZ(b.a))});shoes.forEach((s,k)=>{const t=things[k+1];for(const o of s){o.visible=!!t;if(t)o.model=mul(move(t.c[0],t.c[1],0),turnZ(t.a))}})
- {const a=view.az*D,e=clamp(view.el,2,88)*D,out=leafBlocks([view.at[0]+view.dist*Math.cos(e)*Math.cos(a),view.at[1]+view.dist*Math.cos(e)*Math.sin(a)]);for(let k=0;k<3;k++)leafObj[k].cast=!out}   // a door that is not drawn throws no shadow either
+ {const a=view.az*D,e=clamp(view.el,2,88)*D,out=leafBlocks([view.at[0]+view.dist*Math.cos(e)*Math.cos(a),view.at[1]+view.dist*Math.cos(e)*Math.sin(a)]);for(const o of leafObj)o.cast=!out}   // a door that is not drawn throws no shadow either
  const thumb=hand.phase==='thumb',on=hand.phase!=='away'||hand.z<890,hm=move(hand.x,hand.y,hand.z);handObj[0].visible=on&&!thumb&&hand.open<.5;handObj[1].visible=on&&!thumb&&hand.open>=.5;handObj[2].visible=on&&!thumb;handObj[3].visible=handObj[4].visible=on&&thumb;handObj.forEach(o=>{o.model=hm})
  const nod=Math.sin(sim.t*1.1)*3;silh.forEach((o,n)=>{o.model=move(nod*.6,SCREEN.y-5.4-n*.35,nod*.4)});gear.lamp.emit=state.busy?.55+.45*Math.sin(sim.t*7):.1
 }
-const VIEWS={Hall:{az:-98,el:24,dist:4900,at:[-1330,150,250]},'The roll':{az:-112,el:17,dist:1250,at:null},'At the door':{az:-138,el:24,dist:2500,at:[60,40,220]},'Under the screen':{az:-103,el:9,dist:1550,at:[480,420,170]},'From above':{az:-90,el:86,dist:6600,at:[-620,150,0]}}
+const VIEWS={Hall:{az:-101,el:23,dist:5100,at:[-1080,200,400]},'The roll':{az:-112,el:17,dist:1250,at:null},'At the door':{az:-138,el:24,dist:2500,at:[60,40,220]},'Under the screen':{az:-103,el:9,dist:1550,at:[480,420,170]},'From above':{az:-90,el:86,dist:6600,at:[-620,150,0]}}
 const cam={follow:false,auto:true,shown:0,roll:false}
 /** How far there is still to go, in mm: to the roll, and from there to the hand. */
 function toGo(){

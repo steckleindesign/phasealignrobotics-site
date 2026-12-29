@@ -13,140 +13,7 @@ const between=(a,b)=>a+(b-a)*rnd(),chance=p=>rnd()<p,pick=a=>a[Math.floor(rnd()*
 // A stand-in for scale and distance, not a model of a person. mm. In its own rest pose it stands, faces -y, side 1 is at +x.
 // Pose: {at:[x,y,z] pelvis, up, lat (pelvis: towards the chest, towards side 1), upC, latC (chest), upH, latH (head),
 //        hands:[{to,pole,dir,palm}×2], feet:[{to,pole,dir}×2], sh:[[x,y,z]×2] shift of the shoulders}; index 0 is side 1.
-const FIG=(()=>{
-const {add,sub,mulS,dot,cross,len,norm}=P3
-const SDS=[1,-1],A0=norm([.62,0,-.78]),UA=280,FA=245,HN=78,TH=420,SH=400
-const RJ={belly:[0,0,190],neck:[0,-4,560],head:[0,-14,676],crown:[0,-10,742]}
-const rs=s=>{const S=[s*165,0,480],d=[A0[0]*s,0,A0[2]],E=add(S,mulS(d,UA)),W=add(E,mulS(d,FA));return {S,E,W,H:add(W,mulS(d,HN)),d,hip:[s*88,0,-10],K:[s*88,0,-10-TH],A:[s*88,0,-10-TH-SH],T:[s*94,-135,-10-TH-SH-34]}}
-const RS=SDS.map(rs)
-const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25}
-const seg=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],ex=p[0]-a[0],ey=p[1]-a[1],ez=p[2]-a[2],l=dx*dx+dy*dy+dz*dz||1;let t=(ex*dx+ey*dy+ez*dz)/l;t=t<0?0:t>1?1:t;return [Math.hypot(ex-dx*t,ey-dy*t,ez-dz*t),t]}
-const bone=(a,b,ra,rb)=>p=>{const [d,t]=seg(p,a,b);return d-ra-(rb-ra)*t}
-const grad=(f,p)=>norm([0,1,2].map(k=>{const a=p.slice(),b=p.slice();a[k]+=1.5;b[k]-=1.5;return f(a)-f(b)}))
-/** A smooth surface where f(p)=0 inside the box lo..hi (surface nets). */
-function skin(f,lo,hi,c){
- const n=[0,1,2].map(k=>Math.ceil((hi[k]-lo[k])/c)+1),[nx,ny,nz]=n,id=(x,y,z)=>(z*ny+y)*nx+x,F=new Float32Array(nx*ny*nz),V=new Int32Array(nx*ny*nz).fill(-1),P=[],N=[],I=[]
- for(let z=0;z<nz;z++)for(let y=0;y<ny;y++)for(let x=0;x<nx;){const v=f([lo[0]+x*c,lo[1]+y*c,lo[2]+z*c]),skip=Math.max(1,Math.floor(v/c*.6));for(let k=0;k<skip&&x<nx;k++)F[id(x++,y,z)]=v}
- const E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]]
- for(let z=0;z<nz-1;z++)for(let y=0;y<ny-1;y++)for(let x=0;x<nx-1;x++){
-  const v=[];let m=0;for(let k=0;k<8;k++){v[k]=F[id(x+(k&1),y+(k>>1&1),z+(k>>2))];if(v[k]<0)m|=1<<k}
-  if(!m||m===255)continue
-  const s=[0,0,0];let q=0;for(const [a,b] of E)if((v[a]<0)!==(v[b]<0)){const t=v[a]/(v[a]-v[b]);for(let r=0;r<3;r++)s[r]+=(a>>r&1)+((b>>r&1)-(a>>r&1))*t;q++}
-  const p=[lo[0]+(x+s[0]/q)*c,lo[1]+(y+s[1]/q)*c,lo[2]+(z+s[2]/q)*c];V[id(x,y,z)]=P.length/3;P.push(...p);N.push(...grad(f,p))
- }
- const quad=(a,b,d,e,flip)=>{if(a<0||b<0||d<0||e<0)return;flip?I.push(a,b,d,a,d,e):I.push(a,d,b,a,e,d)}
- for(let z=1;z<nz-1;z++)for(let y=1;y<ny-1;y++)for(let x=1;x<nx-1;x++){
-  const a=F[id(x,y,z)]<0
-  if(a!==F[id(x+1,y,z)]<0)quad(V[id(x,y-1,z-1)],V[id(x,y,z-1)],V[id(x,y,z)],V[id(x,y-1,z)],a)
-  if(a!==F[id(x,y+1,z)]<0)quad(V[id(x-1,y,z-1)],V[id(x-1,y,z)],V[id(x,y,z)],V[id(x,y,z-1)],a)
-  if(a!==F[id(x,y,z+1)]<0)quad(V[id(x-1,y-1,z)],V[id(x,y-1,z)],V[id(x,y,z)],V[id(x-1,y,z)],a)
- }
- return {p:P,n:N,i:I}
-}
-// ---- bones: name, ends in the rest pose, thickness at both ends (also used to ask how far a point is from the person)
-const X=(a,b)=>[a,b]
-const BONES=[['pelvis',[0,0,0],RJ.belly,140,120],['chest',RJ.belly,[0,0,500],122,120],['head',RJ.neck,RJ.crown,62,84],
- ...SDS.flatMap((s,k)=>{const j=RS[k];return [['ua'+k,j.S,j.E,58,44],['fa'+k,j.E,j.W,42,32],['hand'+k,j.W,j.H,28,38],['th'+k,j.hip,j.K,90,60],['sh'+k,j.K,j.A,57,43],['ft'+k,j.A,j.T,42,34]]})]
-const BI=Object.fromEntries(BONES.map((b,k)=>[b[0],k]))
-const both=g=>[g(RS[0],1),g(RS[1],-1)].flat(),up=(p,x)=>[p[0]+x,p[1],p[2]],blend=(list,k)=>p=>{let d=1e9;for(const b of list){const v=b(p);d=smin(d,v,k)}return d}
-const mid=(a,b,t)=>add(a,mulS(sub(b,a),t))
-function shapes(o){
- const pel=[0,0,0],bel=RJ.belly,ch=[0,0,390],hem=o.skirt?0:0
- const shirt=blend([...both((j,s)=>[bone(up(pel,s*50),up(bel,s*46),97,88),bone(up(bel,s*46),up(ch,s*70),88,95),bone(up(ch,s*70),[s*18,0,556],95,56),bone(ch,j.S,90,60),bone(j.S,j.E,58,46),bone(j.E,mid(j.E,j.W,.9),45,35)]),bone(pel,ch,97,100)],42)
- const trousers=blend(both((j,s)=>[bone([-s*50,0,-8],[s*50,0,-8],95,95),bone(j.hip,j.K,88,60),bone(j.K,mid(j.K,j.A,.96),59,45)]),38)
- const collar=blend([bone([0,2,545],[0,-3,575],62,58)],10)
- const head=blend([bone([0,0,545],RJ.head,50,54),p=>(len([p[0]/.92,p[1],p[2]/1.12].map((v,k)=>v-[0,-10,712/1.12][k]))-82)*.95,bone([0,-40,652],[0,-46,662],40,42),bone([0,-92,692],[0,-98,680],8,12),...both((j,s)=>[bone([s*78,2,700],[s*80,4,682],13,10)])],16)
- const hc=[0,14,734],hair=o.bun?blend([p=>len(sub(p,hc))-90,p=>len(sub(p,[0,96,742]))-36,...both((j,s)=>[bone([s*66,20,716],[s*62,34,672],26,18)])],24):blend([p=>len(sub(p,hc))-88,...both((j,s)=>[bone([s*70,14,712],[s*70,22,690],20,14)])],18)
- const feet=blend(both(j=>[bone(mid(j.K,j.A,.86),j.A,38,40),bone(add(j.A,[0,22,-22]),j.T,38,33)]),20)
- return {
-  shirt:{f:shirt,color:o.shirt||'#8c9db0',bones:['pelvis','chest','ua0','ua1','fa0','fa1'],lo:[-640,-150,-130],hi:[640,150,640],c:12.5},
-  trousers:{f:trousers,color:o.trousers||'#4f5562',bones:['pelvis','th0','th1','sh0','sh1'],lo:[-230,-130,-860],hi:[230,130,120],c:12.5},
-  collar:{f:collar,color:o.collar||'#efe9dd',bones:['chest'],lo:[-80,-80,480],hi:[80,80,650],c:9},
-  head:{f:head,color:o.skin||'#d3a183',bones:['chest','head'],lo:[-110,-130,490],hi:[110,100,830],c:8.5},
-  hair:{f:p=>Math.max(hair(p),-(p[1]+30+Math.max(0,(p[2]-742))*1.15)),color:o.hair||'#d9d6cf',bones:['head'],lo:[-130,-130,620],hi:[130,150,850],c:9},
-  feet:{f:feet,color:o.socks||'#7a4b40',bones:['sh0','sh1','ft0','ft1'],lo:[-150,-190,-910],hi:[150,80,-720],c:9},
- }
-}
-/** A hand in its own frame: wrist at the origin, fingers along +x, palm facing -z, thumb towards +y*side. */
-function handShape(s){
- const f=[[-24,72,20],[-8,80,24],[9,77,23],[25,66,18]],list=[bone([0,0,0],[18,0,0],25,27),bone([28,-15,0],[62,-20,-1],15,13),bone([28,14,0],[62,19,-1],15,13),bone([28,0,1],[64,0,0],15,14)]
- for(const [y,x,l] of f)list.push(bone([x-8,y,-1],[x+l*.62,y*1.12,-5],9.5,8.6),bone([x+l*.62,y*1.12,-5],[x+l*1.35,y*1.13,-14],8.6,7.4))
- list.push(bone([20,20*s,-3],[46,43*s,-10],13,10),bone([46,43*s,-10],[70,47*s,-15],10,8.5))
- return skin(blend(list,7),[-34,-70,-40],[130,70,40],5)
-}
-// ---- turning things
-const rot3=(R,v)=>[R[0]*v[0]+R[3]*v[1]+R[6]*v[2],R[1]*v[0]+R[4]*v[1]+R[7]*v[2],R[2]*v[0]+R[5]*v[1]+R[8]*v[2]]
-const mm=(A,B)=>{const o=[];for(let c=0;c<3;c++)o.push(...rot3(A,[B[3*c],B[3*c+1],B[3*c+2]]));return o}
-const frame=(lat,u)=>{const z=norm(u),x=norm(sub(lat,mulS(z,dot(lat,z)))),y=cross(z,x);return [...x,...y,...z]}
-/** The smallest turn that takes direction a to direction b. */
-function swing(a,b){const c=dot(a,b);let v=cross(a,b);if(c<-.9999){v=norm(cross(a,Math.abs(a[0])<.8?[1,0,0]:[0,1,0]));return [2*v[0]*v[0]-1,2*v[0]*v[1],2*v[0]*v[2],2*v[0]*v[1],2*v[1]*v[1]-1,2*v[1]*v[2],2*v[0]*v[2],2*v[1]*v[2],2*v[2]*v[2]-1]}
- const k=1/(1+c);return [1-k*(v[1]*v[1]+v[2]*v[2]),k*v[0]*v[1]+v[2],k*v[0]*v[2]-v[1],k*v[0]*v[1]-v[2],1-k*(v[0]*v[0]+v[2]*v[2]),k*v[1]*v[2]+v[0],k*v[0]*v[2]+v[1],k*v[1]*v[2]-v[0],1-k*(v[0]*v[0]+v[1]*v[1])]}
-function twoBones(a,t,l1,l2,pole,low){
- let d=sub(t,a),l=len(d);const m=(l1+l2)*.995,n=norm(d);if(l>m)l=m;if(l<Math.abs(l1-l2)+8)l=Math.abs(l1-l2)+8
- const x=(l1*l1-l2*l2+l*l)/(2*l),h=Math.sqrt(Math.max(0,l1*l1-x*x)),q=add(a,mulS(n,x));let p=norm(sub(pole,mulS(n,dot(pole,n))))
- if(low!==undefined&&q[2]+p[2]*h<low&&h>1){                // the bend would go through the floor: turn it round the limb until it lies on it
-  const u=norm(sub([0,0,1],mulS(n,n[2]))),c=clamp((low-q[2])/(h*u[2]||1),-1,1),w=cross(n,u),e=Math.sign(dot(w,p))||1;p=add(mulS(u,c),mulS(w,e*Math.sqrt(1-c*c)))
- }
- return [add(q,mulS(p,h)),add(a,mulS(n,l))]
-}
-const lerp=(a,b,u)=>typeof a==='number'?a+(b-a)*u:Array.isArray(a)?a.map((v,k)=>lerp(v,b[k],u)):a&&typeof a==='object'?Object.fromEntries(Object.keys(a).map(k=>[k,b[k]===undefined?a[k]:lerp(a[k],b[k],u)])):a
-/** Where every joint is, and how every bone is turned, in a pose. */
-function solvePose(P){
- const T=[],J={},set_=(n,R,rest,to)=>{T[BI[n]]={R,o:sub(to,rot3(R,rest))}}
- const Rp=frame(P.lat,P.up),pel=P.at;J.pelvis=pel;set_('pelvis',Rp,[0,0,0],pel)
- const Rc=frame(P.latC||P.lat,P.upC||P.up),bel=add(pel,rot3(Rp,RJ.belly)),inC=p=>add(bel,rot3(Rc,sub(p,RJ.belly)));J.belly=bel;set_('chest',Rc,RJ.belly,bel);J.chest=inC([0,0,390]);J.neck=inC(RJ.neck);J.top=inC([0,0,500])
- const Rh=frame(P.latH||P.latC||P.lat,P.upH||P.upC||P.up);set_('head',Rh,RJ.neck,J.neck);J.head=add(J.neck,rot3(Rh,sub(RJ.head,RJ.neck)));J.crown=add(J.neck,rot3(Rh,sub(RJ.crown,RJ.neck)))
- SDS.forEach((s,k)=>{
-  const r=RS[k],h=P.hands[k],f=P.feet[k],S=add(inC(r.S),P.sh?rot3(Rc,P.sh[k]):[0,0,0]),[E,W]=twoBones(S,h.to,UA,FA,h.pole,P.floor===undefined?undefined:P.floor+46),d1=norm(sub(E,S)),d2=norm(sub(W,E))
-  const R1=mm(swing(rot3(Rc,r.d),d1),Rc);let R2=mm(swing(rot3(R1,r.d),d2),R1)
-  let hd=norm(h.dir||d2),pn=h.palm;const n0=[s*A0[2],0,-A0[0]]                       // which way the palm looks in the rest pose
-  if(!h.palm)pn=rot3(R2,n0)
-  const Rh0=frame(hd,mulS(pn,-1)),z=mulS(norm(sub(pn,mulS(hd,dot(pn,hd)))),-1),y=cross(z,hd)
-  // the forearm takes half of the turn of the hand, so that the sleeve does not wring
-  {const pr=rot3(R2,n0),a=norm(sub(pr,mulS(d2,dot(pr,d2)))),b=sub(mulS(z,-1),mulS(d2,-dot(z,d2)));if(len(b)>.2){const bn=norm(b),an=Math.atan2(dot(cross(a,bn),d2),dot(a,bn))/2,c=Math.cos(an),q=Math.sin(an),[u,v,w]=d2;R2=mm([c+u*u*(1-c),v*u*(1-c)+w*q,w*u*(1-c)-v*q,u*v*(1-c)-w*q,c+v*v*(1-c),w*v*(1-c)+u*q,u*w*(1-c)+v*q,v*w*(1-c)-u*q,c+w*w*(1-c)],R2)}}
-  set_('ua'+k,R1,r.S,S);set_('fa'+k,R2,r.E,E);T[BI['hand'+k]]={R:[...hd,...y,...z],o:W,own:true}
-  J['shoulder'+k]=S;J['elbow'+k]=E;J['wrist'+k]=W;J['hand'+k]=add(W,mulS(hd,HN));J['tip'+k]=add(W,mulS(hd,108))
-  const H=add(pel,rot3(Rp,r.hip)),[Kn,An]=twoBones(H,f.to,TH,SH,f.pole,P.floor===undefined?undefined:P.floor+61),e1=norm(sub(Kn,H)),e2=norm(sub(An,Kn)),Q1=mm(swing(rot3(Rp,[0,0,-1]),e1),Rp),Q2=mm(swing(rot3(Q1,[0,0,-1]),e2),Q1),tr=norm(sub(r.T,r.A)),td=norm(f.dir||rot3(Q2,tr)),Q3=mm(swing(rot3(Q2,tr),td),Q2)
-  set_('th'+k,Q1,r.hip,H);set_('sh'+k,Q2,r.K,Kn);set_('ft'+k,Q3,r.A,An);J['hip'+k]=H;J['knee'+k]=Kn;J['ankle'+k]=An;J['toe'+k]=add(An,mulS(td,len(sub(r.T,r.A))))
- })
- return {T,J}
-}
-const CAPS=J=>{const l=[[J.pelvis,J.belly,100,90,'pelvis'],[J.belly,J.chest,90,97,'chest'],[J.chest,J.neck,95,56,'chest'],[J.neck,J.head,52,60,'head'],[J.head,J.crown,86,92,'head'],[J.hip0,J.hip1,96,96,'pelvis']]
- for(const k of [0,1])l.push([J.chest,J['shoulder'+k],90,60,'chest'],[J['shoulder'+k],J['elbow'+k],58,46,'ua'+k],[J['elbow'+k],J['wrist'+k],45,33,'fa'+k],[J['wrist'+k],J['tip'+k],28,20,'hand'+k],[J['hip'+k],J['knee'+k],88,60,'th'+k],[J['knee'+k],J['ankle'+k],59,43,'sh'+k],[J['ankle'+k],J['toe'+k],40,33,'ft'+k]);return l}
-function make(o={}){
- const parts=[],api={J:null,T:null,caps:[],parts}
- api.build=()=>{
-  for(const [name,q] of Object.entries(shapes(o))){
-   const g=skin(q.f,q.lo,q.hi,q.c),n=g.p.length/3,W=[]
-   for(let v=0;v<n;v++){                                     // how much each bone near a point of the skin carries it along
-    const p=[g.p[3*v],g.p[3*v+1],g.p[3*v+2]],w=q.bones.map(b=>{const B=BONES[BI[b]],[d,t]=seg(p,B[1],B[2]);return d/(B[3]+(B[4]-B[3])*t)}),m=Math.min(...w);let e=w.map(x=>Math.exp(-7*(x-m)));const s=e.reduce((a,b)=>a+b,0);e=e.map(x=>x/s)
-    const keep=e.map((x,k)=>[BI[q.bones[k]],x]).filter(x=>x[1]>.03).sort((a,b)=>b[1]-a[1]).slice(0,4),t=keep.reduce((a,b)=>a+b[1],0);W.push(keep.map(([b,x])=>[b,x/t]))
-   }
-   const obj=P3.put(g,{color:q.color,dynamic:true,shine:name==='hair'?.08:.02,grain:name==='shirt'?[.12,.12,.12]:[0,0,0]});obj.name=name;parts.push({obj,p0:new Float32Array(g.p),n0:new Float32Array(g.n),p:new Float32Array(g.p.length),n:new Float32Array(g.p.length),W})
-  }
-  api.hands=[0,1].map(k=>P3.put(handShape(k?1:-1),{color:o.skin||'#d3a183',shine:.02}))
-  const F=(g,color,shine=0)=>P3.put(g,{color,shine,cast:false}),e=[-1,1]
-  api.eyes=F(P3.merge(e.map(s=>P3.cushion([s*29,-88,704],[7,5,7],1,1,8))),'#2b211c',.5);api.lids=F(P3.merge(e.map(s=>P3.tube([[s*18,-90,702],[s*29,-93,698],[s*40,-86,702]],2.2,6))),'#8d5e49')
-  api.face=[F(P3.merge(e.map(s=>P3.tube([[s*17,-88,725],[s*30,-88,729],[s*43,-80,724]],2.8,6))),o.brow||'#b9b3a8'),F(P3.tube([[-16,-89,656],[0,-93,652],[16,-89,656]],2.5,6),'#a5604f'),...(o.glasses?[F(P3.merge([...e.map(s=>P3.ring([s*30,-98,702],20,1.8,[s*.12,-1,.05],22)),P3.tube([[-10,-101,704],[0,-104,707],[10,-101,704]],1.8,6),...e.map(s=>P3.tube([[s*50,-94,705],[s*82,-40,706],[s*88,6,704]],1.8,6))]),'#5b4636',.4)]:[])]
- }
- api.pose=P=>{
-  const {T,J}=solvePose(P);api.T=T;api.J=J;api.P=P;api.caps=CAPS(J)
-  if(!parts.length)return api
-  for(const q of parts){const {p0,n0,p,n,W}=q
-   for(let v=0;v<W.length;v++){let x=0,y=0,z=0,a=0,b=0,c=0;const i=3*v,px=p0[i],py=p0[i+1],pz=p0[i+2],nx=n0[i],ny=n0[i+1],nz=n0[i+2]
-    for(const [k,w] of W[v]){const {R,o}=T[k];x+=w*(R[0]*px+R[3]*py+R[6]*pz+o[0]);y+=w*(R[1]*px+R[4]*py+R[7]*pz+o[1]);z+=w*(R[2]*px+R[5]*py+R[8]*pz+o[2]);a+=w*(R[0]*nx+R[3]*ny+R[6]*nz);b+=w*(R[1]*nx+R[4]*ny+R[7]*nz);c+=w*(R[2]*nx+R[5]*ny+R[8]*nz)}
-    p[i]=x;p[i+1]=y;p[i+2]=z;const l=Math.sqrt(a*a+b*b+c*c)||1;n[i]=a/l;n[i+1]=b/l;n[i+2]=c/l}
-   P3.refresh(q.obj.mesh,{p,n})}
-  const M=t=>[...t.R.slice(0,3),0,...t.R.slice(3,6),0,...t.R.slice(6,9),0,...t.o,1];api.hands.forEach((h,k)=>{h.model=M(T[BI['hand'+k]])});for(const f of [api.eyes,api.lids,...api.face])f.model=M(T[BI.head])
-  api.eyes.visible=!P.asleep;api.lids.visible=!!P.asleep;return api
- }
- /** How far a point is from the person (negative: inside). skip: names of bones to leave out. */
- api.dist=(p,skip)=>{let d=1e9;for(const [a,b,ra,rb,n] of api.caps){if(skip&&skip.includes(n))continue;const [e,t]=seg(p,a,b),v=e-ra-(rb-ra)*t;if(v<d)d=v}return d}
- api.show=v=>{for(const q of parts)q.obj.visible=v;for(const h of [...api.hands,...api.face])h.visible=v;api.eyes.visible=v&&!(api.P&&api.P.asleep);api.lids.visible=v&&!!(api.P&&api.P.asleep)}
- return api
-}
-return {make,lerp,solvePose,CAPS,UA,FA,HN,BI,skin,bone,blend}
-})()
+const FIG=FIGURE                                           // the person: play3d-figure.js
 // ---- getting about: a map of how much room there is round every spot, and a search over place and heading with the robot's outline
 const boxGap=(b,x,y)=>{const u=Math.max(b[0]-x,x-b[2]),v=Math.max(b[1]-y,y-b[3]);return u>0&&v>0?Math.hypot(u,v):Math.max(u,v)}
 const HULL=(()=>{                                          // the robot's outline from above: legs stepping and sitting, body, drawer
@@ -240,7 +107,7 @@ function ground(x,y){
 bot.ground=ground
 
 // ================= the parent, half lying on the couch, and the baby on the chest =================
-const who=FIG.make({shirt:'#7d8fa8',trousers:'#5b5f6d',socks:'#d9b65a',hair:'#3d2a20',skin:'#c99474',brow:'#3d2a20',bun:true})
+const who=FIG.make({top:'sweater',shirt:'#8a9a72',trousers:'#47536a',socks:'#dcb45c',hair:'#3d2a20',skin:'#c99474',brow:'#3d2a20',hairStyle:'bun',age:.2})
 who.pose_=P=>{const {T,J}=FIG.solvePose(P);who.T=T;who.J=J;who.P=P;who.caps=FIG.CAPS(J);return who}
 const UP=P3.norm([0,.5,.87]),NRM=P3.norm([0,-.87,.5]),PEL=[0,360,SEAT+95],CHEST=P3.add(PEL,P3.mulS(UP,335))
 // the baby's own frame: x as in the room, y towards the head, z away from the chest it lies on
@@ -526,45 +393,46 @@ app.tick=dt=>{
 const report=()=>({what:st.what,busy:st.busy,t:Math.round(st.time),given:st.given.join(),lost:st.lost.join(),picks:st.picks,miss:st.misses,forced:st.forced,joints:st.joints,hits:st.hits,stirs:kid.stirs,awake:kid.awake,light:+kid.light.toFixed(1),peak:+kid.peak.toFixed(1),near:Math.round(kid.near),gap:st.gap,pushed:Math.round(st.pushed),waited:Math.round(st.waited),walked:Math.round(st.walked),bottle:[bottle.where,...bottle.p.map(Math.round)].join(),log:st.log,spent:Object.entries(st.spent).map(([k,v])=>k+' '+Math.round(v)).join(', ')})
 // ================= drawing =================
 const look={}
-function lathe(x,y,prof,N=30){const P=[],I=[];for(const [r,z] of prof)for(let j=0;j<=N;j++){const t=j/N*2*Math.PI;P.push(x+Math.cos(t)*r,y+Math.sin(t)*r,z)}for(let k=0;k<prof.length-1;k++)for(let j=0;j<N;j++){const a=k*(N+1)+j,b=a+N+1;I.push(a,a+1,b,a+1,b+1,b)}const g={p:P,i:I};g.n=P3.normals(P,I,true);return g}
-const FAB='#a9774f'
+// a young family's room: cream walls, oak, a dusty blue sofa, a cot under paper flags. What is new stands outside AREA or above the robot.
 function room(){
- const W=WALLY,back={cast:false,hide:e=>e[1]>W-10},WOOD='#b98552',wood={color:WOOD,grain:[.0025,.04,.04],shine:.15}
- put(box([-7000,-7000,-14],[7000,7000,-1.6]),{color:'#6f4c31',cast:false,shine:.08})
- {const g=[[],[],[]];for(let i=-24;i<8;i++)for(let j=-5;j<5;j++){const o=((i*7919)%5+5)%5*170,y0=i*100,y1=Math.min(y0+98.5,W);if(y0<W)g[((i*5+j*3)%3+3)%3].push(box([j*850+o,y0,-6],[(j+1)*850+o-1.5,y1,0]))}['#b98a5c','#b18154','#c09365'].forEach((c,k)=>put(merge(g[k]),{color:c,grain:[.002,.04,.04],cast:false,shine:.16}))}
- {const [x0,y0,x1,y1]=RUGR,s=[];put(roundBox([x0,y0,-3],[x1,y1,1.2],1.5,2),{color:'#d9cdb6',grain:[.09,.09,.09],shine:0,cast:false});for(const k of [55,95])s.push(box([x0+k,y0+k,1],[x1-k,y0+k+14,1.8]),box([x0+k,y1-k-14,1],[x1-k,y1-k,1.8]),box([x0+k,y0+k,1],[x0+k+14,y1-k,1.8]),box([x1-k-14,y0+k,1],[x1-k,y1-k,1.8]));put(merge(s),{color:'#7f9a92',grain:[.09,.09,.09],shine:0,cast:false})}
- put(box([-7000,W,0],[7000,W+14,2700]),{...back,color:'#cfd8d0',shine:0});put(box([-7000,W-12,0],[7000,W,100]),{...back,color:'#f6f3ea'})
- // the couch: plinth, seat, a back that leans as the parent does, one arm; at the other end stands the lift
- {const {x0,x1,y0,y1}=COUCH,w=(x1-x0)/2,f={color:FAB,grain:[.12,.12,.12],shine:0};put(roundBox([x0,y0+30,70],[x1+120,y1,270],18,3),f);put(merge([0,1].map(k=>roundBox([x0+k*w+3,y0,262],[x0+(k+1)*w-3,y1-90,SEAT],34,5))),f);put(roundBox([x0,y1-100,200],[x1+120,y1,830],36,4),f);put(roundBox([x1+4,y0+10,80],[x1+122,y1,610],40,4),f)
-  const o=[0,404,378],M=mul(move(...o),turnX(-30));put(merge([0,1].map(k=>roundBox([x0+k*w+8,0,10],[x0+(k+1)*w-8,135,500],46,5))),{...f,model:M,color:'#b48258'})
-  put(merge([[x0+60,y0+80],[x1+70,y0+80],[x0+60,y1-60],[x1+70,y1-60]].map(([x,y])=>cylinder([x,y,0],[x,y,74],22,14))),{color:'#5a3d28'})
-  put(cushion([0,0,0],[190,70,150],.7,.6,16),{color:'#d9b65a',grain:[.2,.2,.2],shine:0,model:mul(mul(move(455,430,SEAT+165),turnX(-26)),turnZ(-8))})}
- lift.build()
- put({p:[RAMP.x0,RAMP.y0,.3,RAMP.x1,RAMP.y0,.3,RAMP.x1,RAMP.y1,10,RAMP.x0,RAMP.y1,10,RAMP.x0,RAMP.y1,0,RAMP.x1,RAMP.y1,0],i:[0,1,2,0,2,3,0,3,4,1,5,2]},{color:'#5b6b67',shine:.1})
- // the coffee table
- {const {x0,x1,y0,y1,z}=TABLE;put(merge([roundBox([x0,y0,z-30],[x1,y1,z],12,3),...tableLegs.map(([x,y])=>roundBox([x-21,y-21,0],[x+21,y+21,z-28],6,2))]),wood)
-  put(merge([roundBox([x0+90,y0+70,z],[x0+330,y0+250,z+22],3,1),roundBox([x0+110,y0+85,z+22],[x0+310,y0+240,z+40],3,1)]),{color:'#7a94a3',shine:.1});put(lathe(x1-170,y1-150,[[0,z],[40,z],[46,z+84],[40,z+84],[36,z+10],[0,z+10]]),{color:'#f1ede2',shine:.4});put(tube([[x1-126,y1-150,z+66],[x1-100,y1-150,z+56],[x1-100,y1-150,z+30],[x1-130,y1-150,z+22]],6,8),{color:'#f1ede2',shine:.4})}
- // a low shelf with books, a plant, a lamp, the window with its curtains half drawn
- {const [x0,y0,x1,y1]=SHELF,H=900;put(merge([roundBox([x0,y0,0],[x0+22,y1,H],3,1),roundBox([x1-22,y0,0],[x1,y1,H],3,1),...[60,340,620,H-20].map(z=>roundBox([x0+10,y0+4,z],[x1-10,y1,z+20],3,1)),box([x0+10,y1-10,60],[x1-10,y1,H-10])]),wood)
-  const B=[[],[],[],[]];let s=3;const r=()=>(s=(s*16807)%2147483647)/2147483647;for(const z of [80,360,640]){let x=x0+34;while(x<x1-70){const w=18+r()*26,h=150+r()*70;if(r()<.88)B[Math.floor(r()*4)].push(roundBox([x,y0+50+r()*20,z],[x+w-2,y1-30,z+h],2,1));x+=w+(r()<.1?60:0)}}['#c9685a','#5f8f8b','#e3c98f','#4d5f7d'].forEach((c,k)=>B[k].length&&put(merge(B[k]),{color:c,shine:.05}))
-  put(cushion([x0+130,y0+190,H+62],[60,60,62],1,1,14),{color:'#e8e2d2',shine:.2})}
- {const [x,y]=POT,g=[];put(lathe(x,y,[[0,0],[88,0],[118,210],[108,214],[100,190],[0,186]]),{color:'#c9785a',shine:.1});for(let k=0;k<15;k++){const a=k*2.4,h=420+((k*.37)%1)*560,r=60+((k*.61)%1)*180,P=[],I=[],n=8;for(let j=0;j<=n;j++){const u=j/n,q=r*Math.pow(u,1.7),z=190+h*Math.sin(u*1.45),w=36*Math.sin(Math.PI*Math.min(1,u*.93+.07));for(const e of [-1,1])P.push(x+Math.cos(a)*q-Math.sin(a)*w*e,y+Math.sin(a)*q*.8+Math.cos(a)*w*e,z)}for(let j=0;j<n;j++){const b=j*2;I.push(b,b+1,b+2,b+1,b+3,b+2,b+2,b+1,b,b+2,b+3,b+1)}g.push({p:P,i:I,n:P3.normals(P,I)})}put(merge(g),{color:'#4e7f4f',shine:.1})}
- {const x0=-300,x1=560,z0=1080,z1=2120;put(merge([box([x0,W-24,z0],[x1,W,z0+36]),box([x0,W-24,z1-36],[x1,W,z1]),box([x0,W-24,z0],[x0+36,W,z1]),box([x1-36,W-24,z0],[x1,W,z1]),box([(x0+x1)/2-13,W-20,z0],[(x0+x1)/2+13,W,z1]),box([x0-40,W-60,z0-26],[x1+40,W,z0])]),{...back,color:'#fbf8f1'});put(box([x0+36,W-6,z0+36],[x1-36,W-4,z1-36]),{...back,color:'#dfe6df',emit:.45,stroke:0,shine:0})
-  const cur=(a,b)=>{const P=[],I=[],n=56;for(let i=0;i<=n;i++){const x=a+(b-a)*i/n,y=W-86+16*Math.sin(i*.95);P.push(x,y,940,x,y*1+0,2200)}for(let i=0;i<n;i++){const k=2*i;I.push(k,k+2,k+1,k+1,k+2,k+3)}return {p:P,i:I,n:P3.normals(P,I)}};put(merge([cur(x0-190,x0+230),cur(x1-200,x1+190)]),{...back,color:'#e4c9a8',shine:0,grain:[.2,.2,.02]});put(tube([[x0-230,W-86,2210],[x1+230,W-86,2210]],11,10),{...back,color:'#5a3d28'})}
- {const x=835,y=690;put(merge([lathe(x,y,[[0,0],[95,0],[90,16],[0,20]]),cylinder([x,y,10],[x,y,1420],9,12)]),{color:'#3a3f44',shine:.3});put(lathe(x,y,[[150,1400],[100,1640],[96,1640],[146,1400]]),{color:'#ffe2ad',emit:.75,shine:0,cast:false})}
- for(const [x,z,w,h,c,d] of [[-900,1560,300,380,'#e9dcc0','#7f9a92'],[-560,1640,220,220,'#f2d48c','#c9685a']]){put(roundBox([x-w/2,W-18,z-h/2],[x+w/2,W,z+h/2],5,2),{...back,color:'#f8f4ea'});put(box([x-w/2+18,W-20,z-h/2+18],[x+w/2-18,W-17,z+h/2-18]),{...back,color:c,shine:0});put(merge([cushion([x-w*.08,W-20,z-h*.08],[w*.22,2,h*.2],1,1,14),cushion([x+w*.14,W-21,z+h*.14],[w*.1,2,h*.1],1,1,12)]),{...back,color:d,shine:0})}
+ const Q=DECOR,L=DECOR_LIVING,W=WALLY,LEFT=-1760,RIGHT=2700,OAK='#c08c58',C_=COUCH,cx=(TABLE.x0+TABLE.x1)/2,cy=(TABLE.y0+TABLE.y1)/2
+ Q.planks({x0:LEFT,y0:-3000,x1:RIGHT,y1:W,w:128,l:1500,color:'#c2935f',vary:.09,seed:9})
+ Q.wall({from:[RIGHT,W],to:[LEFT,W],color:'#ead9c4',h:2500});Q.wall({from:[LEFT,W],to:[LEFT,-3000],color:'#e4d3bf',h:2500});Q.wall({from:[RIGHT,-3000],to:[RIGHT,W],color:'#e4d3bf',h:2500})
+ Q.window({at:[90,W,1060],w:1150,h:1080,curtains:'#f3ead9',rod:'#a8774a',closed:.2,seed:3})
+ Q.rug({x0:RUGR[0],y0:RUGR[1],x1:RUGR[2],y1:RUGR[3],z:-4,t:5.2,style:'diamonds',c:['#efe6d3','#7d97a6','#d08a62','#dcb45c'],seed:5})
+ // the sofa: its back leans as the parent does, its left end is open towards the lift
+ L.couch({x0:C_.x0,x1:C_.x1+120,y0:C_.y0,y1:C_.y1,seat:SEAT,back:850,arm:600,armL:0,armR:120,n:2,gap:74,backD:335,lean:-30,fabric:'#7f97a8',walk:true,legs:'#a8774a',legR:18})
+ L.cushionAt({at:[500,330,SEAT+4],turn:-16,color:'#dcb45c',mat:'knit',s:370,lean:-32,seed:4})
+ Q.throwOver({x0:-150,x1:150,at:[C_.x1+60,C_.y0+300,0],turn:90,path:[[-74,250],[-66,560],[-44,606],[0,612],[44,606],[66,560],[74,380]],color:'#e8dcc6',stripes:'#d08a62',seed:3})
+ {const n=scene.objects.length;lift.build();look.lift=scene.objects.slice(n)}Q.tableLamp({at:[LX+60,LY+50,lift.H],h:330,on:true,color:'#d9cdb8'});L.photo({at:[LX-90,LY+40,lift.H],turn:18,w:120,h:150,people:2,seed:2})
+ P3.put({p:[RAMP.x0,RAMP.y0,.3,RAMP.x1,RAMP.y0,.3,RAMP.x1,RAMP.y1,10,RAMP.x0,RAMP.y1,10,RAMP.x0,RAMP.y1,0,RAMP.x1,RAMP.y1,0],i:[0,1,2,0,2,3,0,3,4,1,5,2]},{color:'#5b6b67',mat:'rubber'})
+ // the coffee table, with what a tired parent has left on it
+ Q.table({at:[cx,cy,0],w:TABLE.x1-TABLE.x0,d:TABLE.y1-TABLE.y0,h:TABLE.z,legs:'square',lr:21,inset:45,color:OAK});Q.mug({at:[TABLE.x1-150,TABLE.y1-130,TABLE.z],color:'#7d97a6',drink:'#6b4a2f',turn:-30});Q.bookStack({at:[TABLE.x0+190,TABLE.y0+150,TABLE.z],turn:12,n:2,colors:['#7d97a6','#efe6d3']})
+ Q.piece({at:[TABLE.x0+420,TABLE.y0+280,TABLE.z]},to=>{to({color:'#e9f0ee',mat:'glass',rough:.12},Q.lathe(0,0,[[0,0],[25,0],[28,4],[28,96],[23,108],[0,108]],26));to({color:'#f7f1e2',mat:'gloss'},Q.lathe(0,0,[[28.4,14],[28.4,58]],26));to({color:'#8fb3b0',mat:'plastic'},Q.lathe(0,0,[[0,106],[27,106],[27,124],[20,130],[0,130]],26));to({color:'#e8c9a0',mat:'rubber'},Q.lathe(0,0,[[17,129],[13,138],[6,142],[5,152],[0,154]],20));to({color:'#7c8f8c',mat:'print'},...[30,42,54,66,78].map((z,k)=>box([k%2?-5:-9,-28.8,z],[k%2?5:9,-27.6,z+1.4])))})
+ Q.piece({at:[TABLE.x1-300,TABLE.y0+120,TABLE.z],turn:-14},to=>to({color:'#f2ead8',mat:'cotton'},...[0,1,2].map(k=>Q.puff([-95+k*3,-70+k*3,k*9],[95-k*4,70-k*3,k*9+10],5,2,k+2,1.5,7))))
+ // the low shelf: books at the back, a box, a soft rabbit on top
+ {const [x0,y0,x1,y1]=SHELF;Q.bookshelf({at:[(x0+x1)/2,(y0+y1)/2+4,0],w:x1-x0-16,d:y1-y0-10,h:880,n:3,color:OAK,seed:7});Q.plant({at:[x1-90,y0+190,900],h:270,r:62,kind:'trailing',color:'#efe6d3',potMat:'ceramic'})
+  Q.piece({at:[x0+140,y0+150,900],turn:-10},to=>{const f={color:'#cbb8a0',mat:'fur'},i={color:'#e9c3b0',mat:'velvet'};to(f,cushion([0,0,62],[52,44,62],1,1,14),cushion([0,-8,150],[42,38,40],1,1,14),...[-1,1].flatMap(s=>[cushion([s*20,2,220],[13,9,52],1,1,10),cushion([s*30,-44,20],[20,42,19],1,1,10),cushion([s*50,-14,80],[15,17,38],1,1,10)]));to(i,...[-1,1].map(s=>cushion([s*20,-6,222],[7,4,40],1,1,8)),cushion([0,-45,146],[7,5,5],1,1,8));to({color:'#2b211c',mat:'gloss'},...[-1,1].map(s=>cushion([s*16,-41,160],[4.5,3,4.5],1,1,8)));to({color:'#7d97a6',mat:'knit'},ring([0,-4,112],33,8,[0,0,1],24))})}
+ Q.plant({at:[POT[0],POT[1],0],h:1500,kind:'fig',r:126,color:'#efe6d3',potMat:'ceramic',seed:4})
+ // the cot in the corner, a basket of toys beside it, flags on the wall
+ Q.piece({at:[2130,440,0]},to=>{const w=540,d=300,H=860,wd=Q.wood('#e9dcc4',Q.Z),wx=Q.wood('#e9dcc4',Q.X),wy=Q.wood('#e9dcc4',Q.Y);to(wd,...[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>roundBox([a*w-22,b*d-22,0],[a*w+22,b*d+22,H+20],8,2)));to(wx,...[-1,1].flatMap(b=>[H-20,300].map(z=>roundBox([-w,b*d-15,z],[w,b*d+15,z+38],8,2))));to(wy,...[-1,1].flatMap(a=>[H-20,300].map(z=>roundBox([a*w-15,-d,z],[a*w+15,d,z+38],8,2))));const g=[];for(let k=1;k<13;k++)for(const b of [-1,1])g.push(cylinder([-w+k*2*w/13,b*d,330],[-w+k*2*w/13,b*d,H-14],8,9));for(let k=1;k<7;k++)for(const a of [-1,1])g.push(cylinder([a*w,-d+k*2*d/7,330],[a*w,-d+k*2*d/7,H-14],8,9));to(wd,g)
+  to({color:'#fbf8f0',mat:'cotton'},Q.puff([-w+18,-d+18,340],[w-18,d-18,450],24,5,3,1));to({color:'#d08a62',mat:'knit'},Q.puff([-w+26,-d+8,440],[20,d-24,482],16,9,8,6));to({color:'#efe6d3',mat:'knit'},Q.puff([0,-d+6,450],[70,d-22,492],16,7,9,4))})
+ Q.basket({at:[1590,250,0],r:165,h:230,color:'#cda56c'});Q.piece({at:[1590,250,215]},to=>{const c=['#d08a62','#7d97a6','#dcb45c','#efe6d3','#8fa98d'];c.forEach((k,j)=>{const a=j*1.26;to({color:k,mat:j%2?'knit':'velvet'},cushion([Math.cos(a)*82,Math.sin(a)*82,24+j%3*14],[58,56,54],1,1,14))});to({color:'#c9a07a',mat:'fur'},cushion([10,0,86],[52,48,50],1,1,14),cushion([-30,0,136],[16,10,16],1,1,8),cushion([50,0,136],[16,10,16],1,1,8))})
+ Q.piece({at:[2090,W,2030],cast:false},to=>{const c=['#d08a62','#7d97a6','#dcb45c','#8fa98d','#efe6d3'],P=k=>{const u=k/20;return [-560+1120*u,-12,-150*Math.sin(u*Math.PI)]};to({color:'#f7f1e2',mat:'cotton'},tube(Array.from({length:21},(_,k)=>P(k)),2.4,6));for(let k=0;k<10;k++){const a=P(k*2+.35),b=P(k*2+1.65),m=[(a[0]+b[0])/2,-15,(a[2]+b[2])/2-112];to({color:c[k%5],mat:'linen'},{p:[...a,...b,...m],i:[0,2,1]},{p:[...a,...b,...m],i:[0,1,2]})}})
+ Q.picture({at:[-870,W,1520],w:380,h:480,art:'hills',frame:'#a8774a'});Q.picture({at:[-1380,W,1610],w:300,h:380,art:'leaf',frame:'#a8774a',colors:['#d08a62','#dcb45c','#7d97a6','#46586a']});Q.picture({at:[1210,W,1540],w:360,h:460,art:'abstract',frame:'#a8774a',colors:['#7d97a6','#dcb45c','#d08a62','#8fa98d'],seed:5});Q.socket({at:[-1420,W,300]})
+ scene.lamps.push({p:[LX+60,LY+30,lift.H+250],color:'#ffd9a4',power:.5,reach:900})
 }
 /** The baby, lying on its front on the parent's chest, head turned to the side, asleep. */
 function babyBuild(){
  const {skin,bone,blend}=FIG,both=f=>[f(1),f(-1)],K=(g,o,part)=>{const p=put(g,o);p.part=part;look.baby.push(p);return p};look.baby=[]
  const suit=blend([bone([0,-88,2],[0,58,6],60,51),...both(s=>bone([s*24,58,4],[s*56,50,-4],34,27)),...both(s=>bone([s*58,50,-6],[s*88,4,-16],26,21)),...both(s=>bone([s*88,4,-16],[s*80,44,-28],20,16)),...both(s=>bone([s*30,-96,-2],[s*82,-74,-16],36,28)),...both(s=>bone([s*82,-74,-16],[s*54,-136,-24],26,20)),...both(s=>bone([s*54,-136,-24],[s*50,-158,-22],21,18))],20)
- K(skin(suit,[-130,-195,-80],[130,115,90],6.5),{color:'#f0dfc0',grain:[.16,.16,.16],shine:0},'body')
- K(skin(p=>Math.max(suit(p)-8,p[1]+6+8*Math.sin(p[0]*.04),-p[2]-34),[-140,-205,-60],[140,30,100],6.5),{color:'#8fb3b0',grain:[.22,.22,.22],shine:0},'body')
- K(merge(both(s=>cushion([s*79,54,-30],[15,16,11],1,1,10))),{color:'#e3b08f',shine:.03},'body')
+ K(skin(suit,[-130,-195,-80],[130,115,90],6.5),{color:'#f3e6cc',mat:'cotton'},'body')
+ K(skin(p=>Math.max(suit(p)-8,p[1]+6+8*Math.sin(p[0]*.04),-p[2]-34),[-140,-205,-60],[140,30,100],6.5),{color:'#8fb3b0',mat:'knit'},'body')
+ K(merge(both(s=>cushion([s*79,54,-30],[15,16,11],1,1,10))),{color:'#e3b08f',mat:'skin'},'body')
  // the head in its own frame: face along -y, crown +z
  const head=blend([p=>hyp(p[0]/.97,p[1]/1.04,p[2])-59,...both(s=>bone([s*21,-32,-24],[s*19,-36,-18],23,23)),bone([0,-60,-10],[0,-64,-12],5,7),...both(s=>bone([s*57,4,-4],[s*60,6,-14],10,8)),bone([0,14,-60],[0,6,-44],26,32)],11)
- K(skin(head,[-80,-85,-95],[80,75,75],5),{color:'#e3b08f',shine:.03},'head')
- K(skin(p=>Math.max(hyp(p[0],p[1]-5,p[2]-4)-61.5,-(p[1]+22+Math.max(0,p[2]-20)*-1.05+Math.abs(p[0])*.1)),[-75,-75,-60],[75,80,80],5),{color:'#7a5236',shine:.06},'head')
+ K(skin(head,[-80,-85,-95],[80,75,75],5),{color:'#e3b08f',mat:'skin'},'head')
+ K(skin(p=>Math.max(hyp(p[0],p[1]-5,p[2]-4)-61.5,-(p[1]+22+Math.max(0,p[2]-20)*-1.05+Math.abs(p[0])*.1)),[-75,-75,-60],[75,80,80],5),{color:'#7a5236',mat:'velvet'},'head')
  look.lids=K(merge(both(s=>tube([[s*12,-59,1],[s*21,-59.5,-2.5],[s*31,-53,0]],1.7,6))),{color:'#8d5e49',cast:false},'head')
  look.eyes=K(merge(both(s=>cushion([s*21,-57,1],[6,4,7],1,1,8))),{color:'#2b211c',shine:.7,cast:false},'head')
  K(tube([[-9,-62.5,-29],[0,-65,-31],[9,-62.5,-29]],2,6),{color:'#b0523f',cast:false},'head');K(merge(both(s=>cushion([s*32,-52,-17],[9,4,7],1,1,8))),{color:'#e79c86',shine:0,cast:false},'head')
@@ -577,24 +445,29 @@ function showBaby(){
  look.lids.visible=!kid.awake;look.eyes.visible=kid.awake
 }
 function things(){
- look.item={}
- look.item.remote=[put(roundBox([-66,-16,-6.5],[66,16,6.5],5,3),{color:'#2f3338',shine:.3}),put(merge([cylinder([-44,0,6],[-44,0,8],9,16),...[-18,-2,14,30].flatMap(x=>[-7,7].map(y=>cylinder([x,y,6],[x,y,7.6],4,10)))]),{color:'#d8dcd8',shine:.2}),put(cylinder([52,0,6],[52,0,7.8],5,12),{color:'#d9573f',shine:.3})]
- look.item.snack=[put(roundBox([-44,-17,-7.5],[44,17,7.5],6,3),{color:'#d9822b',shine:.35}),put(merge([-1,1].map(s=>roundBox([s>0?42:-52,-16,-1.6],[s>0?52:-42,16,1.6],1,1))),{color:'#e9b06a',shine:.4}),put(roundBox([-26,-17.4,-7.8],[22,17.4,7.8],6,3),{color:'#f4ecd8',shine:.3})]
- look.item.dummy=[put(cushion([0,0,-9.5],[21,15,3.5],.9,.9,14),{color:'#7fb3ad',shine:.4}),put(merge([cylinder([0,0,-8],[0,0,-1],7,14),ring([0,0,2],11,2.6,[0,1,0],20)]),{color:'#f2f4f0',shine:.4})]
- look.item.water=[put(lathe(0,0,[[0,0],[28,0],[31,5],[31,112],[27,126],[17,138],[17,146],[0,146]]),{color:'#7fb4d0',shine:.6}),put(lathe(0,0,[[17,140],[19,141],[19,163],[16,168],[0,168]]),{color:'#ff6a00',shine:.25}),put(lathe(0,0,[[31.6,38],[31.6,88]]),{color:'#f4f1e8',shine:.1})]
- look.fork=put(merge([box([58,-34,8],[FORK.x0-1.2,34,24]),...forkBars.slice(1).map(([a,b])=>{const M=[[a[0],a[1],16],[b[0],b[1],16]];return tube(M,5,8)}),box([FORK.x0-6,-37,11],[FORK.x0+2,37,21])]),{color:'#ff6a00',shine:.2})
+ const Q=DECOR,L=DECOR_LIVING,at0=(list,z)=>{for(const o of list)o.base=move(0,0,z);return list};look.item={}
+ look.item.remote=at0(L.remote({l:132,w:32,h:13}),-6.5)
+ look.item.snack=Q.piece({},to=>{const c={color:'#c9702a',mat:'print',rough:.3},f=(u,v,s)=>{const x=-43+86*u,e=Math.min(1,Math.sin(Math.min(1,u*5)*Math.PI/2),Math.sin(Math.min(1,(1-u)*5)*Math.PI/2)),y=(v-.5)*2,t=Math.pow(Math.max(0,1-y**4),.5);return [x,y*(16.6-.8*e),s*(1+6.2*e*t+.35*Math.sin(u*46+v*7)*e*(1-t))]};to(c,sheet_(f,1),sheet_(f,-1));to({color:'#e6b26c',mat:'print',rough:.3},...[-1,1].map(s=>DECOR.sheet(12,24,(u,v)=>[s*(42+u*10),(v-.5)*33,1.1*Math.sin(u*Math.PI*6)])));to({color:'#f4ecd8',mat:'print',rough:.35},DECOR.sheet(14,10,(u,v)=>{const q=f(.24+.52*u,.18+.64*v,1);return [q[0],q[1],q[2]+.35]}));to({color:'#7c4a2a',mat:'print'},DECOR.sheet(8,2,(u,v)=>{const q=f(.31+.30*u,.60+.10*v,1);return [q[0],q[1],q[2]+.7]}),DECOR.sheet(8,2,(u,v)=>{const q=f(.31+.18*u,.36+.06*v,1);return [q[0],q[1],q[2]+.7]}))})
+ look.item.dummy=Q.piece({},to=>{to({color:'#8cc0b8',mat:'plastic',rough:.3},DECOR.sheet(30,8,(u,v)=>{const a=u*2*Math.PI,r=v,x=21*r*Math.cos(a)*(1-.16*Math.cos(a)**2*r),y=15*r*Math.sin(a);return [x,y,-8+3.4*(1-r*r)-2.2*Math.cos(2*a)*r*r]}),DECOR.sheet(30,8,(u,v)=>{const a=-u*2*Math.PI,r=v,x=21*r*Math.cos(a)*(1-.16*Math.cos(a)**2*r),y=15*r*Math.sin(a);return [x,y,-10.5+1.2*r-2.2*Math.cos(2*a)*r*r]}));to({color:'#f6f4ec',mat:'plastic',rough:.25},Q.lathe(0,0,[[0,-6],[8,-6],[8,-2.4],[6,-1],[0,-.6]],22),ring([0,0,2],11,2.3,[0,1,0],26));to({color:'#e2c08e',mat:'rubber',rough:.35},Q.lathe(0,0,[[0,-13],[3,-13],[4.6,-11.5],[4,-9],[0,-9]],16))})
+ look.item.water=Q.piece({},to=>{to({color:'#6fa3bd',mat:'glass',rough:.12},Q.lathe(0,0,[[0,1],[26,1],[30,4],[31,10],[31,34],[29.4,38],[29.4,92],[31,96],[31,112],[28,124],[19,137],[17.5,146],[0,146]],36));to({color:'#f4f1e8',mat:'print'},Q.lathe(0,0,[[29.9,42],[29.9,88]],36));to({color:'#46586a',mat:'print'},Q.lathe(0,0,[[30.2,48],[30.2,52]],36),Q.lathe(0,0,[[30.2,78],[30.2,80]],36));to({color:'#ff6a00',mat:'plastic'},Q.lathe(0,0,[[0,142],[18.5,142],[19,144],[19,160],[17,167],[13,168],[0,168]],30),...Array.from({length:18},(_,k)=>{const a=k*20*D;return cylinder([Math.cos(a)*18.8,Math.sin(a)*18.8,144],[Math.cos(a)*18.8,Math.sin(a)*18.8,159],1,5)}));to({color:'#e8e4da',mat:'plastic'},ring([0,0,140.5],19,1.5,[0,0,1],28))})
+ look.fork=P3.put(merge([roundBox([58,-34,8],[FORK.x0-1.2,34,24],2,2),...forkBars.slice(1).map(([a,b])=>{const M=[[a[0],a[1],16],[b[0],b[1],16]];return tube(M,5,14)}),roundBox([FORK.x0-6,-37,11],[FORK.x0+2,37,21],2,2),...forkBars.slice(1).map(([a,b])=>cushion([b[0],b[1],16],[5,5,5],1,1,8))]),{color:'#ff6a00',mat:'plastic'})
  look.toys=[]
 }
+const sheet_=(f,s)=>DECOR.sheet(24,14,(u,v)=>f(u,s>0?v:1-v,s))
+/** Soft building blocks with a picture on each side, and knitted balls. */
 function layToys(){
- for(const o of look.toys)o.visible=false;const C_=['#c9685a','#5f8f8b','#e3b64c']
- look.toys.push(...toys.map(([x,y,r,k,a],n)=>{const s=r*.68;return n%2?put(cushion([x,y,r*.86],[r*.86,r*.86,r*.86],1,1,14),{color:C_[k],shine:.1}):put(roundBox([-s,-s,0],[s,s,s*2],7,3),{color:C_[k],shine:.03,model:mul(move(x,y,0),turnZ(a))})}));look.laid=toys
- scene.objects=scene.objects.filter(o=>o.visible||!look.toys.includes(o));look.toys=look.toys.filter(o=>o.visible)
+ const Q=DECOR,old=new Set(look.toys);scene.objects=scene.objects.filter(o=>!old.has(o));const C_=['#d08a62','#7d97a6','#dcb45c'],D_=['#f6ecd8','#f6ecd8','#6b4a34']
+ look.toys=toys.flatMap(([x,y,r,k,a],n)=>{const s=r*.68;if(n%2){const R=r*.86;return Q.piece({at:[x,y,R],turn:a,tip:a%50},to=>{to({color:C_[k],mat:'knit'},cushion([0,0,0],[R,R,R],1,1,18));to({color:D_[k],mat:'knit'},Q.lathe(0,0,[-.22,-.11,0,.11,.22].map(v=>[Math.sqrt(1-v*v)*R+.9,v*R]),40));to({color:C_[(k+1)%3],mat:'knit'},Q.lathe(0,0,[.5,.56,.62].map(v=>[Math.sqrt(1-v*v)*R+.9,v*R]),36),Q.lathe(0,0,[-.62,-.56,-.5].map(v=>[Math.sqrt(1-v*v)*R+.9,v*R]),36))})}
+  return Q.piece({at:[x,y,0],turn:a},to=>{to({color:C_[k],mat:'linen'},Q.puff([-s,-s,0],[s,s,2*s],s*.24,1.2,n+2,.4,5));const face=(...g)=>[[P3.ONE],[turnZ(90)],[turnZ(180)],[turnZ(270)],[mul(move(0,s,s),mul(turnX(-90),move(0,0,-s)))]].flatMap(([m],j)=>j===4?g.map(q=>moved_(q,mul(move(0,0,s),mul(turnX(-90),move(0,0,-s))))):g.map(q=>moved_(q,m)));const e=s+1.9
+   to({color:D_[k],mat:'cotton'},...face(n%4===0?star(s*.56,s,-e):P3.cylinder([0,-e,s],[0,-e+1.5,s],s*.5,26)));to({color:C_[(k+1)%3],mat:'cotton'},...face(n%4===0?P3.cylinder([0,-e-.5,s],[0,-e+1,s],s*.2,16):star(s*.36,s,-e-.5)))})})
+ look.laid=toys
 }
+const moved_=(g,m)=>P3.moved(g,m),star=(r,z,y)=>{const p=[0,y,z],i=[];for(let k=0;k<10;k++){const a=k*36*D,q=k%2?r*.45:r;p.push(Math.sin(a)*q,y,z+Math.cos(a)*q)}for(let k=0;k<10;k++)i.push(0,1+(k+1)%10,1+k,0,1+k,1+(k+1)%10);return {p,i}}
 function showThings(){
  if(look.laid!==toys)layToys();const base=P3.robotBase();look.fork.model=base
- for(const k of ORDER){const b=items[k],m=b.where==='claw'?mul(shinNow(1),b.hold):b.where==='tray'?mul(base,mul(move(...b.rel),turnZ(b.ry))):b.where==='hand'?mul(handM(1),b.hand):thingAt(b);for(const o of look.item[k]){o.model=m;o.visible=b.where!=='away'}}
+ for(const k of ORDER){const b=items[k],m=b.where==='claw'?mul(shinNow(1),b.hold):b.where==='tray'?mul(base,mul(move(...b.rel),turnZ(b.ry))):b.where==='hand'?mul(handM(1),b.hand):thingAt(b);for(const o of look.item[k]){o.model=o.base?mul(m,o.base):m;o.visible=b.where!=='away'}}
 }
-const VIEWS={Room:()=>({az:-112,el:21,dist:4200,at:[-20,-330,420]}),'The two on the couch':()=>({az:-128,el:22,dist:1700,at:[-150,330,640]}),'The lift':()=>({az:-104,el:17,dist:1900,at:[LX+90,150,280]}),'From above':()=>({az:-90,el:86,dist:4300,at:[0,-450,0]})}
+const VIEWS={Room:()=>({az:-109,el:18,dist:4000,at:[0,-260,470]}),'The two on the couch':()=>({az:-122,el:20,dist:2300,at:[-60,300,760]}),'The lift':()=>({az:-104,el:17,dist:2300,at:[LX+120,150,390]}),'From above':()=>({az:-90,el:86,dist:4300,at:[0,-450,0]})}
 const cam={follow:false,shown:0}
 function setView(n){Object.assign(view,VIEWS[n]());cam.follow=false;if(stage.clientWidth<560)view.dist*=1.15;marks()}
 function marks(){
@@ -627,7 +500,7 @@ app.frame=dt=>{
  if(performance.now()-cam.shown>200){cam.shown=performance.now()
   P3.stats([['Within reach now',st.given.length+' of 4'],['Asked for',st.now?KIND[st.now].name:'nothing'],['At the baby’s ear, assumed',Math.round(kid.at)+' dB'],['Loudest so far',Math.round(kid.peak)+' dB'],['The baby',kid.awake?'awake':kid.hush?'stirs':kid.stir>.15?'sleeps lightly':'sleeps'],['Times it stirred',kid.stirs],['Nearest to the baby',kid.near<9000?(kid.near/10).toFixed(0)+' cm':'–'],['Time',clock(st.time)],['Now',st.what]])}
 }
-if(live){room();who.build();babyBuild();things();scene.centre=[0,-250,250];scene.radius=1900;scene.sky='#d6dcd2';scene.sun=P3.norm([-.55,-.75,1.15]);page();deal();Object.assign(view,{min:350,max:8000});setView('Room')}
+if(live){const first_=scene.objects.length;room();DECOR_LIVING.join(first_,look);who.build();babyBuild();things();scene.centre=[0,-250,250];scene.radius=2300;scene.sky='#eadfce';scene.sun=P3.norm([-.5,-.68,1.05]);DECOR.sunbeam({u:350,z:900,w:1500,h:1250,k:.55});page();deal();Object.assign(view,{min:350,max:8000});setView('Room')}
 P3.start()
 return {st,items,kid,lift,who,nav,setPace,ask,job,halt,deal,report,bottle,pose:()=>pose,toys:()=>toys,set seed(v){seed=v|0}}
 })()

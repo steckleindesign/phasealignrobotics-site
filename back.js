@@ -1,10 +1,10 @@
 'use strict'
 // Back scratching: a person lies face down on a bed, the robot stands on the mattress beside them and scratches where it itches.
-// Loaded after play3d.js, play3d-lift.js and play3d-person.js. mm, degrees, N, z up; the head of the bed is towards +y.
+// Loaded after play3d.js, play3d-lift.js, play3d-person.js, play3d-decor.js, play3d-decor-bed.js and play3d-figure.js. mm, degrees, N, z up; the head of the bed is towards +y.
 // The figure is rigid apart from its breathing. The scratcher's tips are soft, and the arm holds a set press by feel: it is told roughly
 // where the back is, and corrects that from the press it feels. All arm poses are solved and kept inside the design's joint limits.
 const BACK=(()=>{
-const {box,roundBox,tube,cylinder,cushion,merge,view,scene,bot,app,TICK,mix,wrap,add,sub,mulS,dot:dotp,norm,len}=P3
+const {box,roundBox,tube,cylinder,ring,moved,merge,view,scene,bot,app,TICK,mix,wrap,add,sub,mulS,dot:dotp,norm,len}=P3
 if(!gl){P3.start();return null}
 const put=P3.put,refresh=P3.refresh
 let seed=(Date.now()&0xffffff)|1
@@ -381,8 +381,7 @@ function lieDown(given){
  body.s=between(.9,1.06);body.turn=between(-5,5);body.x=between(-70,50);body.y=BL/2-between(35,75)-CROWN*body.s
  body.rate=between(12,17)/60;body.amp=between(5,9);body.t=rnd()*4;body.jolt=-1
  body.err=[between(-5,5),between(-.02,.02),between(-.01,.01)]
- body.parts.shirt.paint(['#c6d0d6','#d8cdbf','#c9d3c6','#cfc7d6'][Math.floor(rnd()*4)]);body.parts.trousers.paint(['#46566b','#5b5148','#4c5a50','#6a5f70'][Math.floor(rnd()*4)]);body.parts.hair.paint(['#3c2c22','#6b4a2e','#2a2624','#8f8a84'][Math.floor(rnd()*4)])
- const skins=['#c98f6b','#e0b08e','#8d5b3f','#6f4630'];body.parts.skin.paint(skins[Math.floor(rnd()*4)])
+ wear(Math.floor(rnd()*4));rnd();rnd();rnd()
  for(const c of grid){c.pass=0;c.seen=-9}
  spots=[];count=0;const n=2+Math.floor(rnd()*3)
  for(let k=0,tries=0;k<n&&tries<60;tries++){
@@ -445,36 +444,77 @@ bot.ground=(x,y)=>{const g=station.ground(x,y);return g!==null?g:onBed(x,y,-20)?
 
 // ---- drawing
 const KIT='#ff6a00',DARK='#2b2f33',INK={itch:'#d9604a',no:'#b9a88f',s1:'#a4d3b6',s2:'#62b88b',s3:'#2f8f63'}
-let skinMap={},pillow
+let skinMap={},pillow=[]
+const Q=DECOR,QB=DECOR_BED,WX=-1950,EX=2260,YW=BL/2+70,YS=-1950
 function room(){
- put(box([-6000,-6000,-12],[6000,6000,0]),{color:'#b98f63',grain:[.0016,.02,.5],cast:false,shine:.08})
- const yw=BL/2+70,behind=e=>e[1]>yw
- put(box([-6000,yw,0],[6000,yw+14,2700]),{color:'#dcd8cc',cast:false,shine:0,hide:behind});put(box([-6000,yw-8,0],[6000,yw,95]),{color:'#f1eee6',cast:false,hide:behind})
- put(roundBox([-BW/2-420,-BL/2-420,0],[BW/2+640,300,10],5,2),{color:'#8fa39a',grain:[.09,.09,.09],shine:0})
- put(roundBox([-BW/2-15,-BL/2-15,90],[BW/2+15,BL/2+15,270],14),{color:'#8d8377',grain:[.11,.11,.11],shine:0})
- put(merge([-1,1].flatMap(a=>[-1,1].map(b=>box([a*(BW/2-60)-25,b*(BL/2-60)-25,0],[a*(BW/2-60)+25,b*(BL/2-60)+25,90])))),{color:'#5c5248'})
- put(roundBox([-BW/2,-BL/2,262],[BW/2,BL/2,BH],18),{color:'#d3dadb',shine:0})
- put(roundBox([-BW/2-45,BL/2,0],[BW/2+45,BL/2+55,980],10),{color:'#a67c55',grain:[.02,.5,.0018]})
- // night table, lamp, book, a picture
- const nx=-BW/2-330;put(merge([roundBox([nx-210,660,60],[nx+210,1060,470],8),...[-180,180].flatMap(a=>[690,1030].map(b=>box([nx+a-14,b-14,0],[nx+a+14,b+14,60])))]),{color:'#a67c55',grain:[.0028,.045,.045]})
- put(merge([box([nx-190,652,280],[nx+190,660,284]),cylinder([nx,642,372],[nx,660,372],10,14)]),{color:'#5a4330'})
- put(merge([cylinder([nx-60,880,470],[nx-60,880,484],70,24),cylinder([nx-60,880,484],[nx-60,880,690],8,12)]),{color:'#3a3d40',shine:.3});put(cylinder([nx-60,880,660],[nx-60,880,850],120,28),{color:'#f0e2bd',emit:.35,shine:0})
- put(roundBox([nx+40,740,470],[nx+180,900,494],3,2),{color:'#7a5c74'})
- put(box([-420,yw-24,1330],[420,yw-6,1930]),{color:'#4a3c30',hide:behind});put(box([-385,yw-28,1365],[385,yw-24,1895]),{color:'#cdd8cf',cast:false,shine:0,hide:behind});put(box([-385,yw-30,1365],[385,yw-28,1570]),{color:'#8fae9c',cast:false,shine:0,hide:behind})
- pillow=put(cushion([0,0,0],[262,165,17],.45,.8,22),{color:'#eceae2',shine:.02})
+ // ---- a quiet bedroom in the morning: oak floor in a fishbone pattern, sage walls over white panelling
+ Q.planks({x0:WX,y0:YS,x1:EX,y1:YW,color:'#c39a6b',w:92,l:552,pattern:'herringbone'})
+ const wall={color:'#b7c3b4',panel:900,panelColor:'#efece2'},WIN=[-230,1250,1150],DOOR=-1100
+ Q.wall({...wall,from:[EX,YW],to:[WX,YW]});Q.wall({...wall,from:[WX,YW],to:[WX,YS],openings:[]});Q.wall({...wall,from:[EX,YS],to:[EX,YW]})
+ const west=e=>e[0]<WX+10,north=e=>e[1]>YW-10,east=e=>e[0]>EX-10
+ Q.window({at:[WX+6,WIN[0],960],turn:90,w:WIN[1],h:WIN[2],curtains:'#e9dfcb',rod:'#c9a259',view:'garden',drop:-930,hide:west,seed:4})
+ Q.door({at:[EX-6,DOOR,0],turn:-90,color:'#f1ede3',hide:east})
+ // the bed
+ QB.base({lo:[-BW/2-12,-BL/2-12,88],hi:[BW/2+12,BL/2+12,270],style:'upholstered',color:'#a99b88',legs:'#5a3f2b'})
+ QB.mattress({lo:[-BW/2,-BL/2,262],hi:[BW/2,BL/2,BH],color:'#efe9dc',r:30})
+ {const y=-BL/2;Q.piece({},to=>{const f=(o,v0,v1,n)=>Q.sheet(70,n,(u,v)=>{const s=v0+(v1-v0)*v,x=(u-.5)*(BW+16),w=2.2*Math.sin(x*.013+s*.01)+1.6*Math.sin(x*.031+1),d=s<95?[y+95-s,BH+11+o+w*.5]:s<125?[y-11*Math.sin((s-95)/30*Math.PI/2)-o,BH+11-13*(1-Math.cos((s-95)/30*Math.PI/2))+o]:[y-13-o-(2.5+w)*Math.min(1,(s-125)/60)-3*Math.sin(x*.022)*(s-125)/180,BH-2-(s-125)];return [x,d[0],d[1]]});to({color:'#7f9a94',mat:'knit'},f(0,0,330,22),f(-6,0,330,8));to({color:'#e9dfcb',mat:'knit'},f(1.6,232,246,1),f(1.6,256,262,1),f(1.6,272,286,1))})}
+ QB.headboard({at:[0,BL/2+62,0],w:BW+110,h:1120,t:60,style:'channels',color:'#8f7f6d',mat:'velvet',n:13})
+ for(const [x,a,c,t] of [[-545,4,'#dfe6e6','#7f9a94'],[548,-5,'#dfe6e6','#7f9a94']])for(const [m,g] of QB.pillowParts(225,150,62,{color:c,trim:t,seed:x>0?4:9}))put(moved(g,mul(mul(move(x,BL/2-62,BH+146),turnZ(a)),turnX(66))),m)
+ pillow=QB.putParts(QB.pillowParts(270,170,40,{color:'#f6f3ea',seed:6,dent:.5,trim:'#c9b38f'}))
+ // night tables with what one needs at night
+ for(const s of [-1,1]){const nx=s*(BW/2+(s<0?310:300)),y=850;Q.cabinet({at:[nx,y,0],w:430,d:380,h:530,rows:[['d'],['o']],legs:130,color:'#a67c55'})
+  Q.tableLamp({at:[nx+s*70,y+60,530],h:430,on:false,color:s<0?'#7f9a94':'#7f9a94'})
+  if(s<0){Q.bookStack({at:[nx+10,y-80,530],n:2,turn:14,seed:7,scale:.85,colors:['#a8553f','#e8e2d3']});QB.glassOfWater({at:[nx-130,y-40,530]});Q.basket({at:[nx,y,150],r:120,h:120,handles:false,fill:'#c9b7a0'})}
+  else{QB.bellClock({at:[nx-90,y-70,530],r:40,color:'#c9a259',time:[8,20]});Q.candle({at:[nx+20,y-110,530],r:30,h:62,glass:'#d8cdbb'});Q.bookStack({at:[nx,y,150],n:3,seed:3,scale:.9})}}
+ Q.picture({at:[-300,YW,1640],w:430,h:560,art:'leaf',colors:['#c9785a','#e0b765','#6f8f7a','#32455a'],frame:'#8a6a48',hide:north});Q.picture({at:[300,YW,1640],w:430,h:560,art:'hills',frame:'#8a6a48',hide:north})
+ for(const s of [-1,1])QB.sconce({at:[s*(BW/2+190),YW,1500],on:false,hide:north})
+ // along the window wall: a radiator, a dresser with a mirror, a tree in its pot, an armchair
+ Q.radiator({at:[WX,WIN[0],0],turn:90,w:950,h:560,hide:west})
+ Q.cabinet({at:[WX+240,-1380,0],turn:90,w:1050,d:430,h:800,rows:[['d','d'],['d'],['d']],color:'#b98a5c',legs:110,hide:west});Q.mirror({at:[WX,-1380,1420],turn:90,w:640,round:true,hide:west})
+ Q.flowers({at:[WX+200,-1110,800],h:360,color:'#d8cdbb',hide:west});Q.tray({at:[WX+270,-1420,800],turn:84,w:300,d:190,hide:west});Q.candle({at:[WX+260,-1370,809],r:28,h:70,glass:'#9fb0a4',hide:west});Q.bookStack({at:[WX+240,-1700,800],turn:80,n:3,seed:8,scale:.9,hide:west})
+ Q.plant({at:[WX+290,770,0],kind:'fig',h:1650,r:165,color:'#d8cfc0',potMat:'ceramic',seed:3})
+ // by the door: a chair with a cardigan over its back, a wardrobe, a basket
+ QB.wardrobe({at:[EX-300,330,0],turn:-90,w:1150,d:560,h:2050,color:'#efe9dc',hide:east})
+ Q.chair({at:[EX-430,-1720,0],turn:-140,color:'#a67c55',pad:'#cfc3ad',hide:east})
+ Q.rug({x0:-BW/2-430,y0:-BL/2-560,x1:BW/2+560,y1:260,style:'border',c:['#e4dbc6','#7f9a94','#b77f5e','#33475c'],t:7})
+ for(const [m,g] of QB.pairParts({style:'slipper',color:'#b77f5e',l:255,w:95},[0,-58,4],[16,62,-7]))put(moved(g,mul(move(-BW/2-250,-330,7),turnZ(170))),m)
+ Q.socket({at:[-BW/2-520,YW,320],hide:north});Q.socket({at:[EX,-480,1080],turn:-90,kind:'switch',hide:east})
+ scene.centre=[-60,-200,300];scene.radius=2350;scene.sky='#e3ded2';scene.sun=norm([-.80,-.42,.80]);scene.sunlight=[1.12,1.03,.90];Q.sunbeam({u:60,z:1010,w:1500,h:1120,far:1700,k:.42})
  station.build()
- body.parts=figure.build()
- // keep the shirt's points so that breathing can move them
- for(const o of Object.values(body.parts)){const m=o.mesh,read=b=>{gl.bindBuffer(gl.ARRAY_BUFFER,b);const a=new Float32Array(gl.getBufferParameter(gl.ARRAY_BUFFER,gl.BUFFER_SIZE)/4);gl.getBufferSubData(gl.ARRAY_BUFFER,0,a);return a};if(o===body.parts.shirt){o.rest=read(m.pb);o.w=new Float32Array(o.rest.length/3);for(let k=0;k<o.w.length;k++)o.w[k]=DEEP(o.rest[3*k],o.rest[3*k+1])*clamp(o.rest[3*k+2]/120,0,1);o.now=o.rest.slice()}}
+}
+// ---- the people who lie there. What the robot feels for is `figure` (play3d-person.js); the back that is drawn is laid exactly on that surface.
+const PEOPLE=[{man:true,hairStyle:'short',hair:'#4a3226',skin:FIGURE.TONES.sand,shirt:'#c6d0d6',trousers:'#46566b',bottom:'jogger',socks:'#efe9dc'},
+ {hairStyle:'bun',hair:'#6b4326',skin:FIGURE.TONES.fair,shirt:'#d8cdbf',trousers:'#5f7468',bottom:'pyjama',piping:'#cfdad2',socks:'#d9b65a'},
+ {man:true,hairStyle:'curly',hair:'#1f1815',skin:FIGURE.TONES.brown,shirt:'#c9d3c6',trousers:'#5b5148',bottom:'jogger',socks:'#7f9a94'},
+ {hairStyle:'bun',hair:'#c9c5bd',skin:FIGURE.TONES.olive,shirt:'#cfc7d6',trousers:'#5a5670',bottom:'pyjama',piping:'#d9d3e4',socks:'#efe9dc',age:.7}]
+const LYING=(()=>{const a=norm([0,1,0]),side=s=>({to:[s*205,712,62],pole:[s,-.35,-.25],dir:norm([-s*.80,.60,-.05]),palm:[0,0,-1]}),foot=s=>({to:[s*112,-826,57],pole:[s*.2,0,-1],dir:norm([s*.90,-.36,-.20])})
+ return {at:[0,0,108],up:a,lat:[-1,0,0],upC:norm([0,1,.02]),latC:[-1,0,0],upH:norm([0,1,-.02]),latH:norm([-.50,0,-.86]),asleep:true,sh:[[10,0,0],[-10,0,0]],hands:[side(-1),side(1)],feet:[foot(-1),foot(1)]}})()
+const people=[]
+const ramp=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
+/** Shows person k (made the first time it is needed), lying still; the breathing moves their points afterwards. */
+function wear(k){
+ for(const w of people)if(w)w.show(false)
+ if(!people[k]){
+  const who=people[k]=FIGURE.make({top:'tee',smile:.7,curl:.12,...PEOPLE[k]});who.build()
+  who.fit=q=>{if(q.name==='trousers'){const p=q.p;for(let v=0;v<p.length;v+=3){const P=[p[v],p[v+1],p[v+2]],w=ramp(-130,-75,P[1]);if(w<=0)continue;const d=Math.min(-11,-8-figure.dist(P))*w;if(d<0){const n=figure.normal(P);p[v]+=n[0]*d;p[v+1]+=n[1]*d;p[v+2]+=n[2]*d}}return}
+   if(q.name!=='shirt')return                    // the thin T-shirt on the back: on the surface the scratcher presses on, with folds of a millimetre
+   const p=q.p;let any=false;for(let v=0;v<p.length;v+=3){const x=p[v],y=p[v+1],z=p[v+2],w=ramp(250,195,Math.abs(x))*ramp(-150,-45,y)*ramp(505,440,y)*ramp(12,60,z);if(w<=0)continue
+    const P=[x,y,z],n=figure.normal(P),fold=.9+.8*Math.sin(x*.028+y*.05+Math.sin(y*.02)*2)*ramp(10,60,Math.abs(x)),d=(fold-figure.dist(P))*w;any=true;p[v]+=n[0]*d;p[v+1]+=n[1]*d;p[v+2]+=n[2]*d}
+   if(any)q.n.set(P3.normals(p,q.i,true))}
+  who.pose(LYING);who.fit=null
+  who.moving=who.parts.filter(q=>q.name==='shirt').map(q=>{const o={mesh:q.obj.mesh,rest:q.p.slice(),now:q.p.slice(),w:new Float32Array(q.count)};for(let v=0;v<q.count;v++)o.w[v]=DEEP(o.rest[3*v],o.rest[3*v+1])*clamp(o.rest[3*v+2]/120,0,1);return o})
+ }
+ body.who=people[k];body.who.show(true);body.moving=body.who.moving
+}
+function kit(){
  for(const [k,c] of Object.entries(INK))skinMap[k]=put({p:[0,0,0,0,0,0,0,0,0],n:[0,0,1,0,0,1,0,0,1],i:[0,1,2]},{color:c,cast:false,shine:.01,dynamic:true})
  // the scratcher
  const curve=[],N=NECK,cr=(a,b,c,d,u)=>a.map((_,k)=>.5*(2*b[k]+(c[k]-a[k])*u+(2*a[k]-5*b[k]+4*c[k]-d[k])*u*u+(3*b[k]-a[k]-3*c[k]+d[k])*u*u*u));for(let k=0;k<N.length-1;k++)for(let j=0;j<5;j++)curve.push(cr(N[Math.max(0,k-1)],N[k],N[k+1],N[Math.min(N.length-1,k+2)],j/5));curve.push(N[N.length-1])
  const palm=[-1,-.5,0,.5,1].map(u=>add(N[N.length-1],mulS(ROW,u*15)))
- rake.parts.push(put(merge([tube(curve,3.6,10),cylinder([64,-12,5],[64,12,5],3.8,10),tube(palm,4.6,10)]),{color:KIT,shine:.2}))
- rake.tips=put(merge(FINGERS.map(f=>{const c=[];for(let k=0;k<=5;k++){const u=k/5;c.push([f,Math.sin(u*2.4)*2.5,-u*(BRISTLE-2.6)])}return tube(c,2.5,8)})),{color:'#ffe2b8',shine:.12})
+ rake.parts.push(put(merge([tube(curve,3.6,12),cylinder([64,-12,5],[64,12,5],3.8,12),tube(palm,4.6,12),ring(curve[6],4.4,1.1,sub(curve[7],curve[5]),16),ring(curve[9],4.4,1.1,sub(curve[10],curve[8]),16)]),{color:KIT,mat:'gloss',rough:.3}))
+ rake.tips=put(merge(FINGERS.map(f=>{const c=[];for(let k=0;k<=5;k++){const u=k/5;c.push([f,Math.sin(u*2.4)*2.5,-u*(BRISTLE-2.6)])}return tube(c,2.5,10)})),{color:'#ffe2b8',mat:'rubber'})
  const p1=at(rake.cradle,[58,0,5]),p2=at(rake.cradle,[125,0,7.5]),post=p=>[box([p[0]-3.5,p[1]-3.5,58],[p[0]+3.5,p[1]+3.5,p[2]-3.5]),box([p[0]-3.5,p[1]-8,p[2]-6],[p[0]+3.5,p[1]-5,p[2]+3]),box([p[0]-3.5,p[1]+5,p[2]-6],[p[0]+3.5,p[1]+8,p[2]+3]),box([p[0]-3.5,p[1]-8,p[2]-7],[p[0]+3.5,p[1]+8,p[2]-3.5])]
- rake.posts=[p1,p2].map(p=>p.map(Math.round));rake.fixed=put(merge([...[p1,p2].flatMap(post),box([Math.min(p1[0],p2[0])-4,Math.min(p1[1],p2[1],44),58],[Math.max(p1[0],p2[0])+4,Math.max(p1[1],p2[1])+4,61])]),{color:DARK,shine:.2})
- scene.centre=[60,-60,300];scene.radius=1800;scene.sky='#dcd8cc';scene.sun=norm([-.5,-.55,1])
+ rake.posts=[p1,p2].map(p=>p.map(Math.round));rake.fixed=put(merge([...[p1,p2].flatMap(post),box([Math.min(p1[0],p2[0])-4,Math.min(p1[1],p2[1],44),58],[Math.max(p1[0],p2[0])+4,Math.max(p1[1],p2[1])+4,61])]),{color:DARK,mat:'plastic'})
  scene.labels=[{text:'Lift and charger',p:()=>[station.toWorld(0,-170)[0],station.toWorld(0,-170)[1],station.z],dx:10,dy:60},{text:'No-go: spine',p:()=>shown3(0,190),dx:-230,dy:-90},{text:'No-go: neck and head',p:()=>outP([0,560,185]),dx:-250,dy:-50},
   {text:'Way round the feet',p:()=>[body.x,-BL/2+passage()/2,BH],dx:-190,dy:40},{text:'Scratcher, soft tips',p:()=>at(rakeFrame(),TIP),dx:40,dy:-90},{text:'Stops at the waist',p:()=>shown3(60,LOW),dx:50,dy:70},
   {text:'Itch: ring is where it was told',p:()=>{const s=spots.find(s=>s.state!=='done');return s?shown3(...s.told):null},dx:60,dy:-130}]
@@ -483,13 +523,13 @@ const shown3=(x,y)=>{const s=heightAt(x,y);if(!s)return null;const p=outP([x,y,s
 const rakeFrame=()=>mul(P3.robotBase(),rake.held&&sim.arm?frames(0,sim.arm.q)[2]:rake.cradle)
 function place3d(){
  const [c,s]=cs(),k=body.s,M=[c*k,s*k,0,0,-s*k,c*k,0,0,0,0,k,0,body.x,body.y,BH,1];body.model=M
- for(const o of Object.values(body.parts))o.model=M
+ if(body.who)body.who.place(M)
  for(const o of Object.values(skinMap))o.model=M
- const h=outP([0,700,0]);pillow.model=mul(move(h[0],h[1],BH+8),turnZ(body.turn))
+ const h=outP([0,715,0]);for(const o of pillow)o.model=mul(move(h[0],h[1],BH+27),turnZ(body.turn))
 }
 const cellInk=c=>c.kind==='no'?'no':c.itch?(c.pass>=5?'s3':c.pass>=2?'s2':'itch'):c.pass>=5?'s3':c.pass>=2?'s2':c.pass>=1?'s1':null
 function drawBack(){
- const o=body.parts.shirt,b=body.lift/body.s;for(let k=0;k<o.w.length;k++)o.now[3*k+2]=o.rest[3*k+2]+o.w[k]*b;refresh(o.mesh,{p:o.now})
+ const b=body.lift/body.s;for(const o of body.moving){for(let k=0;k<o.w.length;k++)o.now[3*k+2]=o.rest[3*k+2]+o.w[k]*b;refresh(o.mesh,{p:o.now})}
  for(const c of grid)c.itch=false;for(const s of spots)if(s.state!=='done')for(const c of itchCells(s))c.itch=(c.pass-(s.base.get(c)||0))<2
  const P={},N={},I={};for(const k in INK){P[k]=[];N[k]=[];I[k]=[]}
  const h=STEP/2
@@ -513,7 +553,7 @@ app.overlay=fg=>{
   const pts=[];for(let a=0;a<24;a++){const x=s.told[0]+Math.cos(a/12*Math.PI)*25,y=s.told[1]+Math.sin(a/12*Math.PI)*25,p=shown3(x,y),q=p&&P3.project([p[0],p[1],p[2]+3]);if(q)pts.push(q)}
   if(pts.length<20)continue
   const line=(w,c)=>{fg.lineWidth=w;fg.strokeStyle=c;fg.beginPath();pts.forEach((p,k)=>k?fg.lineTo(p[0],p[1]):fg.moveTo(p[0],p[1]));fg.closePath();fg.stroke()}
-  line(5,'#10261c');line(2.4,s===active?'#94edbd':s.state==='missed'?'#e7a08f':'#ffffff')
+  line(5,'#10261c');line(2.4,s===active?'#9ad3b4':s.state==='missed'?'#e7a08f':'#ffffff')
   const top=pts.reduce((a,p)=>p[1]<a[1]?p:a);fg.font='600 13px system-ui';fg.textAlign='center';fg.textBaseline='middle';fg.fillStyle='#10261c';fg.beginPath();fg.arc(top[0],top[1]-11,10,0,7);fg.fill();fg.fillStyle='#fff';fg.fillText(s.n,top[0],top[1]-10.5);fg.textAlign='start'
  }
  if(state.words){
@@ -529,7 +569,7 @@ function drawMap(){
  const g=cv.getContext('2d'),a=STEP*.88+.5,b=STEP*.72+.5;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,chartBox.w,chartBox.h)
  for(const c of grid){if(c.z===null)continue;const [x,y]=toMap(c.x,c.y),k=c.kind==='off'?null:c.itch?'itch':cellInk(c);g.fillStyle=k==='no'?'#5d5343':k?INK[k]:c.kind==='ok'?'#35463e':'#1f2a25';g.fillRect(x-a/2,y-b/2,a,b)}
  g.font='600 12px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#d8cfbd';g.fillText('neck: no-go',...toMap(0,HIGH+14));g.save();g.translate(...toMap(0,200));g.rotate(-Math.PI/2);g.fillText('spine: no-go',0,1);g.restore()
- for(const s of spots){if(s.state==='done')continue;const [x,y]=toMap(...s.told);g.lineWidth=2;g.strokeStyle=s===active?'#94edbd':'#fff';g.beginPath();g.ellipse(x,y,22,18,0,0,7);g.stroke();g.fillStyle='#fff';g.fillText(s.n,x,y-26)}
+ for(const s of spots){if(s.state==='done')continue;const [x,y]=toMap(...s.told);g.lineWidth=2;g.strokeStyle=s===active?'#9ad3b4':'#fff';g.beginPath();g.ellipse(x,y,22,18,0,0,7);g.stroke();g.fillStyle='#fff';g.fillText(s.n,x,y-26)}
  if(rake.held&&rake.depth>-60&&sim.arm){const l=inP(at(rakeFrame(),TIP)),[x,y]=toMap(l[0],l[1]);g.fillStyle=rake.depth>0?'#ffb45e':'#8fa39b';g.beginPath();g.arc(x,y,5,0,7);g.fill();g.strokeStyle='#10261c';g.lineWidth=1.5;g.stroke()}
 }
 
@@ -584,7 +624,7 @@ app.frame=dt=>{
   P3.stats([['Itches done',done+' of '+spots.length],['Press now',rake.on?rake.F.toFixed(1)+' N, aim '+PRESS[state.press]+' N':'none'],['Tips',d>0?'bent '+d.toFixed(1)+' mm':d>-60?(-d).toFixed(0)+' mm off':'put away'],['Off its aim, average',err.n?rms().toFixed(1)+' mm':'–'],['Hardest press',state.strongest?state.strongest.toFixed(1)+' N':'–'],['Back has risen',body.lift.toFixed(1)+' mm'],['Time',clock(state.time)],['Now',state.what]])
  }
 }
-room();page();app.speed=2;lieDown();showView('Room');view.min=350;view.max=8000;P3.start()
+room();kit();page();app.speed=2;lieDown();showView('Room');view.min=350;view.max=8000;P3.start()
 return {body,state,audit,err,rake,grid,job,halt,begin,lieDown,nudge,addSpot,allowedSpot,passage,rms,tipping,figure,outP,inP,gapTo,roomFor,beside,baseFor,reachFrom,ikTip,believed,routeArm,findStance,strokesFor,rowsFrom,canTouch,LEAN,TIP,armClear,tool:(x,z)=>{TIP[0]=x;TIP[2]=z;NECK=neckOf(TIP);LINE=lineOf(NECK)},Q_LIFT,Q_OPEN,station,look:showView,hitBody,
  get spots(){return spots},get active(){return active},markAt,
  report:()=>({busy:state.busy,what:state.what,t:Math.round(state.time),spots:spots.map(s=>s.state+(s.why?':'+s.why:'')+'/'+s.tries).join(' '),rms:+rms().toFixed(2),worst:+err.max.toFixed(1),top:+state.strongest.toFixed(2),trips:state.trips,forced:state.forced,bad:state.bad,near:+audit.near.toFixed(1),where:audit.where,rod:+audit.rod.toFixed(1),off:audit.off,joints:audit.joints,pass:Math.round(passage()),s:+body.s.toFixed(2),said:state.said.slice(0,90)})}

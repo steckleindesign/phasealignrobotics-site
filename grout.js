@@ -3,7 +3,7 @@
 // routine over several nights. Loaded after play3d.js. x east, y north, z up, mm. Also runs in Node without a screen (module.exports).
 // The dirt is removed only where the brush head really passes, by force times the length rubbed (an assumed law, see WORK below).
 const GROUT=(()=>{
-const {box,roundBox,tube,cylinder,ring,cushion,merge,view,scene,bot,app,TICK,mix,wrap}=P3
+const {box,roundBox,tube,cylinder,ring,cushion,merge,moved,view,scene,bot,app,TICK,mix,wrap}=P3
 const live=!!gl
 const put=live?P3.put:(g,o={})=>({model:P3.ONE,visible:true,mesh:{},...o,paint(c){this.color=c}})
 const refresh=live?P3.refresh:()=>{}
@@ -401,66 +401,64 @@ function fresh(n){
 }
 
 // ---- drawing
-const TILE=['#c6cdce','#bfc8ca','#cbcfcc','#b9c3c6']
+const TILE=['#9db0ae','#93a8a7','#a7b7b3','#8ba0a0']
 const blend=(a,b,t)=>'#'+[1,3,5].map(k=>Math.round(parseInt(a.slice(k,k+2),16)*(1-t)+parseInt(b.slice(k,k+2),16)*t).toString(16).padStart(2,'0')).join('')
-const LEVELS=9,tone=(k,w)=>{const c=blend('#cfcabd','#3a3024',Math.pow(k/(LEVELS-1),.55));return w?blend(c,'#26343a',.38):c}
-let quads=null
+const LEVELS=9,tone=(k,w)=>{const c=blend('#ece8dc','#2f251b',Math.pow(k/(LEVELS-1),.55));return w?blend(c,'#26343a',.30):c}        // from clean cement to old dirt; wet cement is darker
+let quads=null,beside=[];const edges=[]
 function drawFloor(){
  remove(groups.floor);const F=groups.floor,P=floor.pitch,[ox,oy]=floor.off,sets=TILE.map(()=>[]),j=JOINT/2;let row=0
  for(let y=-RY+oy-P;y<0;y+=P,row++)for(let x=ox-2*P+(floor.brick&&row%2?P/2:0);x<RX;x+=P){const lo=[Math.max(0,x+j),Math.max(-RY,y+j)],hi=[Math.min(RX,x+P-j),Math.min(0,y+P-j)];if(hi[0]-lo[0]<4||hi[1]-lo[1]<4)continue;sets[Math.floor(rnd()*4)].push(roundBox([lo[0],lo[1],-9],[hi[0],hi[1],0],1.6,2))}
- sets.forEach((g,k)=>g.length&&F.push(put(merge(g),{color:TILE[k],cast:false,shine:.22,grain:[.012,.012,.1]})))
+ sets.forEach((g,k)=>g.length&&F.push(put(merge(g),{color:TILE[k],mat:'tile',rough:.3,cast:false})))
  const V=[],h=CELL/2;for(const c of floor.cells){const [a,b]=c.v?[j,h]:[h,j];for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]])V.push(c.x+u*a,c.y+v*b,-.7)}
- const film=[];for(const c of floor.cells){const [a,b]=c.v?[j+7,h]:[h,j+7];for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]])film.push(c.x+u*a,c.y+v*b,.25)}
+ const film=[];for(const c of floor.cells){for(const s of [-1,1])for(const [u,v] of [[0,-1],[1,-1],[1,1],[0,1]]){const e=s*(j+.8+u*7),f=v*h;film.push(c.x+(c.v?e:f),c.y+(c.v?f:e),.25)}}
+ // old dirt also creeps a little over the edges of the tiles beside a joint: a narrow stain that goes when the joint is scrubbed
+ edges.length=0;for(let k=0;k<3;k++){const o=put({p:film,i:[0,0,0]},{color:blend(TILE[0],'#5a4a38',[.13,.28,.46][k]),mat:'tile',rough:.6,cast:false,dynamic:true});edges.push(o);F.push(o)}
+ const by=new Map(floor.cells.map(c=>[(c.v?'v':'h')+Math.round(c.x)+' '+Math.round(c.y),c.n])),near_=(c,s)=>{for(const d of [0,-1,1]){const k=by.get((c.v?'v':'h')+(c.v?Math.round(c.x)+' '+(Math.round(c.y+s*CELL)+d):(Math.round(c.x+s*CELL)+d)+' '+Math.round(c.y)));if(k!==undefined)return k}return -1};beside=floor.cells.map(c=>[near_(c,-1),near_(c,1)])
  quads={p:new Float32Array(V),film:new Float32Array(film)};grouts.length=0
- for(const w of [0,1])for(let k=0;k<LEVELS;k++){const o=put({p:V,i:[0,0,0]},{color:tone(k,w),cast:false,shine:w?.5:0,dynamic:true});grouts.push(o);F.push(o)}
- quads.wet=put({p:film,i:[0,0,0]},{color:'#8fa6b0',cast:false,shine:.9,dynamic:true});F.push(quads.wet)
+ for(const w of [0,1])for(let k=0;k<LEVELS;k++){const o=put({p:V,i:[0,0,0]},{color:tone(k,w),mat:'concrete',scale:.5,rough:w?.22:.95,cast:false,dynamic:true});grouts.push(o);F.push(o)}
+ quads.wet=put({p:film,i:[0,0,0]},{color:'#8aa09f',mat:'glass',rough:.06,cast:false,dynamic:true});F.push(quads.wet)
 }
 function showDirt(){
- shown.dirty=false;const I=grouts.map(()=>[]),W=[]
- for(const c of floor.cells){const v=clamp(m[c.n]*.92+stain[c.n]*.5+loose[c.n]*.55,0,1),w=wet.has(c.n)?1:0,o=4*c.n;I[w*LEVELS+Math.round(v*(LEVELS-1))].push(o,o+1,o+2,o,o+2,o+3);if(w)W.push(o,o+1,o+2,o,o+2,o+3)}
- grouts.forEach((o,k)=>refresh(o.mesh,{p:quads.p,i:I[k]}));refresh(quads.wet.mesh,{p:quads.film,i:W})
+ shown.dirty=false;const I=grouts.map(()=>[]),W=[],j=JOINT/2,h=CELL/2,V=floor.cells.map(c=>clamp(m[c.n]*.92+stain[c.n]*.5+loose[c.n]*.55,0,1)),EP=edges.map(()=>[]),EI=edges.map(()=>[]),wide=(n,k)=>Math.max(0,V[n]-.2-k*.13)*(1.25-.3*k)*(.7+.6*Math.abs(Math.sin(n*12.9898+k))),two=(l,o)=>l.push(o,o+1,o+2,o,o+2,o+3,o+4,o+6,o+5,o+4,o+7,o+6)
+ for(const c of floor.cells){const v=V[c.n],w=wet.has(c.n)?1:0,o=4*c.n;I[w*LEVELS+Math.round(v*(LEVELS-1))].push(o,o+1,o+2,o,o+2,o+3);if(w)two(W,2*o);else for(let k=0;k<3;k++){const a=wide(c.n,k),[l,r]=beside[c.n],u0=7*(a+(l<0||wet.has(l)?0:wide(l,k)))/2,u1=7*(a+(r<0||wet.has(r)?0:wide(r,k)))/2;if(u0+u1<.25)continue;const p=EP[k];for(const s of [-1,1]){const q=p.length/3,z=.12+k*.05,e=[[0,-h],[u0,-h],[u1,h],[0,h]];for(const [u,f] of e){const d=s*(j+.8+u);p.push(c.x+(c.v?d:f),c.y+(c.v?f:d),z)}EI[k].push(q,q+1,q+2,q,q+2,q+3)}}}
+ grouts.forEach((o,k)=>refresh(o.mesh,{p:quads.p,i:I[k]}));refresh(quads.wet.mesh,{p:quads.film,i:W});edges.forEach((o,k)=>{o.visible=EI[k].length>0;if(o.visible)refresh(o.mesh,{p:EP[k],i:EI[k]})})
 }
 function showThings(){
  remove(groups.things);const T=groups.things
  for(const t of things){
   const [x0,y0,x1,y1]=t.b,cx=(x0+x1)/2,cy=(y0+y1)/2
-  if(t.kind==='mat'){T.push(put(roundBox([x0,y0,0],[x1,y1,12],6,3),{color:'#6f93a3',grain:[.35,.35,.35],shine:0}),put(roundBox([x0+34,y0+34,1],[x1-34,y1-34,13.5],5,3),{color:'#a9c3cb',grain:[.35,.35,.35],shine:0,cast:false}))}
-  if(t.kind==='bin'){T.push(put(cylinder([cx,cy,0],[cx,cy,236],88,32),{color:'#b9bec0',shine:.5}),put(cushion([cx,cy,236],[90,90,26],1,1,16),{color:'#8b9396',shine:.5}))}
-  if(t.kind==='scales'){T.push(put(roundBox([x0,y0,8],[x1,y1,42],10,3),{color:'#f2f3f1',shine:.4}),put(roundBox([cx-50,y1-70,40],[cx+50,y1-30,43.5],2,2),{color:'#38454a',shine:.5,cast:false}))}
-  if(t.kind==='stool'){const s=[];for(const a of [x0+22,x1-22])for(const b of [y0+22,y1-22])s.push(cylinder([a,b,0],[a+(cx-a)*.15,b+(cy-b)*.15,385],13,14));T.push(put(merge(s),{color:'#b58a5a',grain:[.1,.1,.006]}),put(roundBox([x0,y0,380],[x1,y1,402],10,3),{color:'#c69a67',grain:[.03,.002,.1]}))}
+  if(t.kind==='mat')T.push(...DECOR_HALL.bathMat({x0,y0,x1,y1,h:12,color:'#d9b7a0'}))
+  if(t.kind==='bin')T.push(...DECOR_HALL.pedalBin({at:[cx,cy,0],turn:20,r:88,h:252,color:'#e6e2d6',mat:'gloss'}))
+  if(t.kind==='scales')T.push(...DECOR_HALL.scales({at:[cx,cy,0],w:x1-x0,d:y1-y0,h:42}))
+  if(t.kind==='stool')T.push(...DECOR.piece({at:[cx,cy,0]},to=>{const Q=DECOR,w=(x1-x0)/2,W=c=>Q.wood('#c69a67',c);to(W(Q.Z),...[-1,1].flatMap(a=>[-1,1].map(b=>Q.taper(a*(w-34),b*(w-34),0,382,11,15,a*12,b*12))));to(W(Q.X),...[-1,1].map(b=>tube([[-w+28,b*(w-28),150],[w-28,b*(w-28),150]],7,8)),...[-2,-1,0,1,2].map(k=>roundBox([-w,k*w*.4-w*.19,380],[w,k*w*.4+w*.19,402],4,2)));to(W(Q.Y),roundBox([-w+30,-w+10,362],[-w+54,w-10,381],3,1),roundBox([w-54,-w+10,362],[w-30,w-10,381],3,1))}))
  }
 }
 function room(){
- const WALL='#e7ebe8',CHROME='#c9ced0',WHITE='#fbfbf8'
- const hideS=e=>e[1]<-RY,hideW=e=>e[0]<0
- put(box([-140,-RY-140,-30],[RX+140,140,-9]),{color:'#a9a497',cast:false})
- put(merge([box([0,-RY,-9.5],[RX,0,-.9])]),{color:'#b9b4a6',cast:false,shine:0})
- put(box([-120,0,0],[RX+120,120,2300]),{color:WALL,cast:false,shine:0,hide:e=>e[1]>0});put(box([RX,-RY-120,0],[RX+120,120,2300]),{color:WALL,cast:false,shine:0,hide:e=>e[0]>RX})
- put(box([-120,-RY-120,0],[RX+120,-RY,2300]),{color:WALL,cast:false,shine:0,hide:hideS})
- for(const b of [[[-120,-RY-120,0],[0,-1500,2300]],[[-120,-780,0],[0,120,2300]],[[-120,-1500,2040],[0,-780,2300]]])put(box(...b),{color:WALL,cast:false,shine:0,hide:hideW})
- put(box([-30,-1500,0],[4,-780,3]),{color:'#b08a5c',cast:false,grain:[.03,.002,.1]})
- // wall tiles: a tiled band on the two walls that are seen, higher in the shower
- const wt=[[],[]],W=150
- for(let x=0,i=0;x<RX;x+=W,i++)for(let z=0,k=0;z<(x>=1300?2100:1050);z+=W,k++)wt[(i*7+k*3)%5?0:1].push(roundBox([x+1.5,-8,z+1.5],[Math.min(RX,x+W)-1.5,2,z+W-1.5],1.5,1))
- put(merge(wt[0].splice(0)),{color:'#eef3f1',shine:.3,cast:false,hide:e=>e[1]>0});put(merge(wt[1].splice(0)),{color:'#dbe8e6',shine:.3,cast:false,hide:e=>e[1]>0})
- for(let y=-RY,i=0;y<0;y+=W,i++)for(let z=0,k=0;z<(y>=-810?2100:1050);z+=W,k++)wt[(i*5+k*3)%4?0:1].push(roundBox([RX-2,y+1.5,z+1.5],[RX+8,Math.min(0,y+W)-1.5,z+W-1.5],1.5,1))
- put(merge(wt[0]),{color:'#eef3f1',shine:.3,cast:false,hide:e=>e[0]>RX});put(merge(wt[1]),{color:'#dbe8e6',shine:.3,cast:false,hide:e=>e[0]>RX})
- // shower: a low tray, a rail with a curtain drawn aside, the pipe and the head
- put(merge([roundBox([1300,-800,0],[1340,0,46],8,3),roundBox([1300,-800,0],[RX,-760,46],8,3),box([1335,-765,0],[RX,0,24])]),{color:WHITE,shine:.35})
- put(merge([ring([1700,-380,25],42,3),cylinder([1700,-380,20],[1700,-380,26],38,24)]),{color:CHROME,shine:.6})
- put(merge([tube([[1322,0,1960],[1322,-780,1960],[RX,-780,1960]],11,10),cylinder([RX-30,-400,950],[RX-30,-400,1900],10,12),tube([[RX-30,-400,1890],[RX-80,-400,1950],[RX-260,-400,1950]],9,10),cylinder([RX-260,-400,1925],[RX-260,-400,1948],80,28),roundBox([RX-60,-470,1000],[RX-20,-330,1050],12,3)]),{color:CHROME,shine:.7})
- {const c=[];for(let k=0;k<=36;k++)c.push([1322+26*Math.sin(k*1.45),-20-k*6.5]);const p=[],i=[];c.forEach(([x,y],k)=>{p.push(x,y,60,x*.98+26,y,1945);if(k)i.push(2*k-2,2*k-1,2*k,2*k-1,2*k+1,2*k)});const g={p,i};g.n=P3.normals(p,i);put(g,{color:'#8fb4bd',shine:.05})}
- // toilet
- const tx=750
- put(merge([cushion([tx,-265,95],[105,205,150],.75,.5,20),cushion([tx,-330,300],[178,238,125],.85,.62,24),roundBox([tx-185,-190,380],[tx+185,-14,760],28,4),roundBox([tx-192,-196,752],[tx+192,-10,786],12,3)]),{color:WHITE,shine:.4})
- put(cushion([tx,-335,416],[184,236,17],.85,.5,24),{color:'#f1f2ee',shine:.4});put(cylinder([tx,-100,785],[tx,-100,792],24,20),{color:CHROME,shine:.6})
- // vanity on the east wall, hung clear of the floor
- put(roundBox([1690,-1500,300],[RX-6,-920,790],8,3),{color:'#a77f56',grain:[.02,.002,.03]});put(merge([box([1686,-1492,545],[1691,-928,549])]),{color:'#6d5236'})
- put(roundBox([1670,-1520,790],[RX-6,-900,830],10,3),{color:WHITE,shine:.4});put(cushion([1870,-1210,832],[150,190,16],.8,.6,20),{color:'#e9eeee',shine:.4,cast:false})
- put(tube([[RX-60,-1210,828],[RX-60,-1210,960],[RX-90,-1210,985],[RX-150,-1210,975]],10,10),{color:CHROME,shine:.7})
- put(roundBox([RX-14,-1480,1100],[RX-4,-940,1800],4,2),{color:'#cfdde0',shine:.8,cast:false,hide:e=>e[0]>RX})
- put(merge([roundBox([380,-28,1180],[590,-6,1200],4,2),cylinder([400,-60,1210],[570,-60,1210],7,10)]),{color:CHROME,shine:.6});put(roundBox([410,-74,760],[560,-46,1216],10,3),{color:'#d7a48d',grain:[.2,.2,.2],shine:0})
- scene.centre=[1050,-850,150];scene.radius=1900;scene.sun=P3.norm([-.5,-.45,1]);scene.sky='#dfe6e4'
+ const Q=DECOR,H=DECOR_HALL,M=Q.M,UP='#e4d3c0',WT={color:'#f3f3ec',b:'#c5d5cf',share:.16,grout:'#d5d3c8',tw:150,cast:false},hN=e=>e[1]>0,hE=e=>e[0]>RX,hW=e=>e[0]<0,hS=e=>e[1]<-RY
+ H.batch(()=>{
+ put(box([0,-RY,-9.5],[RX,0,-.95]),{color:'#cfcabd',mat:'concrete',cast:false})
+ // the room next door, so that the floor does not end in the air
+ Q.planks({x0:-1500,y0:-RY-1400,x1:-4,y1:900,w:130,color:'#b98d60',dir:'y',seed:3});Q.planks({x0:-4,y0:-RY-1400,x1:RX+500,y1:-RY-60,w:130,color:'#b98d60',dir:'y',seed:5});put(box([-4,-RY-60,-12],[RX,-RY,-1]),{color:'#b9ab97',mat:'paint',cast:false})
+ H.walls([[RX,0],[0,0],[0,-RY],[RX,-RY],[RX,0]],{h:2350,color:UP,skirt:false,openings:{1:[{a:780,b:1500,z0:0,z1:2040}]},each:{0:{hide:hN},1:{hide:hW},2:{hide:hS},3:{hide:hE}}})
+ Q.piece({at:[0,-1140,0],turn:90,cast:false,hide:hW},to=>{H.casing(to,720,2040);to(Q.wood('#b08a5c',Q.X),roundBox([-360,-5,-3],[360,30,3],2,1))})
+ // tiles on the walls: up to a metre, higher in the shower
+ H.wallTiles({...WT,at:[0,0,0],w:1300,z1:1050,trim:'#7f9b96',hide:hN});H.wallTiles({...WT,at:[1300,0,0],w:800,z1:2100,trim:'#7f9b96',seed:7,hide:hN});H.wallTiles({...WT,at:[RX,0,0],turn:-90,w:900,z1:2100,trim:'#7f9b96',seed:5,hide:hE});H.wallTiles({...WT,at:[RX,-900,0],turn:-90,w:800,z1:1050,trim:'#7f9b96',seed:9,hide:hE})
+ // the shower: a low tray with a waste, a curtain drawn aside, a hand shower and a big head, things to wash with
+ Q.piece({cast:false},to=>{to(M.porcelain,roundBox([1300,-800,0],[1342,0,46],9,4),roundBox([1300,-800,0],[RX,-758,46],9,4),roundBox([1300,-14,0],[RX,0,46],5,2),roundBox([RX-14,-800,0],[RX,0,46],5,2),Q.sheet(16,16,(u,v)=>{const x=1335+u*(RX-1335-8),y=-765+v*757,d=hyp([x,y],[1700,-380]);return [x,y,24+7*clamp(d/520,0,1)]}));to(M.chrome,Q.lathe(1700,-380,[[0,24],[44,24],[47,26],[44,29],[34,29],[32,27],[0,27]],32));to(M.black,...[...Array(8)].map((_,k)=>cylinder([1700+20*Math.cos(k*45*D),-380+20*Math.sin(k*45*D),26.8],[1700+20*Math.cos(k*45*D),-380+20*Math.sin(k*45*D),27.6],3.4,8)))})
+ Q.piece({cast:false},to=>{to(M.chrome,tube([[1322,-2,1960],[1322,-745,1960],[1328,-768,1960],[1342,-780,1960],[RX-2,-780,1960]],11,12),cylinder([1322,-8,1960],[1322,0,1960],26,24),cylinder([RX-8,-780,1960],[RX,-780,1960],26,24))})
+ H.curtain({at:[1322,-20,1946],turn:-90,w:240,drop:1890,color:'#8fb0ae',band:'#f3efe2',n:8,depth:28})
+ H.showerSet({at:[RX-8,-400,1040],turn:-90,up:860,arm:250,head:105});H.shelf({at:[1760,-8,1130],w:330,d:100,color:'#e9e6dc',mat:'gloss',metal:'chrome'});H.bottle({at:[1660,-58,1130],kind:'pump',h:190,color:'#c9785a',label:'#f3ead6'});H.bottle({at:[1745,-58,1130],kind:'flat',h:170,color:'#e9e2d2',label:'#7f9b96'});H.bottle({at:[1840,-58,1130],kind:'round',h:140,color:'#7f9b96',label:'#f3ead6'})
+ // the toilet, its roll, a picture and a plant over it
+ H.toilet({at:[750,-8,0],reach:560,seat:430,cist:786,w:182,cw:190,cd:176,lid:'down',foot:104});Q.plant({at:[850,-95,786],kind:'fern',h:240,r:52,color:'#c9785a',seed:5});Q.candle({at:[665,-95,786],r:30,h:62,glass:'#e4d3c0'})
+ Q.piece({at:[985,-8,720],cast:false},to=>{to(M.chrome,moved(cylinder([0,0,0],[0,0,6],24,24),mul(move(-70,0,0),turnX(90))),tube([[-70,-4,0],[-70,-62,0],[-62,-70,0],[62,-70,0]],6,10));H.into(to,H.rollParts(52,100,{tail:70}),move(0,-70,0))})
+ Q.picture({at:[750,0,1500],w:380,h:480,art:'leaf',frame:'#b98d60',hide:hN});H.towelRail({at:[300,-8,1240],w:430,metal:'chrome',towels:[{x:-95,w:170,len:430,color:'#c9785a',band:'#f3e2cf'},{x:100,w:170,len:380,color:'#f0eadc',band:'#7f9b96'}]});H.shelf({at:[300,0,1560],w:480,d:180,color:'#b98d60'});H.towelStack({at:[190,-92,1560],w:210,d:160,n:3,colors:['#7f9b96','#f0eadc','#c9785a']});Q.basket({at:[420,-92,1560],r:72,h:110,handles:false})
+ // the washbasin on its cabinet, hung clear of the floor
+ H.vanity({at:[RX,-1210,0],turn:-90,w:620,d:430,h:830,z0:425,color:'#b98d60',drawers:2,knob:'steel',hide:hE});H.brushCup({at:[RX-90,-985,830],color:'#c9785a',hide:hE});H.soapDish({at:[RX-130,-1430,830],hide:hE});H.bottle({at:[RX-80,-1450,830],kind:'pump',h:160,color:'#7f9b96',label:'#f3ead6',turn:-90,hide:hE})
+ Q.mirror({at:[RX,-1210,1480],turn:-90,w:520,h:720,frame:'#b98d60',hide:hE});H.sconce({at:[RX,-860,1560],turn:-90,on:true,metal:'steel',hide:hE})
+ })
+ scene.centre=[1050,-850,150];scene.radius=1900;scene.sun=P3.norm([-.5,-.45,1]);scene.sky='#e6e4dc'
+ // evening: the light in the bathroom is on
+ scene.sunlight=[1.02,.94,.82];scene.skylight=[.40,.43,.46];scene.lamps.push({p:[RX-130,-860,1700],color:'#ffdcae',power:1.3,reach:2600})
 }
 function makeTools(){
  const DARK='#2b2f33',bar=cylinder([62,-12,5],[62,12,5],3.6,10),B=tool.parts.brush,S=tool.parts.sponge
@@ -489,7 +487,7 @@ function drawMap(){
 }
 
 // ---- the page
-const VIEWS={Room:{az:-122,el:34,dist:4300,at:[1080,-860,160]},'By the shower':{az:-118,el:24,dist:2000,at:[1350,-950,60]},'By the toilet':{az:-105,el:22,dist:1900,at:[760,-560,80]},'From above':{az:-90,el:87,dist:4300,at:[1050,-850,0]},Brush:{az:75,el:16,dist:560,at:[0,0,30],follow:true}}
+const VIEWS={Room:{az:-117,el:27,dist:3700,at:[1080,-760,330]},'By the shower':{az:-118,el:24,dist:2000,at:[1350,-950,60]},'By the toilet':{az:-105,el:22,dist:1900,at:[760,-560,80]},'From above':{az:-90,el:87,dist:4300,at:[1050,-850,0]},Brush:{az:75,el:16,dist:560,at:[0,0,30],follow:true}}
 /** The direction nearest to the wished one that looks into the room (towards the two walls that are drawn) and in which nothing tall stands in front of the robot. Stays with the last choice while that is good. */
 let lookFrom=null
 function clearAz(want){

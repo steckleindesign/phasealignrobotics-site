@@ -87,8 +87,10 @@ function moved(g,m){const p=[],n=g.n?[]:null;for(let k=0;k<g.p.length;k+=3){p.pu
 
 // ---- drawing
 const view={az:-58,el:30,dist:3600,at:[0,0,400],fov:30,min:500,max:9000}
-const scene={objects:[],centre:[0,0,300],radius:2200,sun:norm([-.42,-.6,1]),sky:'#dfe3e1',labels:[],showLabels:false}
-let main,depth,shadowTex,shadowBuf,robotParts,W=1,H=1,VP=ONE,LP=ONE,eye=[0,0,0],finish=0
+const scene={objects:[],centre:[0,0,300],radius:2200,sun:norm([-.42,-.6,1]),sky:'#dfe3e1',labels:[],showLabels:false,
+ lamps:[],                                                   // small lights without shadows, at most 6: {p:[x,y,z], color:'#ffd9a0', power:1, reach:1800}
+ sunlight:[1.14,1.04,.90],skylight:[.43,.465,.51],floorlight:[.285,.25,.215],exposure:1}   // colours of the sun, of the light from above and of the light thrown back by the floor
+let main,depth,shadowTex,shadowBuf,robotParts,aoProg,blurProg,backProg,emptyVao,plain,noiseTex,half=null,quality=2,crisp=1,W=1,H=1,VP=ONE,LP=ONE,eye=[0,0,0],finish=0
 const SHADOW=2048
 function program(vs,fs){
  const p=gl.createProgram()
@@ -96,48 +98,175 @@ function program(vs,fs){
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
  const u={};return {p,u:n=>u[n]??(u[n]=gl.getUniformLocation(p,n))}
 }
+/** Surfaces. Give put() a mat to say what a thing is made of; without one it is guessed from grain and shine, so older scenes gain as well.
+ *  k: which pattern the shader draws, s: size of the pattern (1 = natural), b: how deep it feels, r: roughness 0 (mirror) to 1 (chalk), m: metal, sheen: the soft rim of cloth */
+const MATS={
+ flat:{k:0,r:.7},paint:{k:4,s:1,b:.5,r:.78},plaster:{k:4,s:1.8,b:1.6,r:.95},gloss:{k:0,r:.24},
+ oak:{k:1,s:1,b:.5,r:.5},walnut:{k:1,s:.8,b:.5,r:.42},pine:{k:1,s:1.5,b:.5,r:.6},floorwood:{k:1,s:1.15,b:.45,r:.36},rawwood:{k:1,s:1,b:1,r:.88},
+ cloth:{k:2,s:1,b:1,r:.95,sheen:.35},linen:{k:2,s:1.7,b:1.2,r:.95,sheen:.25},cotton:{k:2,s:.6,b:.5,r:.95,sheen:.2},velvet:{k:2,s:.4,b:.3,r:.9,sheen:1},knit:{k:2,s:3.2,b:2,r:1,sheen:.4},denim:{k:2,s:.9,b:.9,r:.95,sheen:.12},
+ carpet:{k:3,s:1,b:1.6,r:1,sheen:.35},wool:{k:3,s:.7,b:.8,r:1,sheen:.5},towel:{k:3,s:.6,b:.9,r:1,sheen:.45},fur:{k:3,s:.8,b:.6,r:.95,sheen:.6},
+ ceramic:{k:5,s:1,b:.12,r:.14},tile:{k:5,s:1.4,b:.3,r:.24},porcelain:{k:0,r:.09},stone:{k:6,s:1,b:.5,r:.5},marble:{k:6,s:1.5,b:.05,r:.12},concrete:{k:9,s:1,b:.9,r:.9},terracotta:{k:9,s:.6,b:.5,r:.85},soil:{k:9,s:1.8,b:4,r:1},
+ leather:{k:7,s:1,b:.8,r:.42},metal:{k:8,s:1,b:.1,r:.34,m:1},steel:{k:8,s:.6,b:.08,r:.26,m:1},chrome:{k:0,r:.07,m:1},brass:{k:0,r:.24,m:1},iron:{k:9,s:.5,b:.5,r:.6,m:.5},
+ plastic:{k:0,r:.42},rubber:{k:4,s:.6,b:.4,r:.9},paper:{k:4,s:.7,b:.25,r:.95},wicker:{k:10,s:1,b:3,r:.75},leaf:{k:11,s:1,b:.4,r:.45,sheen:.2},skin:{k:12,s:1,b:.12,r:.55},glass:{k:0,r:.05},print:{k:2,s:1,b:.8,r:.75}}
+function guess(o,m){
+ if(o.mat)return MATS[o.mat]||MATS.flat
+ const g=o.grain,hi=Math.max(...g),lo=Math.min(...g),r=clamp(.92-.95*Math.sqrt(o.shine),.08,.9)
+ if(hi>0&&hi>lo*3)return {k:1,s:clamp(.1/hi,.5,1.6),b:.45,r:Math.min(r,.62)}
+ if(hi>0&&!m.moving)return hi>=.08?{k:2,s:clamp(.25/hi,.5,1.6),b:.9,r:.95,sheen:.25}:{k:4,s:1.2,b:.5,r}
+ return {k:0,r}
+}
+/** Small tiling picture of noise: red soft blotches, green fine grain, blue a weave, alpha specks. */
+function noiseMap(){
+ const S=512,d=new Uint8Array(S*S*4);let q=7;const rnd=()=>{q=q+0x6D2B79F5|0;let t=Math.imul(q^q>>>15,1|q);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}
+ const layer=n=>{const g=Float32Array.from({length:n*n},rnd),k=n/S;return (x,y)=>{const u=x*k,v=y*k,a=Math.floor(u),b=Math.floor(v),f=u-a,h=v-b,s=f*f*(3-2*f),t=h*h*(3-2*h),G=(i,j)=>g[(j%n)*n+i%n];return (G(a,b)*(1-s)+G(a+1,b)*s)*(1-t)+(G(a,b+1)*(1-s)+G(a+1,b+1)*s)*t}}
+ const L=[8,16,32,64,128,256].map(layer),fine=layer(512),mid=layer(170)
+ for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+  const i=4*(y*S+x),soft=L[0](x,y)*.5+L[1](x,y)*.25+L[2](x,y)*.13+L[3](x,y)*.07+L[4](x,y)*.05
+  const a=x/16,b=y/16,over=(Math.floor(a)+Math.floor(b))%2,u=a%1-.5,v=b%1-.5,thread=over?Math.cos(u*Math.PI)*(.75+.25*Math.cos(v*2.4)):Math.cos(v*Math.PI)*(.75+.25*Math.cos(u*2.4))
+  d[i]=255*clamp((soft-.5)*1.5+.5,0,1);d[i+1]=255*(fine(x,y)*.5+L[5](x,y)*.3+L[4](x,y)*.2);d[i+2]=255*clamp(thread*.85+.15*fine(x,y),0,1);d[i+3]=255*clamp((mid(x,y)*.6+L[5](x,y)*.4-.5)*2.4+.5,0,1)
+ }
+ const t=gl.createTexture();gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,S,S,0,gl.RGBA,gl.UNSIGNED_BYTE,d);gl.generateMipmap(gl.TEXTURE_2D)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const e=gl.getExtension('EXT_texture_filter_anisotropic');if(e)gl.texParameterf(gl.TEXTURE_2D,e.TEXTURE_MAX_ANISOTROPY_EXT,4)
+ gl.activeTexture(gl.TEXTURE0);return t
+}
+/** The part of the shader that draws the surfaces, for pages with a shader of their own. It needs: in p,n,o,no,t (place, normal, own place, own normal, uv); uniforms color, grain, mA (P3 object's surface[0]), byuv, smoothed, sampler2D noises (P3.noises);
+ *  before it: vec3 V (to the eye) and N (facing it). After it: c the colour, N with the relief in it, Ng without, rough, cav (0..1, darkness in the hollows), k the pattern. */
+const SURFACE=`  vec3 c=color,Ng=N;float h=0.,rough=mA.w,cav=1.;int k=int(mA.x+.5);
+  vec3 a=abs(smoothed>.5?no:normalize(cross(dFdx(o),dFdy(o))));
+  if(k>0){
+   vec2 q=byuv>.5?t:a.z>=a.x&&a.z>=a.y?o.xy:a.y>=a.x?o.xz:o.yz;q/=mA.y;
+   if(k==1){                                                // wood: long streaks and rings along the axis with the smallest grain
+    vec3 g=grain;int L=0;if(g.x+g.y+g.z>0.){L=g.x<=g.y&&g.x<=g.z?0:g.y<=g.z?1:2;}
+    float u=o[L]/mA.y,v=(L==0?(a.z>=a.y?o.y:o.z):L==1?(a.z>=a.x?o.x:o.z):(a.y>=a.x?o.x:o.y))/mA.y,w=(L==0?(a.z>=a.y?o.z:o.y):L==1?(a.z>=a.x?o.z:o.x):(a.y>=a.x?o.y:o.x))/mA.y;
+    if(a[L]>.8){u=v;v=w;}
+    float s=N4(vec2(u/2600.,v/420.+.13)).r,e=N4(vec2(u/900.,v/60.)).g,f=N4(vec2(u/240.,v/16.)).a,r1=.5+.5*sin((v/26.+s*7.)*6.283);
+    c*=.74+.24*s+.14*e+.10*r1+.08*f;c=mix(c,c*vec3(1.05,.97,.88),r1*.5);h=(e*.5+f*.35)*mA.z*.5;rough+=.12*(1.-e);
+   }else if(k==2){vec4 a4=N4(q/36.);float s=N4(q/700.).r,sl=N4(vec2(q.x/520.,q.y/70.)).g+N4(vec2(q.x/70.,q.y/520.)).g;c*=.58+.30*a4.b+.16*s+.20*sl;h=a4.b*mA.z*.55;cav=.8+.2*a4.b;
+   }else if(k==3){float s=N4(q/60.).a,e=N4(q/25.).g,m=N4(q/800.).r,cl=N4(q/330.).a;c*=.50+.26*s+.20*e+.20*m+.26*cl;h=(s*.7+e*.5+cl*1.6)*mA.z;cav=.72+.28*s;
+   }else if(k==4){float s=N4(q/1700.).r,e=N4(q/110.).g;c*=.955+.05*s+.03*e;h=e*mA.z*.35;
+   }else if(k==5){float s=N4(q/520.).r,e=N4(q/90.).a;c*=.91+.13*s+.03*e;h=s*mA.z*1.5;rough+=.05*e;
+   }else if(k==6){float s=N4(q/900.).r,v=N4(q/650.+s*.35).r,e=N4(q/70.).a;float vein=pow(1.-abs(v*2.-1.),14.);c*=.93+.12*s+.03*e;c=mix(c,c*vec3(.62,.63,.66),vein*.55);h=e*mA.z*.2;
+   }else if(k==7){float s=N4(q/50.).a,m=N4(q/420.).r;float cr=smoothstep(.25,.55,s);c*=.84+.12*cr+.12*m;h=cr*mA.z*.35;rough+=.12*(1.-cr);
+   }else if(k==8){float e=N4(vec2(q.x/900.,q.y/9.)).g;c*=.93+.12*e;h=e*mA.z*.1;rough+=.10*e;
+   }else if(k==9){float s=N4(q/700.).r,e=N4(q/60.).a,f=N4(q/21.).g;c*=.70+.22*s+.20*e+.12*f;h=(e*.6+f*.35)*mA.z*.6;cav=.8+.2*e;
+   }else if(k==10){vec4 a4=N4(q/150.);c*=.52+.58*a4.b;h=a4.b*mA.z;cav=.55+.45*a4.b;
+   }else if(k==11){float s=N4(q/160.).r,e=N4(q/40.).g;c*=.84+.24*s+.08*e;h=e*mA.z*.3;
+   }else if(k==12){float s=N4(q/190.).r,e=N4(q/36.).a;c*=vec3(.97+.05*s,.93+.08*s,.92+.09*s);h=e*mA.z*.12;}
+   if(h!=0.){vec3 dx=dFdx(p),dy=dFdy(p),r1=cross(dy,N),r2=cross(N,dx);float det=dot(dx,r1);vec3 G=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);N=normalize(abs(det)*N-G);if(dot(N,V)<0.)N=Ng;}
+  }
+`
+const quad='out vec2 q; void main(){q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;gl_Position=vec4(q*2.-1.,0.,1.);}'
 function init(){
  const vs=`layout(location=0) in vec3 vertex; layout(location=1) in vec3 normal; layout(location=2) in vec2 uv;
  uniform mat4 model,viewproj,lightproj; uniform float unit;
- out vec3 p,n,o; out vec4 ls; out vec2 t;
- void main(){o=vertex*unit;vec4 w=model*vec4(o,1.);p=w.xyz;n=mat3(model)*normal;t=uv;ls=lightproj*w;gl_Position=viewproj*w;}`
+ out vec3 p,n,o,no; out vec4 ls; out vec2 t;
+ void main(){o=vertex*unit;vec4 w=model*vec4(o,1.);p=w.xyz;n=mat3(model)*normal;no=normal;t=uv;ls=lightproj*w;gl_Position=viewproj*w;}`
  main=program(vs,`precision highp float; precision highp sampler2DShadow;
- in vec3 p,n,o; in vec4 ls; in vec2 t;
- uniform vec3 color,eyepos,sun,tint,grain; uniform float smoothed,glow,quilt,emit,shine; uniform sampler2DShadow shadow;
+ in vec3 p,n,o,no; in vec4 ls; in vec2 t;
+ uniform vec3 color,eyepos,sun,tint,grain,sky,skylight,floorlight,sunlight; uniform float smoothed,glow,paneK,quilt,emit,shine,byuv,exposure; uniform vec4 mA,mB,paneA,paneB; uniform vec2 screen; uniform int lamps,best; uniform vec4 lampP[6]; uniform vec3 lampC[6];
+ uniform sampler2DShadow shadow; uniform sampler2D depths,noises,ao;
  out vec4 pixel;
- float hash(vec3 q){return fract(sin(dot(q,vec3(127.1,311.7,74.7)))*43758.5453);}
- float noise(vec3 q){vec3 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);
-  return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+ const vec2 DISC[16]=vec2[](vec2(.05,.02),vec2(-.42,.12),vec2(.10,-.50),vec2(.13,.42),vec2(-.326,-.406),vec2(-.840,-.074),vec2(-.696,.457),vec2(-.203,.621),vec2(.962,-.195),vec2(.473,-.480),vec2(.519,.767),vec2(.185,-.893),vec2(.507,.064),vec2(.896,.412),vec2(-.322,-.933),vec2(-.792,-.598));
+ vec4 N4(vec2 q){return texture(noises,q);}
+ vec3 room(vec3 R,float r){                                  // what a shiny thing mirrors: floor, walls, ceiling and a bright window on the side of the sun
+  vec3 c=mix(floorlight*.75,sky*.8,smoothstep(-.25,.2,R.z));c=mix(c,skylight*1.15,smoothstep(.25,.95,R.z));
+  vec3 s=normalize(vec3(sun.xy,.42*length(sun.xy)+.0001)),x=normalize(vec3(-s.y,s.x,0.));float w=.05+r*.55;
+  float win=smoothstep(.34+w,.34-w,abs(dot(R,x)))*smoothstep(.36+w,.36-w,abs(R.z-.42))*step(0.,dot(R,s))*(1.-smoothstep(.02,.05+r*.2,.018-abs(dot(R,x)))*(1.-r));
+  return c+sunlight*win*1.5*(1.-.75*r);
+ }
  void main(){
   vec3 V=normalize(eyepos-p);
   vec3 N=smoothed>.5?normalize(n):normalize(cross(dFdx(p),dFdy(p)));
   if(dot(N,V)<0.)N=-N;
-  vec3 c=color;
-  if(grain.x+grain.y+grain.z>0.)c*=.84+.22*(noise(o*grain)*.65+noise(o*grain*2.7)*.35);
-  if(quilt>0.){vec2 q=abs(fract(t/quilt)-.5);c*=1.-.09*smoothstep(.455,.5,max(q.x,q.y));}
-  vec3 s=ls.xyz/ls.w*.5+.5;float lit=1.,facing=max(dot(N,sun),0.);
+${SURFACE}  if(quilt>0.){vec2 q=abs(fract(t/quilt)-.5);c*=1.-.09*smoothstep(.455,.5,max(q.x,q.y));}
+  float power=length(sun);vec3 S=sun/max(power,.0001);
+  vec3 s=ls.xyz/ls.w*.5+.5;float lit=1.,facing=max(dot(N,S),0.),fg=max(dot(Ng,S),0.);
   if(s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.&&s.z<1.){
-   float b=.0007+.0022*(1.-facing),e=1./${SHADOW}.;lit=0.;
-   for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)lit+=texture(shadow,vec3(s.xy+vec2(x,y)*e*1.3,s.z-b));
-   lit/=9.;
+   float b=.0006+.0022*(1.-fg),e=1./${SHADOW}.,an=6.283*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));mat2 R=mat2(cos(an),sin(an),-sin(an),cos(an));
+   float w=2.2;
+   if(best>0){float d=0.,m=0.;for(int i=4;i<14;i++){float z=texture(depths,s.xy+R*DISC[i]*e*14.).r;if(z<s.z-b*1.5){d+=z;m++;}}if(m<.5)w=0.;else w=clamp((s.z-d/m)*mB.z,1.1,13.);}
+   if(w>0.){lit=0.;for(int i=0;i<16;i++)lit+=texture(shadow,vec3(s.xy+R*DISC[i]*e*w,s.z-b*(1.+w*.12)));lit/=16.;}
   }
-  float key=facing*lit;
-  vec3 amb=mix(vec3(.34,.30,.27),vec3(.50,.52,.55),.5+.5*N.z);
-  vec3 l=c*(amb+vec3(1.,.96,.9)*.92*key)+shine*lit*pow(max(dot(N,normalize(sun+V)),0.),36.)+c*emit;
-  l=mix(l,tint,glow);
-  pixel=vec4(pow(l,vec3(1./2.2)),1.);
+  if(paneB.y>0.){                                           // sunlight that came in through a window: bright panes, the rest a little dimmer
+   vec2 g=normalize(S.xy+vec2(.0001));vec2 rel=p.xy-paneB.zw;float go=paneB.x-dot(rel,g),z=p.z+go*S.z/max(length(S.xy),.05),u=dot(rel,vec2(-g.y,g.x))-paneA.x;
+   vec2 q=(vec2(u,z-paneA.y))/paneA.zw+vec2(.5,0.);float so=.012+go*.0000075,bar=.018;
+   vec2 cr=vec2(floor(paneB.y),floor(fract(paneB.y)*10.+.5));vec2 f=abs(fract(q*cr)-.5)/cr;vec2 e2=.5/cr;
+   float in_=smoothstep(-so,so,q.x)*smoothstep(-so,so,1.-q.x)*smoothstep(-so,so,q.y)*smoothstep(-so,so,1.-q.y)*smoothstep(bar-so,bar+so,e2.x-f.x)*smoothstep(bar-so,bar+so,e2.y-f.y);
+   lit*=mix(1.-paneK*.62,1.+paneK*.55,in_);}
+  float occ=best>0?texture(ao,gl_FragCoord.xy/screen).r:1.;
+  float metal=mB.x,sheen=mB.y,nv=max(dot(N,V),.001),wrap=k==12?clamp((dot(N,S)+.35)/1.35,0.,1.)*mix(.55,1.,lit):facing*lit;
+  vec3 up=mix(floorlight,skylight,.5+.5*N.z)+sky*.10*(1.-abs(N.z))+skylight*.16*max(dot(N.xy,normalize(S.xy+.0001)),0.);
+  vec3 aoc=mix(vec3(occ),pow(vec3(occ),vec3(1.)-c*.45),.8);
+  vec3 dif=up*aoc*cav+sunlight*power*wrap*mix(1.,occ,.35);
+  if(k==12)dif+=vec3(.10,.03,.015)*power*(1.-abs(dot(N,S)))*lit;
+  vec3 R=reflect(-V,N),F0=mix(vec3(.04),c,metal);rough=clamp(rough,.05,1.);
+  vec3 F=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.);
+  vec3 H=normalize(S+V);float al=rough*rough,nh=max(dot(N,H),0.),dn=nh*nh*(al*al-1.)+1.,D=al*al/(3.1416*dn*dn+1e-5),vis=.25/mix(nv*facing+.02,1.,al*.5+.3);
+  vec3 spec=room(R,rough)*F*mix(1.,occ,.8)*(1.-.55*rough)+sunlight*power*min(D*vis,24.)*F*facing*lit;
+  vec3 lamp=vec3(0);
+  for(int i=0;i<lamps;i++){vec3 d=lampP[i].xyz-p;float r=length(d);d/=r;float f=pow(clamp(1.-pow(r/lampP[i].w,2.),0.,1.),2.)/(1.+pow(r/(lampP[i].w*.22),2.));float nl=max(dot(N,d),0.);vec3 h2=normalize(d+V);lamp+=lampC[i]*f*(c*(1.-metal)*(nl*.85+.15)*mix(1.,occ,.6)+F*pow(max(dot(N,h2),0.),mix(90.,6.,rough))*(1.-rough)*2.*nl);}
+  vec3 l=c*(1.-metal*.92)*dif+spec+lamp+c*emit;
+  l+=sheen*c*pow(1.-nv,3.)*(up*occ+sunlight*power*wrap*.6)*.9;
+  l=mix(l,tint,glow)*exposure;
+  float Y=dot(l,vec3(.2126,.7152,.0722));l=max(mix(vec3(Y),l,.95),0.);l=mix(l,.55+.45*(1.-exp(-(l-.55)/.45)),step(.55,l));l=mix(l,l*l*(3.-2.*l),.22*step(l,vec3(1.)));
+  if(exposure>5.){pixel=vec4(vec3(exposure<7.?occ:exposure<9.?lit:N.z*.5+.5),1.);return;}
+  pixel=vec4(pow(max(l,0.),vec3(1./2.2))+(fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5)/255.,1.);
  }`)
  depth=program(`layout(location=0) in vec3 vertex; uniform mat4 model,lightproj; uniform float unit;
  void main(){gl_Position=lightproj*model*vec4(vertex*unit,1.);}`,`precision highp float; void main(){}`)
+ // soft darkness where things meet: looks at the depth picture round every point
+ aoProg=program(quad,`precision highp float; in vec2 q; uniform sampler2D z; uniform vec4 pr; uniform float radius; out vec4 o;
+ float far(float d){return pr.w/(d*2.-1.+pr.z);}
+ vec3 P(vec2 u){float d=far(texture(z,u).r);return vec3((u*2.-1.)*pr.xy*d,-d);}
+ void main(){float raw=texture(z,q).r;if(raw>=1.){o=vec4(1);return;}
+  vec2 px=1./vec2(textureSize(z,0));vec3 p=P(q),l=P(q-vec2(px.x,0)),r=P(q+vec2(px.x,0)),b=P(q-vec2(0,px.y)),t=P(q+vec2(0,px.y));
+  vec3 dx=abs(l.z-p.z)<abs(r.z-p.z)?p-l:r-p,dy=abs(b.z-p.z)<abs(t.z-p.z)?p-b:t-p,N=normalize(cross(dx,dy));
+  float an=6.283*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))),s=0.;
+  for(int k=0;k<2;k++){float R=k==0?radius:radius*.28,sr=R/(-p.z)/pr.y*.5;
+   for(int i=0;i<9;i++){float f=(float(i)+.5)/9.,g=an+float(i)*2.4+float(k);vec2 u=q+vec2(cos(g)*pr.y/pr.x,sin(g))*sr*f;vec3 v=P(u)-p;float d2=dot(v,v),vn=dot(v,N);s+=max(vn-.012*-p.z*.02-R*.02,0.)/(sqrt(d2)+1e-3)*smoothstep(R*R,0.,d2)*(k==0?1.:.8);}}
+  o=vec4(pow(clamp(1.-s/18.*4.2,0.,1.),1.5));}`)
+ blurProg=program(quad,`precision highp float; in vec2 q; uniform sampler2D z,a; uniform vec4 pr; out vec4 o; float far(float d){return pr.w/(d*2.-1.+pr.z);}
+ void main(){vec2 px=1./vec2(textureSize(a,0));float d=far(texture(z,q).r),s=0.,w=0.;for(int x=-2;x<=2;x++)for(int y=-2;y<=2;y++){vec2 u=q+vec2(x,y)*px;float e=exp(-abs(far(texture(z,u).r)-d)/(d*.006+1.));s+=texture(a,u).r*e;w+=e;}o=vec4(s/w);}`)
+ backProg=program(quad,`precision highp float; in vec2 q; uniform vec3 sky; out vec4 o; void main(){vec2 c=(q-vec2(.5,.56))*vec2(1.,.9);float v=1.06-.42*dot(c,c)-.10*(1.-q.y);o=vec4(pow(sky*v,vec3(1./2.2))+(fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5)/255.,1.);}`)
+ emptyVao=gl.createVertexArray()
  shadowTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,shadowTex)
  gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,SHADOW,SHADOW)
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL)
  shadowBuf=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,shadowBuf);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shadowTex,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+ plain=gl.createSampler();for(const [a,b] of [[gl.TEXTURE_COMPARE_MODE,gl.NONE],[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.samplerParameteri(plain,a,b)
+ noiseTex=noiseMap()
  gl.enable(gl.DEPTH_TEST)
  const graphite={'#bd7558':'#41464b','#484644':'#303439','#e6cfaf':'#595f65','#b04a29':'#697077'}
- robotParts=robot.meshes.map(([name,c,s],i)=>{const m=upload({p:cpu[i].v,i:cpu[i].f});m.name=name;m.colors=[c,s,graphite[c]??c].map(lin);return m})
+ robotParts=robot.meshes.map(([name,c,s],i)=>{const m=upload(creased(cpu[i].v,cpu[i].f));m.name=name;m.colors=[c,s,graphite[c]??c].map(lin);m.surface=FINISH[name]||(name.startsWith('horn')?FINISH.rim:NYLON);return m})
+}
+// what the robot's parts are made of: powder-printed nylon, the motors' black plastic, metal horns, a glass lens, rubber feet
+const NYLON=[[4,.28,.55,.72],[0,.10,1,0]],MOTOR=[[4,.2,.12,.40],[0,0,1,0]],FINISH={hip:MOTOR,knee:MOTOR,foot:MOTOR,micro:MOTOR,cam_tool:MOTOR,chip:MOTOR,rim:[[0,1,0,.30],[1,0,1,0]],lens:[[0,1,0,.06],[0,0,1,0]],shoe:[[4,.3,.6,.92],[0,0,1,0]],boot:[[4,.3,.6,.92],[0,0,1,0]],fpad:[[4,.3,.6,.92],[0,0,1,0]],ribbon:[[0,1,0,.35],[0,0,1,0]],board:[[0,1,0,.35],[0,0,1,0]],pi:[[0,1,0,.35],[0,0,1,0]]}
+/** The robot's CAD triangles with directions per corner: round parts smooth, edges over 35 degrees sharp. */
+function creased(v,f){
+ const n=f.length/3,F=new Float32Array(3*n),A=new Float32Array(3*n),near=new Map(),id=new Int32Array(v.length/3);for(let k=0;k<id.length;k++){const key=(v[3*k]+32768)*4294967296+(v[3*k+1]+32768)*65536+v[3*k+2]+32768;let e=near.get(key);if(e===undefined){e=near.size;near.set(key,e)}id[k]=e}
+ const at_=Array.from({length:near.size},()=>[]);for(let t=0;t<n;t++){const [a,b,c]=[3*f[3*t],3*f[3*t+1],3*f[3*t+2]],ux=v[b]-v[a],uy=v[b+1]-v[a+1],uz=v[b+2]-v[a+2],wx=v[c]-v[a],wy=v[c+1]-v[a+1],wz=v[c+2]-v[a+2],x=uy*wz-uz*wy,y=uz*wx-ux*wz,z=ux*wy-uy*wx,l=Math.hypot(x,y,z)||1;F.set([x/l,y/l,z/l],3*t);A.set([x,y,z],3*t);for(let k=0;k<3;k++)at_[id[f[3*t+k]]].push(t)}
+ const P=new Int16Array(9*n),N=new Float32Array(9*n),I=3*n>65535?new Uint32Array(3*n):new Uint16Array(3*n)
+ for(let t=0;t<n;t++)for(let k=0;k<3;k++){const o=3*t+k,q=f[o];let x=0,y=0,z=0;for(const e of at_[id[q]])if(F[3*e]*F[3*t]+F[3*e+1]*F[3*t+1]+F[3*e+2]*F[3*t+2]>.82){x+=A[3*e];y+=A[3*e+1];z+=A[3*e+2]}const l=Math.hypot(x,y,z)||1;P[3*o]=v[3*q];P[3*o+1]=v[3*q+1];P[3*o+2]=v[3*q+2];N[3*o]=l>1?x/l:F[3*t];N[3*o+1]=l>1?y/l:F[3*t+1];N[3*o+2]=l>1?z/l:F[3*t+2];I[o]=o}
+ return {p:P,n:N,i:I}
+}
+/** The pictures the soft darkness is worked out in, at half the size of the canvas. */
+function halfSize(w,h){
+ if(half&&half.w===w&&half.h===h)return;if(half){for(const t of [half.z,half.a,half.b])gl.deleteTexture(t);for(const f of [half.fz,half.fa,half.fb])gl.deleteFramebuffer(f)}
+ const tex=(f,filter)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,f,w,h);for(const [a,b] of [[gl.TEXTURE_MIN_FILTER,filter],[gl.TEXTURE_MAG_FILTER,filter],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);return t}
+ const buf=(t,at)=>{const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,at,gl.TEXTURE_2D,t,0);if(at===gl.DEPTH_ATTACHMENT){gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)}return f}
+ const z=tex(gl.DEPTH_COMPONENT24,gl.NEAREST),a=tex(gl.R8,gl.LINEAR),b=tex(gl.R8,gl.LINEAR)
+ half={w,h,z,a,b,fz:buf(z,gl.DEPTH_ATTACHMENT),fa:buf(a,gl.COLOR_ATTACHMENT0),fb:buf(b,gl.COLOR_ATTACHMENT0)};gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.activeTexture(gl.TEXTURE0)
+}
+function contact(){
+ const w=Math.max(8,canvas.width>>1),h=Math.max(8,canvas.height>>1);halfSize(w,h)
+ gl.viewport(0,0,w,h);gl.bindFramebuffer(gl.FRAMEBUFFER,half.fz);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(depth.p);gl.uniformMatrix4fv(depth.u('lightproj'),false,VP);pass(depth,'look')
+ const t=Math.tan(view.fov*D/2),n=Math.max(20,view.dist/40),f=view.dist*4+8000,pr=[t*W/H,t,-(f+n)/(f-n),-2*f*n/(f-n)]
+ gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(emptyVao)
+ const step=(pg,fb,list)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.useProgram(pg.p);list.forEach(([u,x],k)=>{gl.activeTexture(gl.TEXTURE4+k);gl.bindTexture(gl.TEXTURE_2D,x);gl.uniform1i(pg.u(u),4+k)});gl.uniform4fv(pg.u('pr'),pr);if(pg===aoProg)gl.uniform1f(pg.u('radius'),scene.contact??clamp(view.dist*.09,35,360));gl.drawArrays(gl.TRIANGLES,0,3)}
+ step(aoProg,half.fa,[['z',half.z]]);step(blurProg,half.fb,[['z',half.z],['a',half.a]])
+ gl.enable(gl.DEPTH_TEST);gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0)
 }
 /** Puts a shape on the graphics card. dynamic: its points will be replaced often (cloth, cords). */
 function upload(g,dynamic){
@@ -161,14 +290,15 @@ function refresh(m,g){
 }
 /** Adds a shape to the scene. o: color '#rrggbb', model (matrix), grain [x,y,z] (wood or weave: how fine along each axis), quilt, shine, emit, cast (throws a shadow), hide(eye) -> true to skip it. */
 function put(g,o={}){
- const obj={mesh:upload(g,o.dynamic),model:ONE,color:'#cccccc',cast:true,visible:true,grain:[0,0,0],quilt:0,shine:.08,emit:0,glow:0,tint:'#ffffff',...o}
- obj.rgb=lin(obj.color);obj.paint=c=>{obj.color=c;obj.rgb=lin(c)};scene.objects.push(obj);return obj
+ const mesh=upload(g,o.dynamic);mesh.moving=!!o.dynamic;const obj={mesh,model:ONE,color:'#cccccc',cast:true,visible:true,grain:[0,0,0],quilt:0,shine:.08,emit:0,glow:0,tint:'#ffffff',...o}
+ obj.rgb=lin(obj.color);obj.paint=c=>{obj.color=c;obj.rgb=lin(c)};const S=guess(obj,mesh);obj.surface=[[S.k,S.s*(obj.scale??1)||1,S.b||0,obj.rough??S.r],[S.m||0,S.sheen||0,1,0]];obj.byuv=mesh.moving&&!!g.uv&&!!o.mat;scene.objects.push(obj);return obj
 }
+const BODY=[[0,1,0,.5],[0,0,1,0]]                            // the robot's printed nylon and its motors
 function drawMesh(prog,m,model,o,color){
  gl.uniformMatrix4fv(prog.u('model'),false,model);gl.uniform1f(prog.u('unit'),m.unit)
  if(prog===main){
   gl.uniform3fv(prog.u('color'),color);gl.uniform1f(prog.u('smoothed'),m.smooth?1:0);gl.uniform3fv(prog.u('grain'),o?o.grain:[0,0,0]);gl.uniform1f(prog.u('quilt'),o?o.quilt:0)
-  gl.uniform1f(prog.u('shine'),o?o.shine:.16);gl.uniform1f(prog.u('emit'),o?o.emit:0);gl.uniform1f(prog.u('glow'),o?o.glow:0);if(o&&o.glow)gl.uniform3fv(prog.u('tint'),lin(o.tint))
+  gl.uniform1f(prog.u('byuv'),o&&o.byuv?1:0);const sf=o&&o.surface||m.surface||BODY;gl.uniform4fv(prog.u('mA'),sf[0]);gl.uniform4f(prog.u('mB'),sf[1][0],sf[1][1],scene.radius*4*.9,0);gl.uniform1f(prog.u('emit'),o?o.emit:0);gl.uniform1f(prog.u('glow'),o?o.glow:0);if(o&&o.glow)gl.uniform3fv(prog.u('tint'),lin(o.tint))
  }
  gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.count,m.type,0)
 }
@@ -178,7 +308,8 @@ const robotBase=()=>mul(move(0,0,bot.z),baseOf(bodyPose()))
 const legFrames=()=>{const base=robotBase();return sim.q.map((q,i)=>frames(i,q).map(m=>mul(base,m)))}
 function pass(prog,shadowPass){
  for(const o of scene.objects){
-  if(!o.visible||(shadowPass&&!o.cast)||(!shadowPass&&o.hide&&o.hide(eye)))continue
+  if(!o.visible)continue
+  if(shadowPass==='look'){if(o.hid||o.clear)continue}else if(shadowPass){if(!o.cast)continue}else if(o.hide&&(o.hid=!!o.hide(eye)))continue
   drawMesh(prog,o.mesh,o.model,o,o.rgb)
  }
  if(!bot.visible)return
@@ -204,14 +335,21 @@ function ray(x,y){
 }
 function draw(){
  camera()
- const d=Math.min(devicePixelRatio||1,2)
+ const d=Math.min(devicePixelRatio||1,2)*crisp
  for(const c of stage.querySelectorAll('canvas'))if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}
  gl.bindFramebuffer(gl.FRAMEBUFFER,shadowBuf);gl.viewport(0,0,SHADOW,SHADOW);gl.clear(gl.DEPTH_BUFFER_BIT)
  gl.useProgram(depth.p);gl.uniformMatrix4fv(depth.u('lightproj'),false,LP);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3);pass(depth,true);gl.disable(gl.POLYGON_OFFSET_FILL)
+ if(quality>0&&scene.objects.length)contact()
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height)
  const bg=lin(scene.sky).map(v=>Math.pow(v,1/2.2));gl.clearColor(bg[0],bg[1],bg[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ if(scene.objects.length){gl.disable(gl.DEPTH_TEST);gl.useProgram(backProg.p);gl.uniform3fv(backProg.u('sky'),lin(scene.sky));gl.bindVertexArray(emptyVao);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindVertexArray(null);gl.enable(gl.DEPTH_TEST)}
  gl.useProgram(main.p);gl.uniformMatrix4fv(main.u('viewproj'),false,VP);gl.uniformMatrix4fv(main.u('lightproj'),false,LP)
  gl.uniform3fv(main.u('eyepos'),eye);gl.uniform3fv(main.u('sun'),scene.sun);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadowTex);gl.uniform1i(main.u('shadow'),0)
+ const L=scene.lamps.slice(0,6);gl.uniform3fv(main.u('sky'),lin(scene.sky));for(const k of ['sunlight','skylight','floorlight'])gl.uniform3fv(main.u(k),scene[k]);gl.uniform1f(main.u('exposure'),scene.exposure);gl.uniform1i(main.u('best'),quality);gl.uniform2f(main.u('screen'),canvas.width,canvas.height)
+ const w=scene.panes;gl.uniform4fv(main.u('paneB'),w?[w.far,w.cols+w.rows/10,...(w.at||scene.centre).slice(0,2)]:[0,0,0,0]);if(w){gl.uniform4fv(main.u('paneA'),[w.u,w.z,w.w,w.h]);gl.uniform1f(main.u('paneK'),w.k)}
+ gl.uniform1i(main.u('lamps'),L.length);if(L.length){gl.uniform4fv(main.u('lampP'),L.flatMap(l=>[...l.p,l.reach??1800]));gl.uniform3fv(main.u('lampC'),L.flatMap(l=>lin(l.color||'#ffd9a0').map(v=>v*(l.power??1))))}
+ gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,half?half.b:noiseTex);gl.uniform1i(main.u('ao'),5);gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,noiseTex);gl.uniform1i(main.u('noises'),6)
+ gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,shadowTex);gl.bindSampler(7,plain);gl.uniform1i(main.u('depths'),7);gl.activeTexture(gl.TEXTURE0)
  pass(main,false)
  const fg=$('#overlay').getContext('2d');fg.setTransform(d,0,0,d,0,0);fg.clearRect(0,0,W,H)
  if(scene.showLabels){
@@ -294,8 +432,11 @@ let before=0,owed=0
 const one=()=>{if(app.job){const r=app.job.next();if(r.done)app.job=null};stepRobot(TICK);if(app.tick)app.tick(TICK)}
 /** Run the simulation ahead by s seconds without drawing (for tests). */
 const skip=s=>{for(let t=0;t<s;t+=TICK)one()}
+// Slower graphics chips: first a slightly coarser picture, then without the soft darkness. Not while a script is taking pictures.
+let slow=0,seen=0
+function pace(ms){if(navigator.webdriver||document.hidden||ms>400)return;if(++seen<40)return;slow+=((ms>30?1:0)-slow)*.03;if(slow>.75&&seen>120){seen=0;slow=0;if(crisp>.7)crisp*=.84;else if(quality>0)quality=0}}
 function loop(now){
- const dt=Math.min(.05,(now-before)/1000||0);before=now
+ const dt=Math.min(.05,(now-before)/1000||0);pace(now-before);before=now
  if(!app.paused){
   owed=Math.min(owed+dt*app.speed,.25);const until=performance.now()+13
   while(owed>=TICK&&performance.now()<until){
@@ -337,6 +478,7 @@ function start(){
 }
 if(gl)init()
 return {TICK,sub,add,mulS,dot,cross,len,norm,lin,ONE,box,roundBox,tube,cylinder,ring,cushion,normals,merge,facet,moved,put,upload,refresh,view,scene,project,ray,
- bot,teleport,stepRobot,robotBase,legFrames,wrap,mix,rein,drive,still,leanFor,reach,pitch,armPath,walk,wait,lean,freeLeg,arm,armVia,plantLeg,app,run,skip,start,zoom,buttons,stats,
+ bot,teleport,stepRobot,robotBase,legFrames,wrap,mix,rein,drive,still,leanFor,reach,pitch,armPath,walk,wait,lean,freeLeg,arm,armVia,plantLeg,app,run,skip,start,zoom,buttons,stats,MATS,SURFACE,get noises(){return noiseTex},
+ get quality(){return quality},set quality(v){quality=v},
  get finish(){return finish},set finish(v){finish=v}}
 })()

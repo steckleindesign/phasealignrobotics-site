@@ -1,9 +1,10 @@
 'use strict'
-// Bringing the slippers: a bedroom, a person on the edge of the bed and two slippers kicked off anywhere. Loaded after play3d.js and play3d-person.js.
+// Bringing the slippers: a bedroom, a person on the edge of the bed and two slippers kicked off anywhere. Loaded after play3d.js, play3d-person.js, play3d-decor.js,
+// play3d-decor-bed.js, play3d-decor-living.js and play3d-figure.js.
 // x along the bed, y towards the bed (it stands at y > -330), z up. mm, seconds, kg; so forces are in thousandths of a newton (mN).
 // The slippers are rigid bodies that slide, tip and tumble with friction. The robot is moved by the same gait and arm solver as on the other pages.
 const SLIPPERS=(()=>{
-const {box,roundBox,tube,cylinder,cushion,merge,view,scene,bot,app,TICK,mix,wrap}=P3
+const {box,roundBox,tube,cylinder,cushion,merge,moved:shifted,view,scene,bot,app,TICK,mix,wrap}=P3
 const live=!!gl,put=live?P3.put:(g,o={})=>({model:P3.ONE,visible:true,...o,paint(){}})
 const rnd=Math.random,G=9810
 const add=P3.add,sub=P3.sub,scl=P3.mulS,dot=P3.dot,cross=P3.cross,len=P3.len,norm=P3.norm
@@ -569,55 +570,70 @@ function slipperMeshes(side){
  return {sole,bed,up,rim:tube([...loop.filter((_,k)=>k%1===0)].concat([upper(k0,Math.PI/2)]).map(M),5.2,8,true)}
 }
 function build(){
- const FLOOR='#a9794f',WALL='#e8dccb',put_=(g,o)=>put(g,o)
- const plank=['#b08357','#a87b50','#b88b5f','#a07449'].map(c=>({c,g:[]}))
- for(let y=ROOM.y0-60;y<ROOM.y1;y+=132){let x=HALL.x0-60-rnd()*800;while(x<ROOM.x1+60){const l=800+rnd()*900,a=Math.max(x,HALL.x0-60),b=Math.min(x+l,ROOM.x1+60);if(b>a+4)plank[Math.floor(rnd()*4)].g.push(box([a+.8,y+.8,-12],[b-.8,y+131,0]));x+=l}}
- put(box([HALL.x0-60,ROOM.y0-60,-16],[ROOM.x1+60,ROOM.y1,-1.2]),{color:'#4c3524',cast:false});for(const p of plank)put(merge(p.g),{color:p.c,grain:[.0016,.03,.5],cast:false,shine:.12})
- put(roundBox([RUG.x0,RUG.y0,0],[RUG.x1,RUG.y1,RUG.h],5,2),{color:'#8f9d94',grain:[.25,.25,.25],shine:0,cast:false});put(roundBox([RUG.x0+60,RUG.y0+60,0],[RUG.x1-60,RUG.y1-60,RUG.h+.4],5,2),{color:'#cfc9b4',grain:[.25,.25,.25],shine:0,cast:false})
- for(const y of [RUG.y0+110,RUG.y1-128])put(box([RUG.x0+100,y,RUG.h],[RUG.x1-100,y+18,RUG.h+.8]),{color:'#b0745a',cast:false,shine:0})
- // walls
- const w=(lo,hi,hide)=>{put(box(lo,hi),{color:WALL,cast:false,shine:0,hide});solid(lo,hi)}
- w([ROOM.x0-80,ROOM.y1,0],[ROOM.x1+80,ROOM.y1+80,2400],e=>e[1]>ROOM.y1);w([ROOM.x1,ROOM.y0-80,0],[ROOM.x1+80,ROOM.y1,2400],e=>e[0]>ROOM.x1)
- w([ROOM.x0-80,ROOM.y0-80,0],[ROOM.x1,ROOM.y0,2400],e=>e[1]<ROOM.y0)
- w([ROOM.x0-80,DOOR[1],0],[ROOM.x0,ROOM.y1,2400],e=>e[0]<ROOM.x0);w([ROOM.x0-80,ROOM.y0,0],[ROOM.x0,DOOR[0],2400],e=>e[0]<ROOM.x0)
- put(box([ROOM.x0-80,DOOR[0],2040],[ROOM.x0,DOOR[1],2400]),{color:WALL,cast:false,shine:0,hide:e=>e[0]<ROOM.x0})
- w([HALL.x0-80,HALL.y0-80,0],[HALL.x0,HALL.y1+80,2400],e=>e[0]<HALL.x0||e[1]<-1900);w([HALL.x0,HALL.y1,0],[ROOM.x0-80,HALL.y1+80,2400],e=>e[1]>HALL.y1);w([HALL.x0,HALL.y0-80,0],[ROOM.x0-80,HALL.y0,2400],e=>e[1]<HALL.y0)
- const trim=[box([ROOM.x0,DOOR[1],0],[ROOM.x0+12,DOOR[1]+70,2110]),box([ROOM.x0,DOOR[0]-70,0],[ROOM.x0+12,DOOR[0],2110]),box([ROOM.x0,DOOR[0]-70,2040],[ROOM.x0+12,DOOR[1]+70,2110])];put(merge(trim),{color:'#f6f1e7',cast:false,hide:e=>e[0]<ROOM.x0})
- put(box([ROOM.x0+12,ROOM.y1-14,0],[ROOM.x1,ROOM.y1,90]),{color:'#f6f1e7',cast:false});put(box([ROOM.x1-14,ROOM.y0,0],[ROOM.x1,ROOM.y1,90]),{color:'#f6f1e7',cast:false,hide:e=>e[0]>ROOM.x1})
- // window with the morning behind it
- put(merge([box([-700,ROOM.y1-26,980],[620,ROOM.y1,1040]),box([-700,ROOM.y1-26,1960],[620,ROOM.y1,2010]),box([-700,ROOM.y1-26,980],[-650,ROOM.y1,2010]),box([570,ROOM.y1-26,980],[620,ROOM.y1,2010]),box([-62,ROOM.y1-22,980],[-22,ROOM.y1,2010])]),{color:'#fbf8f1',cast:false})
- put(box([-650,ROOM.y1-6,1040],[570,ROOM.y1-4,1960]),{color:'#d9ecf4',emit:.55,cast:false,shine:0})
- for(const x of [-960,700]){const g=[];for(let k=0;k<9;k++)g.push(cylinder([x+k*32,ROOM.y1-60+(k%2?12:0),760],[x+k*32,ROOM.y1-60+(k%2?12:0),2090],22,10));put(merge(g),{color:'#d3a37e',cast:false,shine:0,grain:[.05,.05,.004]})}
- // bed
- solid([BED.x0,BED.y0+14,0],[BED.x1,BED.y1,BED.z-10]);put(roundBox([BED.x0,BED.y0+14,0],[BED.x1,BED.y1,250],14),{color:'#8c7a68',grain:[.1,.1,.1],shine:0})
- put(roundBox([BED.x0+4,BED.y0,245],[BED.x1-4,BED.y1-4,BED.z],34),{color:'#f2ede2',shine:0});put(roundBox([BED.x1,BED.y0-20,0],[BED.x1+50,BED.y1,1010],16),{color:'#96683f',grain:[.5,.02,.002]})
- solid([BED.x1,BED.y0-20,0],[BED.x1+50,BED.y1,1010])
- for(const y of [-70+80,640])put(cushion([720,y+140,BED.z+72],[170,300,74],.5,.85,18),{color:'#fbf8f0',shine:0})
- put(cushion([-430,560,BED.z+46],[600,560,96],.32,.7,26),{color:'#7f95a3',grain:[.02,.02,.02],shine:0});put(cushion([-300,190,BED.z+58],[380,170,70],.5,.8,20),{color:'#8ba0ad',grain:[.02,.02,.02],shine:0});put(cushion([330,620,BED.z+30],[330,420,60],.4,.8,20),{color:'#8ba0ad',grain:[.02,.02,.02],shine:0})
- // bedside table with a lamp and a mug
- const nt=[1030,-300,1430,110];put(merge([box([nt[0],nt[1],440],[nt[2],nt[3],470]),box([nt[0]+15,nt[1]+15,250],[nt[2]-15,nt[3],440]),...[[nt[0]+15,nt[1]+15],[nt[2]-50,nt[1]+15],[nt[0]+15,nt[3]-35],[nt[2]-50,nt[3]-35]].map(([x,y])=>{solid([x,y,0],[x+35,y+35,250]);return box([x,y,0],[x+35,y+35,250])})]),{color:'#a4754a',grain:[.02,.3,.3]})
- solid([nt[0],nt[1],250],[nt[2],nt[3],470]);put(cylinder([1230,-302,345],[1230,-316,345],13,12),{color:'#2f2a26'})
- put(merge([cylinder([1290,-20,470],[1290,-20,486],70,24),cylinder([1290,-20,486],[1290,-20,700],8,12)]),{color:'#3a3430',shine:.3});put(cylinder([1290,-20,660],[1290,-20,850],115,28),{color:'#f0dfbd',emit:.12,shine:0});put(cylinder([1120,-190,470],[1120,-190,565],38,22),{color:'#c5573a',shine:.25})
- // chest of drawers on the east wall
- const cd=[1230,-1420,1650,-640];solid([cd[0],cd[1],0],[cd[2],cd[3],820]);put(roundBox([cd[0],cd[1],40],[cd[2],cd[3],820],8,2),{color:'#efe7d8',shine:.1,hide:e=>e[0]>ROOM.x1});put(box([cd[0]+20,cd[1]+20,0],[cd[2],cd[3]-20,42]),{color:'#5b4a3c',hide:e=>e[0]>ROOM.x1})
- {const g=[],h=[];for(let r=0;r<3;r++)for(let c=0;c<2;c++){const y0=cd[1]+20+c*380,z0=70+r*246;g.push(roundBox([cd[0]-12,y0,z0],[cd[0]+2,y0+362,z0+232],4,2));h.push(cylinder([cd[0]-12,y0+181,z0+128],[cd[0]-32,y0+181,z0+128],13,14))}put(merge(g),{color:'#f7f1e4',shine:.1,hide:e=>e[0]>ROOM.x1});put(merge(h),{color:'#9a6b41',shine:.3,hide:e=>e[0]>ROOM.x1})}
- // the chair, turned a little; its legs stay square so that the slippers meet simple shapes
- const [cx,cy]=CHAIR,cw=[];for(const [x,y] of [[-200,-205],[-200,205],[200,-205],[200,205]]){const b=[[cx+x-17,cy+y-17,0],[cx+x+17,cy+y+17,x>0?900:430]];solid(...b);cw.push(box(...b))}
- cw.push(box([cx+190,cy-205,840],[cx+212,cy+205,900]),box([cx+194,cy-205,640],[cx+208,cy+205,690]),box([cx-200,cy-212,380],[cx+200,cy-192,430]),box([cx-200,cy+192,380],[cx+200,cy+212,430]),box([cx-215,cy-190,380],[cx-195,cy+190,430]),box([cx+195,cy-190,380],[cx+215,cy+190,430]))
- put(merge(cw),{color:'#7d5534',grain:[.2,.2,.004]});solid([cx-225,cy-215,425],[cx+225,cy+230,455]);put(roundBox([cx-225,cy-215,428],[cx+225,cy+230,458],10,3),{color:'#8a5f3b',grain:[.02,.2,.2]})
- put(cushion([cx+130,cy+20,630],[60,180,165],.5,.7,16),{color:'#b9583f',grain:[.08,.08,.08],shine:0});put(cushion([cx-40,cy+40,482],[150,150,26],.5,.9,16),{color:'#e3d6bf',grain:[.1,.1,.1],shine:0})
- // wardrobe on the west wall, laundry basket, plant, hall mat
- solid([-1650,-300,0],[-1130,620,2000]);put(roundBox([-1650,-300,60],[-1130,620,2000],8,2),{color:'#b78d62',grain:[.2,.2,.0016]});put(box([-1650,-280,0],[-1150,600,62]),{color:'#463323'});put(merge([box([-1131,156,90],[-1128,162,1970]),cylinder([-1128,120,1000],[-1098,120,1000],9,12),cylinder([-1128,200,1000],[-1098,200,1000],9,12)]),{color:'#4b3523'})
- solid([-1540,-2500,0],[-1200,-2160,440]);put(cylinder([-1370,-2330,0],[-1370,-2330,430],168,30),{color:'#c7a573',grain:[.12,.12,.2],shine:0});put(cushion([-1370,-2330,430],[150,150,50],.9,.9,16),{color:'#e9e4da',shine:0});put(cushion([-1420,-2290,462],[80,60,30],.9,.9,12),{color:'#6e8aa0',shine:0})
- solid([1360,-2540,0],[1600,-2300,330]);put(cylinder([1480,-2420,0],[1480,-2420,300],118,28),{color:'#d9d2c4',shine:.1});{const g=[];for(let k=0;k<15;k++){const a=k*2.4,h=700+260*((k*.37)%1),r=130+190*((k*.61)%1);g.push(tube([[1480,-2420,290],[1480+Math.cos(a)*r*.4,-2420+Math.sin(a)*r*.4,h*.7],[1480+Math.cos(a)*r,-2420+Math.sin(a)*r,h]],7,6),cushion([1480+Math.cos(a)*r,-2420+Math.sin(a)*r,h],[75,75,16],1,1,7))}put(merge(g),{color:'#4e7f4f',shine:.1})}
- put(roundBox([-2500,-1880,0],[-1960,-1130,5],2,1),{color:'#6b5b4b',grain:[.3,.3,.3],shine:0,cast:false})
- put(merge([box([-1405,-520,0],[-1055,-300,6]),box([-1300,-306,6],[-1160,-300,70])]),{color:'#2b2f33',shine:.2})
- person.build();fixed=low()
- for(const s of slips){const g=slipperMeshes(s.side),c=[['sole',{color:'#3b3029',shine:.05}],['up',{color:'#5f8391',grain:[.09,.09,.09],shine:0}],['bed',{color:'#efe5d2',grain:[.12,.12,.12],shine:0}],['rim',{color:'#f5eddd',grain:[.3,.3,.3],shine:0}]];look.slips.push(c.map(([n,o])=>put(g[n],o)))}
- look.clip=put(merge([roundBox([-5,-7,-9],[-1,7,14],1.5,2),roundBox([1,-7,-9],[5,7,14],1.5,2),cylinder([0,-8,6],[0,8,6],3.2,10)]),{color:'#ff6a00',shine:.25});look.peg=put(merge([cylinder([49.6,0,58],[49.6,0,92],3,10),cylinder([49.6,0,58],[49.6,0,62],10,14),roundBox([95,-6,10],[104,6,22],2,2)]),{color:'#2b2f33',shine:.2})
- look.cord=put(tube([[0,0,0],[1,0,0],[2,0,0],[3,0,0],[4,0,0],[5,0,0],[6,0,0],[7,0,0],[8,0,0]],1.6,6),{color:'#e8622a',dynamic:true,shine:0})
- scene.centre=[-250,-900,300];scene.radius=2500;scene.sky=WALL;scene.sun=norm([-.62,-.5,.92])
+ const Q=DECOR,B=DECOR_BED,L=DECOR_LIVING,first=scene.objects.length,R=ROOM,OAK='#b98556',N=e=>e[1]>R.y1-10,E_=e=>e[0]>R.x1-10,W_=e=>e[0]<R.x0+10,S_=e=>e[1]<R.y0+10
+ // what the robot and the slippers cannot go through: these boxes are the plan of the room, everything drawn below fills them
+ for(const [lo,hi] of [[[R.x0-80,R.y1,0],[R.x1+80,R.y1+80,2400]],[[R.x1,R.y0-80,0],[R.x1+80,R.y1,2400]],[[R.x0-80,R.y0-80,0],[R.x1,R.y0,2400]],[[R.x0-80,DOOR[1],0],[R.x0,R.y1,2400]],[[R.x0-80,R.y0,0],[R.x0,DOOR[0],2400]],
+  [[HALL.x0-80,HALL.y0-80,0],[HALL.x0,HALL.y1+80,2400]],[[HALL.x0,HALL.y1,0],[R.x0-80,HALL.y1+80,2400]],[[HALL.x0,HALL.y0-80,0],[R.x0-80,HALL.y0,2400]],[[BED.x0,BED.y0+14,0],[BED.x1,BED.y1,BED.z-10]],[[BED.x1,BED.y0-20,0],[BED.x1+50,BED.y1,1010]]])solid(lo,hi)
+ // ---- the shell: honey-coloured boards, cream paper with a fine stripe over white panelling, the hall through the open doorway
+ Q.planks({x0:HALL.x0,y0:R.y0-1150,x1:R.x1+500,y1:R.y1,w:138,l:1500,color:'#c08f60',vary:.09,seed:7})
+ const wall={color:'#ecdfc9',h:2400,t:80,paper:'stripe',panel:820,panelColor:'#f6f1e6'},at_=v=>R.y1-v
+ Q.wall({...wall,from:[R.x1,R.y1],to:[R.x0,R.y1]});Q.wall({...wall,from:[R.x1,R.y0],to:[R.x1,R.y1]});Q.wall({...wall,from:[R.x0,R.y0],to:[R.x1,R.y0]});Q.wall({...wall,from:[R.x0,R.y1],to:[R.x0,R.y0],openings:[{a:at_(DOOR[1]),b:at_(DOOR[0]),z0:0,z1:2040}]})
+ const hall={color:'#a9b9b6',h:2400,t:80};Q.wall({...hall,from:[HALL.x0,HALL.y1],to:[HALL.x0,HALL.y0]});Q.wall({...hall,from:[R.x0-80,HALL.y1],to:[HALL.x0,HALL.y1]});Q.wall({...hall,from:[HALL.x0,HALL.y0],to:[R.x0-80,HALL.y0]})
+ Q.piece({hide:W_,cast:false},to=>{const p=[[0,0],[13,0],[18,8],[18,54],[12,66],[0,70]],x=R.x0,v=(y,s)=>roundBox([x,Math.min(y,y+s*72),0],[x+17,Math.max(y,y+s*72),2112],5,2);to(Q.M.trim,v(DOOR[1],1),v(DOOR[0],-1),roundBox([x,DOOR[0]-80,2040],[x+20,DOOR[1]+80,2118],6,2),roundBox([x,DOOR[0]-92,2112],[x+34,DOOR[1]+92,2134],6,2),box([x-80,DOOR[1]-3,0],[x,DOOR[1]+1,2040]),box([x-80,DOOR[0]-1,0],[x,DOOR[0]+3,2040]),box([x-80,DOOR[0],2037],[x,DOOR[1],2041]))})
+ Q.window({at:[-40,R.y1,980],w:1230,h:1040,curtains:'#e6b9a0',rod:'#b98556',view:'garden',drop:-930,hide:N,seed:5})
+ Q.rug({x0:RUG.x0,y0:RUG.y0,x1:RUG.x1,y1:RUG.y1,t:RUG.h-.8,style:'persian',c:['#e9dcc4','#7f9aa6','#c9745a','#d8b25c'],fringe:false,seed:4})
+ // ---- the bed, unmade: she has just got up
+ const bx=[BED.x0,BED.x1],y0=BED.y0,y1=BED.y1
+ B.base({lo:[bx[0],y0+14,0],hi:[bx[1],y1,252],style:'upholstered',color:'#8c9aa0',mat:'linen'});B.mattress({lo:[bx[0]+4,y0,245],hi:[bx[1]-4,y1-4,BED.z],color:'#f5f0e4',r:32})
+ B.headboard({at:[bx[1]+50,(y0-20+y1)/2,0],turn:-90,w:y1-y0+20,h:1010,t:50,z0:20,style:'wood',color:OAK})
+ for(const [y,a,c,t,k] of [[30,3,'#f8f4ea','#7f9aa6',4],[720,-4,'#f8f4ea','#7f9aa6',9]])for(const [m,g] of B.pillowParts(300,205,72,{color:c,trim:t,seed:k,dent:.3}))put(shifted(g,mul(mul(move(820,y,BED.z+190),turnZ(-90+a)),turnX(58))),m)
+ L.cushionAt({at:[690,360,BED.z-6],turn:-84,color:'#c9745a',mat:'velvet',s:360,lean:-24,seed:6})
+ {const D_={color:'#8ba6b3',mat:'cotton'},w=(x,y)=>9*Math.sin(x*.016+Math.sin(y*.009)*2.2)+7*Math.sin(y*.021+x*.012+1)+5*Math.sin((x+y)*.034+Math.sin(x*.02)*1.7)   // the duvet, pushed back towards the foot of the bed and the far side
+  Q.piece({},to=>{to(D_,B.softBox([bx[0]-16,y0+70,BED.z-6],[-295,y1-8,BED.z+74],36,(k,s,x,y,z)=>k===2&&s>0?w(x,y)+18*Math.exp(-(((x+375)/90)**2)):k<2?6*Math.sin((k?x:y)*.03+z*.05):0,34,15),B.softBox([-300,y1-520,BED.z-4],[560,y1-10,BED.z+64],32,(k,s,x,y)=>k===2&&s>0?w(y,x)*.9:4*Math.sin((x+y)*.03),36,16))
+   to({color:'#f4eee0',mat:'cotton'},B.softBox([-385,y0+78,BED.z+58],[-205,y1-500,BED.z+128],33,(k,s,x,y)=>k===2?8*Math.sin(y*.02+1)+6*Math.sin(y*.047+x*.02):5*Math.sin(y*.026+2),30,14))
+   to({color:'#c9745a',mat:'knit'},Q.sheet(20,70,(u,v)=>{const x=bx[0]+90+u*330+18*Math.sin(v*5),y=y0+75+v*(y1-y0-95);return [x,y,BED.z+83+Math.max(w(x,y),w(x,y)*.25)+2*Math.sin(u*9+v*4)-(v<.03||v>.97?6:0)-(u<.05||u>.95?4:0)]}))})}
+ // ---- the night table, lamp lit, with what one reaches for
+ const nt=[1030,-300,1430,110],oz=c=>Q.wood(c,Q.Z)
+ Q.piece({},to=>{const lg=[[nt[0]+15,nt[1]+15],[nt[2]-50,nt[1]+15],[nt[0]+15,nt[3]-35],[nt[2]-50,nt[3]-35]];for(const [x,y] of lg)solid([x,y,0],[x+35,y+35,250]);to(oz(OAK),lg.map(([x,y])=>roundBox([x,y,0],[x+35,y+35,254],7,2)))
+  to(Q.wood(OAK,Q.X),roundBox([nt[0],nt[1],446],[nt[2],nt[3],470],6,2),roundBox([nt[0]+15,nt[1]+22,250],[nt[2]-15,nt[3],446],5,2),roundBox([nt[0]+26,nt[1]+10,262],[nt[2]-26,nt[1]+24,436],4,2));to(Q.M.brass,shifted(Q.lathe(0,0,[[0,0],[7,0],[7,9],[13,15],[13,21],[0,25]],24),mul(move(1230,nt[1]+10,349),turnX(90))))})
+ solid([nt[0],nt[1],250],[nt[2],nt[3],470])
+ Q.tableLamp({at:[1290,-10,470],h:400,on:true,color:'#7f9aa6'});Q.mug({at:[1120,-190,470],color:'#c9745a',drink:'#6b4128',turn:200});B.bellClock({at:[1345,-205,470],turn:-18,r:40,color:'#d8b25c',time:[7,25]});Q.bookStack({at:[1130,0,470],turn:10,n:2,scale:.85,seed:5,colors:['#5f7f8c','#e9dcc4']});L.glasses({at:[1236,-215,470],turn:35})
+ // ---- the chest of drawers, a mirror over it
+ const cd=[1230,-1420,1650,-640];solid([cd[0],cd[1],0],[cd[2],cd[3],820]);const mid=(cd[1]+cd[3])/2
+ Q.cabinet({at:[(cd[0]+cd[2])/2,mid,0],turn:-90,w:cd[3]-cd[1],d:cd[2]-cd[0],h:820,rows:[['d','d'],['d'],['d']],legs:40,color:'#f3ecdd',mat:'paint',hide:E_});Q.picture({at:[R.x1,mid,1480],turn:-90,w:560,h:680,art:'abstract',colors:['#c9745a','#d8b25c','#7f9aa6','#5b6b7a'],frame:OAK,hide:E_,seed:4})
+ Q.flowers({at:[1480,mid+250,820],h:360,color:'#7f9aa6',c:['#f3efe2','#e9a58c','#c9745a'],seed:6,hide:E_});Q.tray({at:[1440,mid-60,820],turn:80,w:300,d:180,color:'#8a5f3b',hide:E_});Q.candle({at:[1440,mid-10,829],r:28,h:62,glass:'#e9dcc4',hide:E_});B.folded({at:[1440,mid-265,820],turn:-90,hide:E_})
+ // ---- the chair: the same four square legs as before, now with a woven seat, spindles and a cardigan over its back
+ const [cx,cy]=CHAIR,legs_=[[-200,-205],[-200,205],[200,-205],[200,205]].map(([x,y])=>[[cx+x-17,cy+y-17,0],[cx+x+17,cy+y+17,x>0?900:430]]);for(const b of legs_)solid(...b);solid([cx-225,cy-215,425],[cx+225,cy+230,455])
+ Q.piece({},to=>{const z=oz('#8a5f3b'),y=Q.wood('#8a5f3b',Q.Y),x=Q.wood('#8a5f3b',Q.X);to(z,legs_.map(([a,b])=>roundBox(a,b,6,2)),[1,2,3,4,5].map(k=>cylinder([cx+201,cy-205+k*68.3,690],[cx+201,cy-205+k*68.3,850],7.5,12)));to(y,roundBox([cx+186,cy-222,838],[cx+216,cy+222,902],10,3),roundBox([cx+191,cy-200,652],[cx+211,cy+200,692],8,2),roundBox([cx-214,cy-190,384],[cx-190,cy+190,432],5,2),roundBox([cx+190,cy-190,384],[cx+214,cy+190,432],5,2),roundBox([cx-208,cy-190,170],[cx-192,cy+190,192],6,2));to(x,roundBox([cx-190,cy-214,384],[cx+190,cy-190,432],5,2),roundBox([cx-190,cy+190,384],[cx+190,cy+214,432],5,2),roundBox([cx-190,cy-212,210],[cx+190,cy-198,232],6,2),roundBox([cx-190,cy+198,210],[cx+190,cy+212,232],6,2))
+  to({color:'#dcc49a',mat:'wicker'},Q.puff([cx-222,cy-213,428],[cx+186,cy+226,458],12,1,4,.6,14))})
+ Q.throwOver({at:[cx+201,cy-20,0],turn:90,x0:-165,x1:165,path:[[-30,560],[-27,800],[-23,884],[-12,908],[0,911],[12,908],[23,884],[27,800],[30,660]],color:'#d8b25c',seed:7});L.cushionAt({at:[cx-30,cy+15,452],turn:-90,color:'#7f9aa6',s:330,t:110,lean:-62,seed:8})
+ // ---- wardrobe, washing basket, a plant in the corner
+ solid([-1650,-300,0],[-1130,620,2000]);B.wardrobe({at:[-1392,160,0],turn:90,w:916,d:514,h:2000,color:'#c79a68',mat:'oak',hide:W_})
+ solid([-1540,-2500,0],[-1200,-2160,440]);Q.basket({at:[-1370,-2330,0],r:164,h:400,color:'#c7a573'});Q.piece({at:[-1370,-2330,330]},to=>{to({color:'#f1ebde',mat:'cotton'},Q.puff([-120,-125,0],[70,90,86],34,16,5,7));to({color:'#6e8aa0',mat:'denim'},Q.puff([-40,-60,30],[126,110,104],30,14,8,7));to({color:'#c9745a',mat:'knit'},Q.puff([-130,10,46],[10,126,112],28,14,9,7))})
+ solid([1360,-2540,0],[1600,-2300,330]);Q.plant({at:[1480,-2420,0],kind:'monstera',h:1180,r:117,potH:300,color:'#e2d6be',potMat:'ceramic',seed:2})
+ // ---- on the walls
+ Q.picture({at:[-1150,R.y1,1560],w:380,h:500,art:'leaf',frame:OAK,colors:['#7f9aa6','#c9745a','#8fa57c','#5b6b7a'],hide:N});Q.picture({at:[1240,R.y1,1500],w:420,h:540,art:'hills',frame:OAK,hide:N})
+ for(const [y,z,w,h,a] of [[-250,1500,360,460,'fruit'],[210,1560,300,380,'lines']])Q.picture({at:[R.x1,y,z],turn:-90,w,h,art:a,frame:OAK,hide:E_});Q.radiator({at:[-40,R.y1,0],w:1000,h:560,hide:N});Q.socket({at:[R.x1,-560,300],turn:-90,hide:E_});Q.socket({at:[R.x0,-960,1080],turn:90,kind:'switch',hide:W_})
+ // ---- the hall
+ Q.rug({x0:-2500,y0:-1880,x1:-1960,y1:-1130,t:4.2,style:'stripes',c:['#8f7a5e','#e4d8c0','#5b6b7a','#c9745a'],fringe:false});const HW=e=>e[0]<HALL.x0+10
+ Q.piece({at:[HALL.x0,-1500,1650],turn:90,hide:HW,cast:false},to=>{to(Q.wood(OAK,Q.X),roundBox([-360,-20,-45],[360,0,45],7,2));to(Q.M.brass,...[-270,-90,90,270].map(x=>tube([[x,-16,0],[x,-58,-6],[x,-72,24]],5.5,8)));to({color:'#5b6b7a',mat:'wool'},Q.puff([-370,-104,-900],[-160,-22,-6],34,10,3,7));to({color:'#d8b25c',mat:'cotton'},Q.puff([-6,-96,-780],[186,-22,-6],30,9,8,7));to({color:'#c9745a',mat:'knit'},Q.puff([236,-78,-620],[306,-30,-2],20,5,5,5))})
+ Q.picture({at:[HALL.x0,-2000,1560],turn:90,w:300,h:400,art:'abstract',frame:'brass',colors:['#c9745a','#d8b25c','#7f9aa6','#5b6b7a'],hide:HW});B.sconce({at:[HALL.x0,-1010,1700],turn:90,on:true,hide:HW})
+ // ---- where the robot lives: a flat charging plate with a back
+ Q.piece({},to=>{to({color:'#ebe8df',mat:'plastic'},roundBox([-1405,-520,0],[-1055,-300,6],2.6,2),Q.puff([-1300,-306,2],[-1160,-300.2,70],2.5,.2,2,.1));to({color:'#43494c',mat:'rubber'},roundBox([-1340,-508,5],[-1120,-330,6.4],.6,1));to(Q.M.brass,...[-1,1].map(s=>roundBox([-1230+s*26-9,-440,5.6],[-1230+s*26+9,-400,7],.6,1)));to({color:'#58d08a',mat:'flat',emit:.9,cast:false},roundBox([-1238,-307,52],[-1222,-305.6,55],.5,1))})
+ sitting();fixed=low();L.join(first)
+ for(const s of slips){const g=slipperMeshes(s.side),st=[];for(let k=0;k<NL;k++)st.push(mirror([LOOP[k][0]*1.004,LOOP[k][1]*1.012,ZS+5],s.side))
+  const c=[[g.sole,{color:'#4a3a2f',mat:'rubber'}],[g.up,{color:'#5b8494',mat:'wool'}],[g.bed,{color:'#efe5d2',mat:'fur'}],[g.rim,{color:'#f5eddd',mat:'fur'}],[merge([tube(LOOP.map(p=>mirror([p[0]*1.006,p[1]*1.02,ZS-1],s.side)),2.6,6,true)]),{color:'#c9a77c',mat:'cloth'}],[merge(B.stitches([...st,st[0]],6,4,.7)),{color:'#e9dcc4',mat:'cotton',cast:false}]];look.slips.push(c.map(([m,o])=>put(m,o)))}
+ look.clip=put(merge([roundBox([-5,-7,-9],[-1,7,14],1.8,3),roundBox([1,-7,-9],[5,7,14],1.8,3),cylinder([0,-8,6],[0,8,6],3.2,16),...[-4,0,4].flatMap(z=>[-1,1].map(s=>roundBox([s*5-.6,-5,z-.8],[s*5+.6,5,z+.8],.4,1)))]),{color:'#ff6a00',mat:'gloss',rough:.3});look.peg=put(merge([cylinder([49.6,0,58],[49.6,0,92],3,16),Q.lathe(49.6,0,[[0,58],[10,58],[10,60.5],[8.5,62],[0,62]],24),roundBox([95,-6,10],[104,6,22],2.4,3)]),{color:'#2b2f33',mat:'plastic'})
+ look.cord=put(tube([[0,0,0],[1,0,0],[2,0,0],[3,0,0],[4,0,0],[5,0,0],[6,0,0],[7,0,0],[8,0,0]],1.6,6),{color:'#e8622a',mat:'cotton',dynamic:true})
+ scene.centre=[-250,-900,300];scene.radius=2500;scene.sky='#e8dfcf';scene.sun=norm([-.62,-.5,.92]);scene.sunlight=[1.12,1.03,.90];Q.sunbeam({u:80,z:820,w:1500,h:1150,far:1900,k:.42})
+ scene.lamps.push({p:[1290,-10,740],color:'#ffd49a',power:.7,reach:1100},{p:[HALL.x0+130,-1010,1760],color:'#ffd9a4',power:.9,reach:1700})
  scene.labels=[{text:'Left slipper',p:()=>add(slips[0].c,[0,0,40]),dx:24,dy:-50},{text:'Right slipper',p:()=>add(slips[1].c,[0,0,40]),dx:-120,dy:-50},{text:'Rug: more friction',p:[RUG.x1-60,RUG.y0+120,RUG.h],dx:40,dy:30},{text:'Chair',p:[CHAIR[0]+200,CHAIR[1]+200,250],dx:50,dy:-30},{text:'Clip on a cord',p:()=>clipPos(),dx:30,dy:-70},{text:'Hallway',p:[-2100,-1400,0],dx:-30,dy:-60}]
+}
+/** The person on the edge of the bed. What the robot keeps clear of is `person` (play3d-person.js); the figure drawn sits on the same joints, its feet in the same place. */
+function sitting(){
+ const K=.95,z=BED.z,u=(x,y,h)=>[x/K,y/K,(h+z)/K],w=FIGURE.make({top:'cardigan',shirt:'#c97f6b',bottom:'pyjama',trousers:'#6c8298',piping:'#e9e2d2',socks:'#efe9dc',sockTip:'#7f9aa6',hairStyle:'bun',hair:'#c9c5bd',glasses:true,age:.7,skin:FIGURE.TONES.sand,smile:.9,gaze:[0,-12]});w.build()
+ w.pose({at:u(0,14,100),up:norm([0,.10,1]),lat:[1,0,0],upC:norm([0,.13,1]),latC:[1,0,0],upH:norm([0,-.13,1]),latH:[1,0,0],hands:[1,-1].map(s=>({to:u(s*118,-205,170),pole:[s*.9,.45,-.35],dir:norm([-s*.35,-.92,-.10]),palm:[0,0,-1]})),feet:[1,-1].map(s=>({to:u(s*128,-455,78-z),pole:[s*.08,-1,.6],dir:norm([s*.06,-1,-.30])}))})
+ w.place([K,0,0,0,0,K,0,0,0,0,K,0,...SEATED.slice(0,2),0,1]);return w
 }
 const mat=(R,c)=>[R[0],R[1],R[2],0,R[3],R[4],R[5],0,R[6],R[7],R[8],0,c[0],c[1],c[2],1]
 function show(){
@@ -629,7 +645,7 @@ function show(){
 }
 
 // ---- the page
-const VIEWS={Room:{az:-104,el:27,dist:5200,at:[-60,-1080,290]},'At the feet':{az:-112,el:22,dist:1750,at:[20,-830,120]},'From the hallway':{az:-150,el:20,dist:4600,at:[-500,-1200,250]},'From the bed':{az:78,el:38,dist:3700,at:[0,-1250,100]},'From above':{az:-90,el:86,dist:5200,at:[-300,-1200,0]}}
+const VIEWS={Room:{az:-104,el:27,dist:5200,at:[-60,-1080,290]},'At the feet':{az:-116,el:19,dist:2550,at:[40,-720,200]},'From the hallway':{az:-150,el:20,dist:4600,at:[-500,-1200,250]},'From the bed':{az:78,el:38,dist:3700,at:[0,-1250,100]},'From above':{az:-90,el:86,dist:5200,at:[-300,-1200,0]}}
 const cam={follow:false,shown:0}
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 function marks(){

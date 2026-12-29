@@ -599,7 +599,8 @@ app.tick=dt=>{
 }
 // ================= the picture on the screen: its own renderer, because one mesh holds all tiles and the light goes from night to morning =================
 const {norm,sub,add,mulS,dot:dot3,cross}=P3
-const mine=[],put=(g,color,o={})=>{const q={mesh:P3.upload(g,o.dynamic),model:P3.ONE,visible:true,cast:true,grain:[0,0,0],shine:.06,emit:0,...o};q.rgb=srgb(color);q.paint=c=>{q.rgb=srgb(c)};mine.push(q);return q}
+// Things are made with P3.put (so they have its materials) and then kept in a list of this page's own. adopt: takes over what the DECOR pieces have put into the scene.
+const mine=[],put=(g,color,o={})=>{const q=P3.put(g,{shine:.06,...o,color});scene.objects.pop();mine.push(q);return q},adopt=()=>{const l=scene.objects.splice(0);mine.push(...l);return l}
 const srgb=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)/255)
 const persp_=(tx,ty,n,f)=>[1/tx,0,0,0,0,1/ty,0,0,0,0,(f+n)/(n-f),-1,0,0,2*f*n/(n-f),0],ortho_=(rx,ry,n,f)=>[1/rx,0,0,0,0,1/ry,0,0,0,0,-2/(f-n),0,0,0,-(f+n)/(f-n),1]
 const look_=(e,t,u_)=>{const f=norm(sub(t,e)),s=norm(cross(f,u_)),u=cross(s,f);return [s[0],u[0],-f[0],0,s[1],u[1],-f[1],0,s[2],u[2],-f[2],0,-dot3(s,e),-dot3(u,e),dot3(f,e),1]}
@@ -617,49 +618,75 @@ function shine(dt){const to=LIGHTS[mood],k=1-Math.exp(-dt/.9),go=(a,b)=>a.map((v
 let pMain,pDepth,bodyParts;const maps={}
 function prog(vs,fs){const p=gl.createProgram();for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const s=gl.createShader(type);gl.shaderSource(s,'#version 300 es\n'+src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(p,s)}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};return {p,u:n=>u[n]??(u[n]=gl.getUniformLocation(p,n))}}
 function initLight(){
- pMain=prog(`layout(location=0) in vec3 vertex; layout(location=1) in vec3 normal; layout(location=3) in vec3 tint;
- uniform mat4 model,vp; uniform float unit; out vec3 p,n,o; out vec3 c0;
- void main(){o=vertex*unit;vec4 w=model*vec4(o,1.);p=w.xyz;n=mat3(model)*normal;c0=tint;gl_Position=vp*w;}`,`precision highp float; precision highp sampler2DShadow;
- in vec3 p,n,o,c0; out vec4 pixel;
- uniform vec3 color,eyepos,sun,grain,hi,lo,keyC,lampC,lampP,botP,botD; uniform float smoothed,emit,shine,botL,tiles; uniform mat4 sunM,lampM; uniform sampler2DShadow sunS,lampS;
- float hash(vec3 q){return fract(sin(dot(q,vec3(127.1,311.7,74.7)))*43758.5453);}
- float noise(vec3 q){vec3 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);
-  return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
- float seen(sampler2DShadow s,mat4 m,vec3 q,float e,float b){vec4 l=m*vec4(q,1.);if(l.w<=0.)return 1.;vec3 c=l.xyz/l.w*.5+.5;if(c.x<0.||c.x>1.||c.y<0.||c.y>1.||c.z>1.)return 1.;float v=0.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)v+=texture(s,vec3(c.xy+vec2(x,y)*e,c.z-b));return v/9.;}
+ pMain=prog(`layout(location=0) in vec3 vertex; layout(location=1) in vec3 normal; layout(location=2) in vec2 uv; layout(location=3) in vec3 tint;
+ uniform mat4 model,vp; uniform float unit,tiles; out vec3 p,n,o,no; out vec2 t; out vec3 c0; flat out float id;
+ void main(){o=vertex*unit;vec4 w=model*vec4(o,1.);p=w.xyz;n=mat3(model)*normal;no=normal;t=uv;c0=tint;id=tiles>.5?float(gl_VertexID/12):0.;gl_Position=vp*w;}`,`precision highp float; precision highp sampler2DShadow;
+ in vec3 p,n,o,no,c0; in vec2 t; flat in float id; out vec4 pixel;
+ uniform vec3 color,eyepos,sun,grain,hi,lo,keyC,lampC,lampP,botP,botD; uniform float smoothed,emit,botL,tiles,byuv; uniform vec4 mA,mB; uniform vec2 screen; uniform mat4 sunM,lampM; uniform sampler2DShadow sunS,lampS; uniform sampler2D noises,ao;
+ const vec2 DISC[12]=vec2[](vec2(-.326,-.406),vec2(-.840,-.074),vec2(-.696,.457),vec2(-.203,.621),vec2(.962,-.195),vec2(.473,-.480),vec2(.519,.767),vec2(.185,-.893),vec2(.507,.064),vec2(.896,.412),vec2(-.322,-.933),vec2(-.792,-.598));
+ vec4 N4(vec2 q){return texture(noises,q);}
+ float seen(sampler2DShadow s,mat4 m,vec3 q,float e,float b){vec4 l=m*vec4(q,1.);if(l.w<=0.)return 1.;vec3 c=l.xyz/l.w*.5+.5;if(c.x<0.||c.x>1.||c.y<0.||c.y>1.||c.z>1.)return 1.;
+  float an=6.283*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))),v=0.;mat2 R=mat2(cos(an),sin(an),-sin(an),cos(an));for(int i=0;i<12;i++)v+=texture(s,vec3(c.xy+R*DISC[i]*e,c.z-b));return v/12.;}
+ vec3 room(vec3 R,float r){                                  // what a glaze mirrors: floor, walls, ceiling, the window, and the lamp as a warm spot
+  vec3 c=mix(lo*.75,mix(lo,hi,.7),smoothstep(-.25,.2,R.z));c=mix(c,hi*1.2,smoothstep(.25,.95,R.z));
+  float w=.05+r*.55,win=smoothstep(.55+w,.55-w,abs(R.y+.15))*smoothstep(.40+w,.40-w,abs(R.z-.42))*step(R.x,0.);win*=1.-smoothstep(.03,.0,abs(R.y+.15))*(1.-r)*.8;return c+(keyC*1.3+hi*.8)*win*(1.-.75*r);}
+ float ggx(vec3 N,vec3 V,vec3 L,float r,float nv){vec3 H=normalize(L+V);float al=r*r,nh=max(dot(N,H),0.),d=nh*nh*(al*al-1.)+1.,D=al*al/(3.1416*d*d+1e-5);return min(D*.25/mix(nv*max(dot(N,L),0.)+.02,1.,al*.5+.3),24.);}
  void main(){
   vec3 V=normalize(eyepos-p),N=smoothed>.5?normalize(n):normalize(cross(dFdx(p),dFdy(p)));if(dot(N,V)<0.)N=-N;
-  vec3 c=pow(tiles>.5?c0:color,vec3(2.2));
-  if(grain.x+grain.y+grain.z>0.)c*=.84+.22*(noise(o*grain)*.65+noise(o*grain*2.7)*.35);
-  if(tiles>.5)c*=.93+.14*noise(p*.55);
-  vec3 l=mix(lo,hi,.5+.5*N.z);
-  float k=max(dot(N,sun),0.);if(k>0.)k*=seen(sunS,sunM,p+N*3.,1.5/2048.,.0009);
-  l+=keyC*k*1.15;vec3 sp=keyC*k*pow(max(dot(N,normalize(sun+V)),0.),40.);
-  vec3 d=lampP-p;float r=length(d);d/=r;float a=max(dot(N,d),0.)*(.28+.72*smoothstep(.12,.62,d.z));if(a>0.)a*=seen(lampS,lampM,p+N*3.,1.4/1024.,.00035);
-  vec3 L=lampC*a*1.75e6/(r*r+4.5e5);l+=L;sp+=L*.22*pow(max(dot(N,normalize(d+V)),0.),90.);
-  d=botP-p;r=length(d);d/=r;a=max(dot(N,d),0.)*smoothstep(.45,.9,dot(-d,botD))*botL*9e3/(r*r+4e3);l+=vec3(1.,.86,.66)*a;
-  l=c*l+sp*shine+c*emit;l=l/(1.+l*.22);pixel=vec4(pow(l,vec3(1./2.2)),1.);}`)
+${P3.SURFACE}  if(tiles>.5){                                            // glazed clay: every tile a little differently tilted and fired, the glaze pooled and thin at the edges
+   vec4 q=N4(vec2(id*.137+.21,id*.0713)),g=N4(p.xy/34.+id*.37);c=pow(c0,vec3(2.2));float flat_=smoothstep(.75,.98,Ng.z);c*=.86+.20*q.a+.10*(g.r-.5);c=mix(c*vec3(.80,.77,.74),c,.35+.65*flat_);c+=.018*g.a;
+   N=normalize(Ng+flat_*vec3((q.r-.5)*.10+(N4(p.xy/21.).r-.5)*.09,(q.g-.5)*.10+(N4(p.yx/21.+.4).r-.5)*.09,0.));rough=.10+.14*q.b*q.b+.05*g.g;cav=1.;}
+  float occ=texture(ao,gl_FragCoord.xy/screen).r,metal=mB.x,sheen=mB.y,nv=max(dot(N,V),.001);rough=clamp(rough,.05,1.);
+  vec3 up=mix(lo,hi,.5+.5*N.z),F0=mix(vec3(tiles>.5?.05:.04),c,metal),F=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.);vec3 aoc=mix(vec3(occ),pow(vec3(occ),vec3(1.)-c*.45),.8);
+  float fg=max(dot(Ng,sun),0.),k1=max(dot(N,sun),0.);if(fg>0.)k1*=seen(sunS,sunM,p+Ng*3.,2.2/2048.,.0009);else k1=0.;
+  vec3 dif=up*aoc*cav+keyC*k1*1.12*mix(1.,occ,.35),spec=room(reflect(-V,N),rough)*F*mix(1.,occ,.8)*(1.-.55*rough)+keyC*k1*ggx(N,V,sun,rough,nv)*F;
+  vec3 d=lampP-p;float r=length(d);d/=r;float a1=max(dot(N,d),0.)*(.28+.72*smoothstep(.12,.62,d.z));if(a1>0.)a1*=seen(lampS,lampM,p+Ng*3.,2.2/1024.,.00035);
+  vec3 L=lampC*a1*1.75e6/(r*r+4.5e5);dif+=L*mix(1.,occ,.3);spec+=L*ggx(N,V,d,max(rough,.16),nv)*F*(tiles>.5?2.6:.9);
+  d=botP-p;r=length(d);d/=r;a1=max(dot(N,d),0.)*smoothstep(.45,.9,dot(-d,botD))*botL*9e3/(r*r+4e3);dif+=vec3(1.,.86,.66)*a1;spec+=vec3(1.,.86,.66)*a1*ggx(N,V,d,max(rough,.2),nv)*F*.5;
+  vec3 l=c*(1.-metal*.92)*dif+spec+c*emit;l+=sheen*c*pow(1.-nv,3.)*(up*occ+keyC*k1*.6)*.9;
+  float Y=dot(l,vec3(.2126,.7152,.0722));l=max(mix(vec3(Y),l,.96),0.);l=mix(l,.55+.45*(1.-exp(-(l-.55)/.45)),step(.55,l));l=mix(l,l*l*(3.-2.*l),.18*step(l,vec3(1.)));
+  pixel=vec4(pow(max(l,0.),vec3(1./2.2))+(fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5)/255.,1.);}`)
+ // soft darkness where things meet, from a depth picture of the scene (as in play3d.js)
+ const quad='out vec2 q; void main(){q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;gl_Position=vec4(q*2.-1.,0.,1.);}'
+ maps.ao=prog(quad,`precision highp float; in vec2 q; uniform sampler2D z; uniform vec4 pr; uniform float radius; out vec4 o; float far(float d){return pr.w/(d*2.-1.+pr.z);} vec3 P(vec2 u){float d=far(texture(z,u).r);return vec3((u*2.-1.)*pr.xy*d,-d);}
+ void main(){float raw=texture(z,q).r;if(raw>=1.){o=vec4(1);return;}vec2 px=1./vec2(textureSize(z,0));vec3 p=P(q),l=P(q-vec2(px.x,0)),r=P(q+vec2(px.x,0)),b=P(q-vec2(0,px.y)),t=P(q+vec2(0,px.y)),dx=abs(l.z-p.z)<abs(r.z-p.z)?p-l:r-p,dy=abs(b.z-p.z)<abs(t.z-p.z)?p-b:t-p,N=normalize(cross(dx,dy));
+  float an=6.283*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))),s=0.;for(int k=0;k<2;k++){float R=k==0?radius:radius*.2,sr=R/(-p.z)/pr.y*.5;for(int i=0;i<9;i++){float f=(float(i)+.5)/9.,g=an+float(i)*2.4+float(k);vec2 u=q+vec2(cos(g)*pr.y/pr.x,sin(g))*sr*f;vec3 v=P(u)-p;float d2=dot(v,v),vn=dot(v,N);s+=max(vn-.00024*-p.z-R*.02,0.)/(sqrt(d2)+1e-3)*smoothstep(R*R,0.,d2)*(k==0?1.:.8);}}
+  o=vec4(pow(clamp(1.-s/18.*4.2,0.,1.),1.5));}`)
+ maps.blur=prog(quad,`precision highp float; in vec2 q; uniform sampler2D z,a; uniform vec4 pr; out vec4 o; float far(float d){return pr.w/(d*2.-1.+pr.z);}
+ void main(){vec2 px=1./vec2(textureSize(a,0));float d=far(texture(z,q).r),s=0.,w=0.;for(int x=-2;x<=2;x++)for(int y=-2;y<=2;y++){vec2 u=q+vec2(x,y)*px;float e=exp(-abs(far(texture(z,u).r)-d)/(d*.006+1.));s+=texture(a,u).r*e;w+=e;}o=vec4(s/w);}`)
+ maps.none=gl.createVertexArray()
  pDepth=prog(`layout(location=0) in vec3 vertex; uniform mat4 model,vp; uniform float unit; void main(){gl_Position=vp*model*vec4(vertex*unit,1.);}`,`precision highp float; void main(){}`)
  for(const [k,s] of [['sun',2048],['lamp',1024]]){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,s,s);for(const [a,b] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]])gl.texParameteri(gl.TEXTURE_2D,a,b)
   const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,t,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);maps[k]={t,f,s}}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null)
- const graphite={'#bd7558':'#41464b','#484644':'#303439','#e6cfaf':'#595f65','#b04a29':'#697077'};bodyParts=robot.meshes.map(([name,c,s],i)=>{const m=P3.upload({p:cpu[i].v,i:cpu[i].f});m.colors=[c,s,graphite[c]??c].map(srgb);return m})
+ const graphite={'#bd7558':'#41464b','#484644':'#303439','#e6cfaf':'#595f65','#b04a29':'#697077'};bodyParts=robot.meshes.map(([name,c,s],i)=>{const m=P3.upload({p:cpu[i].v,i:cpu[i].f});m.colors=[c,s,graphite[c]??c].map(P3.lin);m.surface=/hip|knee|foot|micro|cam_tool|chip/.test(name)?[[4,.2,.12,.40],[0,0,1,0]]:/rim|horn/.test(name)?[[0,1,0,.30],[1,0,1,0]]:/shoe|boot|fpad/.test(name)?[[4,.3,.6,.92],[0,0,1,0]]:/lens/.test(name)?[[0,1,0,.06],[0,0,1,0]]:[[4,.28,.55,.72],[0,.1,1,0]];return m})
 }
 const NO=[0,0,0],brick=robot.meshes.findIndex(m=>m[0]==='brick')
+/** Pictures of the size of the canvas for the soft darkness: depth, and two at half size. */
+function sized(w,h){
+ if(maps.w===w&&maps.h===h)return;for(const n of ['dt','a0','a1'])if(maps[n])gl.deleteTexture(maps[n]);for(const n of ['df','f0','f1'])if(maps[n])gl.deleteFramebuffer(maps[n]);maps.w=w;maps.h=h;maps.hw=Math.ceil(w/2);maps.hh=Math.ceil(h/2)
+ const tex=(f,W,H)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,f,W,H);const s=f===gl.RGBA8?gl.LINEAR:gl.NEAREST;for(const [a,b] of [[gl.TEXTURE_MIN_FILTER,s],[gl.TEXTURE_MAG_FILTER,s],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);return t},buf=(at_,t)=>{const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,at_,gl.TEXTURE_2D,t,0);if(at_===gl.DEPTH_ATTACHMENT){gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)}return f}
+ maps.dt=tex(gl.DEPTH_COMPONENT24,w,h);maps.a0=tex(gl.RGBA8,maps.hw,maps.hh);maps.a1=tex(gl.RGBA8,maps.hw,maps.hh);maps.df=buf(gl.DEPTH_ATTACHMENT,maps.dt);maps.f0=buf(gl.COLOR_ATTACHMENT0,maps.a0);maps.f1=buf(gl.COLOR_ATTACHMENT0,maps.a1);gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+}
 function passN(q,which,eye_){
- const one=(m,model,o,rgb_)=>{gl.uniformMatrix4fv(q.u('model'),false,model);gl.uniform1f(q.u('unit'),m.unit??1);if(q===pMain){gl.uniform3fv(q.u('color'),rgb_);gl.uniform1f(q.u('smoothed'),m.smooth?1:0);gl.uniform3fv(q.u('grain'),o?o.grain:NO);gl.uniform1f(q.u('emit'),o?o.emit:0);gl.uniform1f(q.u('shine'),o?o.shine:.16)}gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.count,m.type,0)}
- for(const o of mine){if(!o.visible||(which?!o.cast||(o.only&&o.only!==which):o.only||(o.hide&&o.hide(eye_))))continue;one(o.mesh,o.model,o,o.rgb)}
+ const one=(m,model,o,rgb_)=>{gl.uniformMatrix4fv(q.u('model'),false,model);gl.uniform1f(q.u('unit'),m.unit??1);if(q===pMain){gl.uniform3fv(q.u('color'),rgb_);gl.uniform1f(q.u('smoothed'),m.smooth?1:0);gl.uniform3fv(q.u('grain'),o?o.grain:NO);gl.uniform1f(q.u('emit'),o?o.emit:0);gl.uniform1f(q.u('byuv'),o&&o.byuv?1:0);const S=o?o.surface:m.surface;gl.uniform4fv(q.u('mA'),S[0]);gl.uniform4fv(q.u('mB'),S[1])}gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.count,m.type,0)}
+ for(const o of mine){if(!o.visible||(which&&which!=='eye'?!o.cast||(o.only&&o.only!==which):o.only||(o.hide&&o.hide(eye_))))continue;one(o.mesh,o.model,o,o.rgb)}
  const base=P3.robotBase(),f=sim.q.map((j,i)=>frames(i,j));for(const [id,i,g] of robot.rig)if(id!==brick)one(bodyParts[id],i<0?base:mul(base,f[i][g]),null,bodyParts[id].colors[P3.finish])
- if(q===pMain){gl.uniform1f(q.u('tiles'),1);one(bed.mesh,P3.ONE,{grain:NO,emit:0,shine:.42},NO);gl.uniform1f(q.u('tiles'),0)}                    // tiles are too thin to throw a shadow this shadow map could hold
+ if(which==='eye')one(bed.mesh,P3.ONE,null,NO);if(q===pMain){gl.uniform1f(q.u('tiles'),1);one(bed.mesh,P3.ONE,{grain:NO,emit:0,surface:[[0,1,0,.12],[0,0,1,0]]},NO);gl.uniform1f(q.u('tiles'),0)}                    // tiles are too thin to throw a shadow this shadow map could hold
 }
 function render(){
  const W=stage.clientWidth,H=stage.clientHeight,a=view.az*D,e=clamp(view.el,2,88)*D,eye_=add(view.at,mulS([Math.cos(e)*Math.cos(a),Math.cos(e)*Math.sin(a),Math.sin(e)],view.dist)),t=Math.tan(view.fov*D/2)
  const VP=mul(persp_(t*W/H,t,Math.max(20,view.dist/40),view.dist*4+8000),look_(eye_,view.at,[0,0,1])),mid=[-150,-50,300],SM=mul(ortho_(1750,1500,10,7000),look_(add(mid,mulS(SUN,3400)),mid,[0,0,1])),LM=mul(persp_(1.15,1.15,60,2600),look_([LAMP[0],LAMP[1],LAMP[2]-60],[40,-60,0],[0,0,1]))
  gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.useProgram(pDepth.p);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3)
  for(const [k,M,on] of [['sun',SM,1],['lamp',LM,light.lamp[0]>.02]])if(on){const m=maps[k];gl.bindFramebuffer(gl.FRAMEBUFFER,m.f);gl.viewport(0,0,m.s,m.s);gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(pDepth.u('vp'),false,M);passN(pDepth,k)}
- gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(...light.skyN,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ gl.disable(gl.POLYGON_OFFSET_FILL)
+ {const n=Math.max(20,view.dist/40),f=view.dist*4+8000,pr=[t*W/H,t,-(f+n)/(f-n),-2*f*n/(f-n)],T=(k,x)=>{gl.activeTexture(gl.TEXTURE0+k);gl.bindTexture(gl.TEXTURE_2D,x)};sized(canvas.width,canvas.height);gl.bindFramebuffer(gl.FRAMEBUFFER,maps.df);gl.viewport(0,0,maps.w,maps.h);gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(pDepth.u('vp'),false,VP);passN(pDepth,'eye',eye_)
+  gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(maps.none);gl.viewport(0,0,maps.hw,maps.hh);gl.useProgram(maps.ao.p);T(0,maps.dt);gl.uniform1i(maps.ao.u('z'),0);gl.uniform4fv(maps.ao.u('pr'),pr);gl.uniform1f(maps.ao.u('radius'),clamp(view.dist*.045,14,130));gl.bindFramebuffer(gl.FRAMEBUFFER,maps.f0);gl.drawArrays(gl.TRIANGLES,0,3)
+  gl.useProgram(maps.blur.p);T(1,maps.a0);gl.uniform1i(maps.blur.u('z'),0);gl.uniform1i(maps.blur.u('a'),1);gl.uniform4fv(maps.blur.u('pr'),pr);gl.bindFramebuffer(gl.FRAMEBUFFER,maps.f1);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);gl.activeTexture(gl.TEXTURE0)}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(...light.skyN,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
  const q=pMain,B=P3.robotBase(),bp=at(B,[72,0,50]),bd=norm(sub(at(B,[172,6,-60]),bp));gl.useProgram(q.p);gl.uniformMatrix4fv(q.u('vp'),false,VP);gl.uniformMatrix4fv(q.u('sunM'),false,SM);gl.uniformMatrix4fv(q.u('lampM'),false,LM)
  for(const [n,v] of [['eyepos',eye_],['sun',SUN],['hi',light.hi],['lo',light.lo],['keyC',light.key],['lampC',light.lamp],['lampP',LAMP],['botP',bp],['botD',bd]])gl.uniform3fv(q.u(n),v)
- gl.uniform1f(q.u('botL'),st.run?light.bot:0);gl.uniform1f(q.u('tiles'),0);[['sunS','sun'],['lampS','lamp']].forEach(([u,k],n)=>{gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,maps[k].t);gl.uniform1i(q.u(u),n)});passN(q,null,eye_);gl.activeTexture(gl.TEXTURE0);gl.bindVertexArray(null)
+ gl.uniform1f(q.u('botL'),st.run?light.bot:0);gl.uniform1f(q.u('tiles'),0);[['sunS','sun'],['lampS','lamp']].forEach(([u,k],n)=>{gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,maps[k].t);gl.uniform1i(q.u(u),n)});gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,maps.a1);gl.uniform1i(q.u('ao'),2);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,P3.noises);gl.uniform1i(q.u('noises'),3);gl.uniform2f(q.u('screen'),canvas.width,canvas.height);passN(q,null,eye_);for(const k of [2,1,0]){gl.activeTexture(gl.TEXTURE0+k);gl.bindTexture(gl.TEXTURE_2D,null)}gl.bindVertexArray(null)
 }
 // ---- all tiles in one mesh. Every tile has room for twelve points: its face, the edge of its face, its foot.
 const bed={},PART={mat0:0,mat1:950,bins:1900,held:2330},ROOM_T=2350
@@ -673,7 +700,8 @@ function makeBed(){
 const TONE={};for(const c in PAL)TONE[c]=[1,3,5].map(k=>parseInt(PAL[c].slice(k,k+2),16))
 function setTile(n,t,thick=THICK,rgb_){
  const P=bed.p,o=n*36,c=Math.cos(t.a),s=Math.sin(t.a),K=t.kind==='T'?[[-2/3,-2/3],[4/3,-2/3],[-2/3,4/3],[-2/3,4/3]]:SHAPES.S,e=.45,lx=(t.lean||NO)[0],ly=(t.lean||NO)[1]
- for(let k=0;k<4;k++){const u=K[k][0]*t.w/2,v=K[k][1]*t.h/2,L=Math.max(.01,hyp(u,v)),f=1-(t.kind==='T'?1.5:1.35)*e/L;for(const [r,g,z] of [[0,f,thick],[4,1,thick-.42],[8,1,0]]){const a=u*g,b=v*g,i=o+(r+k)*3;P[i]=t.x+c*a-s*b;P[i+1]=t.y+s*a+c*b;P[i+2]=(t.z||0)+z+a*lx+b*ly}}
+ for(let k=0;k<4;k++){const u=K[k][0]*t.w/2,v=K[k][1]*t.h/2,L=Math.max(.01,hyp(u,v)),f=1-(t.kind==='T'?1.5:1.35)*e/L,j1=1+Math.sin((t.shade||0)*917+k*2.4)*.012,j2=1+Math.sin((t.shade||0)*613+k*4.1)*.012;for(const [r,g,z] of [[0,f,thick],[4,1,thick-.42],[8,1,0]]){const a=u*g*j1,b=v*g*j2,i=o+(r+k)*3;             // hand-cut: the corners are off by a tenth of a millimetre
+  P[i]=t.x+c*a-s*b;P[i+1]=t.y+s*a+c*b;P[i+2]=(t.z||0)+z+a*lx+b*ly}}
  const q=rgb_||TONE[t.look||t.col],h=1+(t.shade||0)*.10,w=(t.shade||0)*5;for(let k=0;k<12;k++){const i=n*48+k*4;bed.c[i]=clamp(q[0]*h+w,0,255);bed.c[i+1]=clamp(q[1]*h,0,255);bed.c[i+2]=clamp(q[2]*h-w,0,255)}
 }
 function fill(name,list){
@@ -688,60 +716,75 @@ function showTiles(){
  if(st.plate){const p=at(B,[...spotOf(SPIN),SHELF-sim.h]);l.push({...st.plate,x:p[0],y:p[1],z:p[2],a:h+SPIN[0]*D+st.plate.rel,lean:NO})}
  if(l.length||bed.had)fill('held',l);bed.had=l.length
 }
-// ---- the room: a corner with a wide window, a floor lamp, an armchair, a low shelf, a plant
-const lathe=(prof,N=28)=>{const P=[],I=[];for(const [r,z] of prof)for(let j=0;j<=N;j++){const t=j/N*TAU;P.push(Math.cos(t)*r,Math.sin(t)*r,z)}for(let k=0;k<prof.length-1;k++)for(let j=0;j<N;j++){const a=k*(N+1)+j,b=a+N+1;I.push(a,a+1,b,a+1,b+1,b)}const g={p:P,i:I};g.n=P3.normals(P,I,true);return g}
+// ---- the room: a corner with a wide window, a floor lamp, an armchair, a low shelf, a plant, and the wall where the sketches hang
 const WX=-1130,NYW=640,WIN=[-820,300,90,2050]
 function room(){
- const north=e=>e[1]>NYW,west=e=>e[0]<WX,parts=[],line=[];let r=5;const rn=()=>{r=r*16807%2147483647;return r/2147483647}
- // floor boards along x
- const tones=['#b78a5c','#b08355','#bd9163','#aa7e52'],sets=tones.map(()=>[]);for(let y=-1900,k=0;y<NYW;y+=118,k++)for(let x=-1150-rn()*900;x<2300;){const l=900+rn()*700,a=Math.max(x,WX),b=Math.min(x+l,2300);if(b-a>20)sets[Math.floor(rn()*4)].push(box([a+.8,y+.8,-14],[b-.8,Math.min(NYW,y+118)-.8,0]));x+=l}
- sets.forEach((g,k)=>g.length&&put(merge(g),tones[k],{cast:false,grain:[.0035,.045,.05],shine:.10}));put(box([WX,-1900,-20],[2300,NYW,-2]),'#5d442c',{cast:false})
- const WALL='#e9e1d2',TRIM='#f6f2e9';put(box([WX-100,NYW,0],[2300,NYW+80,2500]),WALL,{cast:false,shine:0,hide:north});put(roundBox([WX,NYW-14,0],[2300,NYW,96],4,1),TRIM,{cast:false,hide:north})
- for(const [a,b,c,d] of [[-1900,WIN[0],0,2500],[WIN[1],NYW,0,2500],[WIN[0],WIN[1],0,WIN[2]],[WIN[0],WIN[1],WIN[3],2500]])put(box([WX-100,a,c],[WX,b,d]),WALL,{shine:0,hide:west,cast:false}),put(box([WX-100,a,c],[WX,b,d]),WALL,{only:'sun'})
+ const T=DECOR_TABLE,K=DECOR,{X,Y,Z,M,wood,shade}=K,north={hide:e=>e[1]>NYW-4},west={hide:e=>e[0]<WX+4},EX=2300,SY_=-1900,WALL='#c3c6b4'
+ K.planks({x0:WX,x1:EX,y0:SY_,y1:NYW,w:118,l:1300,color:'#b39d80',vary:.10})
+ K.wall({from:[EX,NYW],to:[WX,NYW],color:WALL,crown:false});K.wall({from:[WX,NYW],to:[WX,SY_],color:shade(WALL,.06),crown:false,openings:[{a:NYW-WIN[1],b:NYW-WIN[0],z0:WIN[2],z1:WIN[3]}]});K.wall({from:[WX,SY_],to:[EX,SY_],color:shade(WALL,.05),crown:false});K.wall({from:[EX,SY_],to:[EX,NYW],color:shade(WALL,.03),crown:false})
+ // what keeps the sun out everywhere but in the window: seen by the sun only
+ for(const [p,q,c,d] of [[-1900,WIN[0],0,2500],[WIN[1],NYW,0,2500],[WIN[0],WIN[1],0,WIN[2]],[WIN[0],WIN[1],WIN[3],2500]])put(box([WX-100,p,c],[WX,q,d]),WALL,{only:'sun'})
  put(box([WX-100,-3000,2500],[2300,NYW+80,2560]),WALL,{only:'sun'});put(box([WX-100,-3000,0],[WX,-1900,2500]),WALL,{only:'sun'})
- const w=(WIN[1]-WIN[0]),fr=[];for(const y of [WIN[0]+12,WIN[0]+w/2,WIN[1]-12])fr.push(box([WX-50,y-14,WIN[2]],[WX-12,y+14,WIN[3]]));for(const z of [WIN[2]+12,WIN[3]-12,1500])fr.push(box([WX-50,WIN[0],z-12],[WX-12,WIN[1],z+12]));put(merge(fr),TRIM,{hide:west});part.glass=put(box([WX-62,WIN[0],WIN[2]],[WX-58,WIN[1],WIN[3]]),'#ffffff',{cast:false,shine:0,hide:west})
- part.moon=put(merge([cylinder([WX-57,-40,1720],[WX-55,-40,1720],62,30)]),'#f7efd0',{cast:false,emit:.9,hide:west})
- // curtains
- for(const [y0,s] of [[WIN[1]+10,1],[WIN[0]-10,-1]]){const P=[],I=[],n=40;for(let k=0;k<=n;k++){const y=y0+s*(k/n*210-40),x=WX+44+20*Math.sin(k*1.15);P.push(x,y,18,x,y,2230);if(k)I.push(2*k-2,2*k-1,2*k,2*k-1,2*k+1,2*k)}const g={p:P,i:I};g.n=P3.normals(P,I);put(g,'#c9d2c4',{shine:0,hide:west,cast:false,grain:[.12,.12,.01]})}
- put(merge([cylinder([WX+44,WIN[0]-260,2240],[WX+44,WIN[1]+260,2240],11,12)]),'#8b6b45',{hide:west,cast:false})
- // the floor lamp
- put(merge([lathe([[0,0],[120,0],[122,8],[116,18],[14,26],[9,40],[9,1300],[0,1300]])].map(g=>moved(g,move(LAMP[0],LAMP[1]+30,0)))),'#3b3a38',{shine:.4,only:undefined,cast:false})
- part.shade=put(moved(lathe([[120,1120],[195,1120],[150,1400],[92,1400]]),move(LAMP[0],LAMP[1]+30,0)),'#f2dcae',{cast:false,emit:.8,shine:0})
- // an armchair at the back on the right
- const M=mul(move(1010,330,0),turnZ(-128));const ch=(g,c,o)=>put(g,c,{model:M,shine:0,grain:[.05,.05,.05],...o});ch(merge([roundBox([-290,-300,130],[300,300,330],46,4),roundBox([-370,-330,120],[-200,330,860],70,4),roundBox([-300,-390,110],[290,-270,560],52,4),roundBox([-300,270,110],[290,390,560],52,4)]),'#6d8577');ch(roundBox([-210,-268,320],[310,268,440],50,4),'#7d9687');ch(cushion([-120,40,560],[70,190,160],.6,.9,16),'#d9a24b');put(merge([[-300,-330],[250,-330],[-300,330],[250,330]].map(([x,y])=>cylinder([x,y,0],[x,y,140],20,12))),'#6a4a2d',{model:M})
- // a low shelf with books, a vase and a plant
- const sx=[-560,250],sy=[NYW-250,NYW-16];put(merge([box([sx[0],sy[0],0],[sx[0]+20,sy[1],400]),box([sx[1]-20,sy[0],0],[sx[1],sy[1],400]),box([-165,sy[0]+4,30],[-147,sy[1],384]),box([sx[0],sy[0],30],[sx[1],sy[1],50]),roundBox([sx[0]-10,sy[0]-8,384],[sx[1]+10,sy[1],406],4,1),box([sx[0],sy[1]-8,30],[sx[1],sy[1],390])]),'#a77f56',{grain:[.004,.03,.03]})
- const cols=['#a34a3c','#2f5d7c','#d9b44a','#5a7a5b','#e6dcc6','#6b4a6e','#c77a4a','#33424f'],bk=cols.map(()=>[]);for(const [x0,x1] of [[sx[0]+30,-240],[-135,120]])for(let x=x0;x<x1;){const w=16+rn()*26,h=190+rn()*110;bk[Math.floor(rn()*8)].push(roundBox([x,sy[0]+22+rn()*20,50],[x+w-1.5,sy[1]-16,50+h],2,1));x+=w}bk.forEach((g,k)=>g.length&&put(merge(g),cols[k],{shine:.05}))
- put(moved(lathe([[0,0],[40,0],[56,40],[60,90],[40,140],[24,170],[30,190],[24,190],[18,168],[0,150]]),move(-440,NYW-130,406)),'#3f7f86',{shine:.4});put(merge([roundBox([20,NYW-200,406],[190,NYW-70,430],3,1),roundBox([34,NYW-190,430],[180,NYW-80,450],3,1)]),'#d8cfba')
- {const g=[],s=[];for(let k=0;k<17;k++){const a=k*2.4,t=.25+.75*(k/17),R=60+250*(1-t*.55),h=330+t*520,bx=-880,by=430;const q=[[bx,by,250],[bx+Math.cos(a)*R*.35,by+Math.sin(a)*R*.3,h*.8],[bx+Math.cos(a)*R*.8,by+Math.sin(a)*R*.62,h]];s.push(tube(q,4,5));g.push(moved(cushion([0,0,0],[95,42,5],1,1,8),mul(mul(move(...q[2]),turnZ(a/D)),lift(-24+40*rn()))))}put(merge(g),'#4f7d4c',{shine:.15});put(merge(s),'#5d7c46');put(moved(lathe([[0,0],[110,0],[135,240],[142,250],[126,250],[118,232],[0,232]]),move(-880,430,0)),'#d7cdbd');put(cylinder([-880,430,225],[-880,430,234],120,24),'#4a3626')}
- // a picture frame on the wall
- put(merge([box([-330,NYW-26,900],[60,NYW-4,922]),box([-330,NYW-26,1378],[60,NYW-4,1400]),box([-330,NYW-26,900],[-308,NYW-4,1400]),box([38,NYW-26,900],[60,NYW-4,1400])]),'#8b6b45',{cast:false,hide:north});put(box([-308,NYW-10,922],[38,NYW-4,1378]),'#f3eee2',{cast:false,shine:.1,hide:north});put(merge([cushion([-180,NYW-11,1120],[70,2,120],1,1,14),cushion([-90,NYW-11,1200],[60,2,60],1,1,14)]),'#c98b5d',{cast:false,shine:0,hide:north})
- // the mats
- for(const m of mats){put(roundBox([m.x-MARGIN,m.y-MARGIN,-1],[m.x+W_+MARGIN,m.y+H_+MARGIN,.15],1,1),'#4b4640',{cast:false,shine:0,grain:[.6,.6,.6]})}
- // the tray
- const g=[],y0=TY0-TDEEP-6,y1=TY0,half=TLEN/2;g.push(box([-half,y0,0],[half,y1,1]),box([-half,y1-3,0],[half,y1,TWALL]),box([-half,y0,0],[half,y0+3,TWALL]),box([-half-1,y0,0],[-half+2,y1,TWALL]),box([half-2,y0,0],[half+1,y1,TWALL]));for(const c of ORDER){const b=BINS[c];g.push(box([b.x1,y0,0],[b.x1+2,y1,TWALL]),box([b.cut-.6,y0,0],[b.cut+.6,y1,TWALL-6]))}put(merge(g),'#c9a273',{shine:.08,grain:[.01,.05,.05]})
+ // the window, what is seen through it, the curtains
+ const w=WIN[1]-WIN[0],wy=(WIN[0]+WIN[1])/2,gx=WX-86,sheer=(pts,x,k)=>{const o=put(moved(K.plate(pts,0,1),[0,1,0,0, 0,0,1,0, 1,0,0,0, x,0,0,1]),'#ffffff',{mat:'flat',cast:false,emit:.75,...west});o.dim=k;(part.view=part.view||[]).push(o)}
+ part.glass=put(box([gx-6,WIN[0]-60,WIN[2]-60],[gx,WIN[1]+60,WIN[3]+60]),'#ffffff',{mat:'flat',cast:false,...west});part.moon=put(cylinder([gx+1,wy+210,1720],[gx+3,wy+210,1720],56,36),'#f7efd0',{cast:false,emit:.9,mat:'flat',...west})
+ const blob=(cx,cz,rx,rz,s)=>Array.from({length:22},(_,k)=>{const q=k/22*TAU;return [clamp(cx+rx*Math.cos(q)*(1+.07*Math.sin(q*5+s)),WIN[0]-40,WIN[1]+40),clamp(cz+rz*Math.sin(q)*(1+.07*Math.cos(q*4+s)),WIN[2]-40,WIN[3])]})
+ sheer(blob(wy-200,WIN[2],900,620,1),gx+4,[.72,.80,.72]);sheer(blob(wy+420,WIN[2],520,520,3),gx+6,[.62,.73,.62]);for(const [y,z,r,s] of [[wy-420,820,190,1],[wy-300,700,170,4],[wy+330,640,150,2],[wy+440,760,170,5]])sheer(blob(y,z,r,r*1.15,s),gx+10+s*.4,[.38,.52,.36]);sheer([[WIN[0]-40,WIN[2]-40],[WIN[1]+40,WIN[2]-40],[WIN[1]+40,330],[WIN[0]-40,360]],gx+18,[.46,.60,.40])
+ K.piece({cast:true,...west},to=>{const s=M.trim,b=(y0,y1,z0,z1,x0=WX-60,x1=WX-14)=>to(s,roundBox([x0,y0,z0],[x1,y1,z1],4,1));b(WIN[0]-2,WIN[0]+46,WIN[2],WIN[3]);b(WIN[1]-46,WIN[1]+2,WIN[2],WIN[3]);b(wy-26,wy+26,WIN[2],WIN[3]);b(WIN[0],WIN[1],WIN[2],WIN[2]+70);b(WIN[0],WIN[1],WIN[3]-48,WIN[3]+2);for(const z of [700,1160,1620])b(WIN[0]+40,WIN[1]-40,z-10,z+10,WX-52,WX-24)})
+ K.piece({cast:false,...west},to=>{const s=M.trim,q=80;to(s,roundBox([WX,WIN[0]-q,WIN[2]-60],[WX+22,WIN[0],WIN[3]+q],4,1),roundBox([WX,WIN[1],WIN[2]-60],[WX+22,WIN[1]+q,WIN[3]+q],4,1),roundBox([WX,WIN[0]-q-14,WIN[3]],[WX+28,WIN[1]+q+14,WIN[3]+q],4,1),roundBox([WX-60,WIN[0]-q-14,WIN[2]-26],[WX+74,WIN[1]+q+14,WIN[2]],6,2));to(M.brass,...[wy-26,wy+26].map(y=>roundBox([WX-14,y-7,980],[WX+4,y+7,1100],4,2)))
+  const fold=(y0,side)=>K.sheet(96,16,(u,v)=>{const y=y0+side*(u*250-46),g=Math.sin(u*47+Math.sin(v*3)*.35)*.8+Math.sin(u*23+1)*.35;return [WX+66+g*(12+12*Math.min(1,v*2)),y+Math.sin(v*2.4)*4,2262-v*2244]});to({color:'#b9a27a',mat:'linen'},fold(WIN[1]+36,1),fold(WIN[0]-36,-1));to(M.brass,cylinder([WX+66,WIN[0]-310,2278],[WX+66,WIN[1]+310,2278],10,14),cushion([WX+66,WIN[0]-322,2278],[20,20,20],1,1,10),cushion([WX+66,WIN[1]+322,2278],[20,20,20],1,1,10),...[[WIN[1]+36,1],[WIN[0]-36,-1]].flatMap(([y,s])=>[0,1,2,3,4,5,6].map(k=>P3.ring([WX+66,y+s*(k*38-40),2272],17,2.2,[0,1,0],14))))})
+ // the floor lamp: its light comes from LAMP
+ K.piece({at:[LAMP[0],LAMP[1]+30,0],cast:false},to=>{to(M.iron,K.lathe(0,0,[[0,0],[122,0],[126,5],[122,14],[30,22],[14,34],[9,48],[9,1130]],40));to(M.brass,K.lathe(0,0,[[9,560],[15,566],[15,590],[9,596]],20),K.lathe(0,0,[[9,1110],[20,1118],[20,1160],[12,1170],[0,1170]],24),cylinder([0,0,1160],[0,0,1424],3,8),cushion([0,0,1430],[8,8,10],1,1,10),tube([[34,-20,1130],[34,-20,1010]],1.4,5),cushion([34,-20,1004],[7,7,9],1,1,8))})
+ part.shade=put(moved((()=>{const P=[],I=[],N=96,R=[[194,1120],[188,1122],[92,1402],[98,1404],[196,1122],[194,1120]];for(const [r,z] of R)for(let j=0;j<N;j++){const g=j/N*TAU,q=r+(j%2?1.8:-1.8);P.push(q*Math.cos(g),q*Math.sin(g),z)}for(let k=0;k<R.length-1;k++)for(let j=0;j<N;j++){const c=k*N+j,d=k*N+(j+1)%N;I.push(c,d,d+N,c,d+N,c+N)}return {p:P,i:I,n:P3.normals(P,I)}})(),move(LAMP[0],LAMP[1]+30,0)),'#f0d7a2',{cast:false,emit:.8,mat:'linen'});part.bulb=put(cushion([LAMP[0],LAMP[1]+30,1215],[34,34,42],1,1,16),'#fff0c8',{cast:false,mat:'flat',emit:2})
+ // the armchair with a throw, and a stack of books beside it
+ T.armchair({at:[1010,330,0],turn:-38,w:800,d:780,fabric:'#3f6670',legs:'#5b3d26',pillow:'#d9a24b'});K.bookStack({at:[1420,60,0],turn:24,n:4});K.mug({at:[1420,60,96],color:'#d9785f',r:36,h:80,drink:'#4a2f1f'})
+ // the low shelf: books, boxes of tiles, a vase; on top the tools of the trade
+ const sx=[-560,250],sy=[NYW-250,NYW-16],sw=wood('#a5774c',X)
+ K.piece({},to=>{to(sw,roundBox([sx[0]-10,sy[0]-8,384],[sx[1]+10,sy[1],406],5,2),roundBox([sx[0]+18,sy[0],34],[sx[1]-18,sy[1],52],2,1),box([sx[0]+18,sy[1]-8,50],[sx[1]-18,sy[1]-2,386]));to(wood('#a5774c',Z),...[sx[0],sx[1]-20,-165].map(x=>roundBox([x,sy[0],0],[x+20,sy[1],386],3,1)));K.books(to,sx[0]+30,sy[0]+190,52,360,{h:270,d:160});K.books(to,-20,sy[0]+190,52,180,{h:250,d:160,seed:9})
+  const pal=['teal','orange','ice','red'];pal.forEach((c,k)=>{const x=-128+(k%2)*56,z=52+(k>>1)*78;to(wood(k%2?'#c39a6b':'#b98a56',X,'pine'),T.slab(50,150,5,z,z+66,1.5,0,x,sy[0]+96));to({color:PAL[c],mat:'ceramic',cast:false},roundBox([x-13,sy[0]+19,z+22],[x+13,sy[0]+22,z+48],1,1))})
+  // jars of tiles sorted by colour, brushes, tweezers, a small sample panel leaning on the wall
+  ;[['red',.85],['yellow',.62],['blue',.92],['green',.5]].forEach(([c,h],k)=>{const x=-500+k*82,y=NYW-120+(k%2)*26,q=K.randoms(k+3),g=[];to({color:'#cfdcd8',mat:'glass'},K.lathe(x,y,[[0,406],[31,406],[33,409],[33,412]],32));for(let j=0;j<120;j++){const a=q()*TAU,r=32*Math.sqrt(.55+.45*q()),z=410+q()*88*h;g.push(moved(box([-5,-5,-1.2],[5,5,1.2]),mul(mul(move(x+r*Math.cos(a),y+r*Math.sin(a),z),turnZ(a/D)),mul(turnY_(60+q()*50),turnX(q()*90)))))}g.push(K.lathe(x,y,[[29,408],[29.5,410+86*h],[0,412+88*h]],20));for(let j=0;j<26;j++){const a=q()*TAU,r=26*Math.sqrt(q());g.push(moved(box([-5,-5,-1.2],[5,5,1.2]),mul(move(x+r*Math.cos(a),y+r*Math.sin(a),413+88*h),mul(turnZ(q()*90),turnX(q()*50-25)))))}to({color:PAL[c],mat:'ceramic'},g);to({color:'#e3ecea',mat:'glass'},K.lathe(x,y,[[33.4,496],[34.4,498],[34.4,504],[33.4,506]],32));to(wood('#c08a52',X),K.lathe(x,y,[[30,503],[33.6,503],[33.6,516],[31,519],[0,519]],32))})
+  const jx=-150,jy=NYW-128;to({color:'#c9785a',mat:'ceramic'},K.lathe(jx,jy,[[0,406],[34,406],[37,412],[38,500],[34,500],[33,420],[0,416]],36));[[8,6,0],[-10,14,1],[-5,-14,2],[14,-9,3],[2,0,4]].forEach(([a,b2,k])=>{const m=mul(mul(move(jx+a*.5,jy+b2*.4,422),turnY_(a)),turnX(b2));to(wood(['#c98d4e','#3f6670','#a34a3c','#e0c48c','#c98d4e'][k],Z),moved(K.lathe(0,0,[[2.4,0],[3.4,70],[4.6,120],[3,146]],10),m));to(M.steel,moved(K.lathe(0,0,[[4.4,144],[4.8,146],[4.8,164]],12),m));to({color:'#3b2c22',mat:'fur'},moved(K.lathe(0,0,[[4.8,163],[6,176],[4,192],[0,198]],12),m))})
+ })
+ K.plant({at:[180,NYW-120,406],kind:'trailing',h:250,r:58,color:'#e3d8c2',potMat:'ceramic',seed:4});K.plant({at:[-880,430,0],kind:'fig',h:1250,r:138,color:'#b9785a',seed:6})
+ // on the wall above: a board with sketches, colour strips and a finished small panel
+ K.piece({...north,cast:false},to=>{const y=NYW,x0=-430,x1=170,z0=760,z1=1330;to({color:'#b98f61',mat:'stone'},box([x0,y-12,z0],[x1,y-2,z1]));to(wood('#8a6242',X),roundBox([x0-18,y-20,z0-18],[x1+18,y,z0+4],3,1),roundBox([x0-18,y-20,z1-4],[x1+18,y,z1+18],3,1));to(wood('#8a6242',Z),roundBox([x0-18,y-20,z0-18],[x0+4,y,z1+18],3,1),roundBox([x1-4,y-20,z0-18],[x1+18,y,z1+18],3,1))
+  const F=(x,z,a=0)=>mul(mul(move(x,y-13,z),turnX(90)),turnZ(a)),sketch=(x,z,W,H,a,f)=>{const m=F(x,z,a),v=T.via(to,m);v({color:'#f2ecdd',mat:'paper'},{p:[-W/2,-H/2,.6,W/2,-H/2,.6,W/2,H/2,.6,-W/2,H/2,1.8],i:[0,1,2,0,2,3]});f(v);v({color:'#c43d2f',mat:'gloss'},cushion([0,H/2-9,5],[6,6,5],1,1,10))},cells=(v,W,H,s,g)=>{const B={};for(let i=0;i<Math.floor(W/s);i++)for(let j=0;j<Math.floor(H/s);j++){const u=(i+.5)*s-W/2,k=(j+.5)*s-H/2,c=g(u/W*2,k/H*2);if(c)(B[c]=B[c]||[]).push({p:[u-s*.43,k-s*.43,2.2,u+s*.43,k-s*.43,2.2,u+s*.43,k+s*.43,2.2,u-s*.43,k+s*.43,2.2],i:[0,1,2,0,2,3]})}for(const c in B)v({color:PAL[c],mat:'print'},B[c])}
+  sketch(-270,1140,210,260,-2,v=>cells(v,186,226,9,(a,b)=>{const r=Math.hypot(a,b*1.1-.25);return r<.34?'yellow':r<.62&&Math.cos(Math.atan2(b-.2,a)*9)>-.1?'orange':b<-.45&&Math.abs(a)<.06?'green':b<-.72?'pine':null}))
+  sketch(-40,1190,190,150,3,v=>cells(v,170,126,9,(a,b)=>b<Math.sin(a*5)*.16-.35?'navy':b<Math.sin(a*4+1)*.16?'blue':b<Math.sin(a*5+2)*.14+.35?'sky':Math.hypot(a-.5,b-.68)<.22?'yellow':null));sketch(-60,930,150,210,-1.5,v=>v({color:'#4a5a66',mat:'flat'},T.ribbon([Array.from({length:40},(_,k)=>{const g=k/39*TAU;return [48*Math.sin(g),58*Math.cos(g)*(1+.12*Math.cos(g*6))-6]}),Array.from({length:30},(_,k)=>{const g=k/29*TAU;return [22*Math.sin(g),26*Math.cos(g)-6]}),[[-60,-92],[60,-92]],[[-60,-86],[20,-86]]],1.3,2.2)))
+  sketch(105,1080,86,300,1,v=>ORDER.forEach((c,k)=>v({color:PAL[c],mat:'print'},{p:[-32,-138+k*15.4,2.2,32,-138+k*15.4,2.2,32,-126+k*15.4,2.2,-32,-126+k*15.4,2.2],i:[0,1,2,0,2,3]})));sketch(-300,880,170,110,4,v=>v({color:'#6b7780',mat:'flat'},T.ribbon([[[-70,30],[60,30]],[[-70,16],[40,16]],[[-70,2],[66,2]],[[-70,-12],[20,-12]]],1.6,2.2)))})
+ K.piece({at:[1010,NYW,1180],...north,cast:false},to=>{const v=T.via(to,turnX(90)),q=K.randoms(8);to(wood('#5b3d26',X,'walnut'),roundBox([-216,-26,-216],[216,0,-196],4,1),roundBox([-216,-26,196],[216,0,216],4,1));to(wood('#5b3d26',Z,'walnut'),roundBox([-216,-26,-216],[-196,0,216],4,1),roundBox([196,-26,-216],[216,0,216],4,1));to({color:'#d9d0bd',mat:'concrete'},box([-198,-12,-198],[198,-2,198]));const B={};for(let r=0;r<9;r++){const R=9+r*20.5,n=r?Math.floor(TAU*R/22):1;for(let k=0;k<n;k++){const a=(k+(r%2)*.5)/n*TAU,c=r<2?'yellow':r<5?(Math.cos(a*8)>.1?'orange':'cream'):r<7?'teal':q()<.5?'navy':'blue';if(R>190)continue;(B[c]=B[c]||[]).push(moved(roundBox([-8.6,-8.6,12],[8.6,8.6,16],1,1),mul(move(R*Math.cos(a)*(r?1:0),R*Math.sin(a)*(r?1:0),0),turnZ(a/D+(q()-.5)*7))))}}for(const c in B)v({color:PAL[c],mat:'ceramic'},B[c])})
+ // the far side of the room
+ K.door({at:[900,SY_,0],turn:180,color:'#e6dcc8',hide:e=>e[1]<SY_+4});K.cabinet({at:[EX-215,-500,0],turn:-90,w:1300,h:820,d:400,color:'#a5774c',rows:[['d','d','d'],['c','c','c']],hide:e=>e[0]>EX-4});K.picture({at:[EX,-500,1500],turn:-90,w:640,h:480,art:'hills',hide:e=>e[0]>EX-4,cast:false})
+ // the mats: felt with a sewn edge
+ for(const m of mats){const W=W_+2*MARGIN,H=H_+2*MARGIN,cx=m.x+W_/2,cy=m.y+H_/2;K.piece({cast:false},to=>{to({color:'#4b4640',mat:'wool'},T.slab(W,H,8,-1,.15,.1,0,cx,cy));const l=s=>T.rrect(W-2*s,H-2*s,8-s*.6,6,cx,cy);to({color:'#8d7f6b',mat:'cloth'},T.loops([[l(0),-.5],[l(0),.55],[l(1),.8],[l(5),.8],[l(5.6),.2]]));const L=l(2.9),d=[];L.push(L[0]);for(let k=0;k<L.length-1;k++){const [p,q]=[L[k],L[k+1]],D_=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.round(D_/6));for(let j=0;j<n;j++){const e=f=>[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f];d.push([e((j+.2)/n),e((j+.8)/n)])}}to({color:'#e3d6b8',mat:'flat'},T.ribbon(d,.8,.95))})}
+ // the tray: planed beech, a wall round it and between the bins; on its front a chip of the colour that belongs in each
+ K.piece({},to=>{const y0=TY0-TDEEP-6,y1=TY0,h=TLEN/2,w1=wood('#cfa571',X),w2=wood('#c69a65',Y);to(w1,box([-h,y0,0],[h,y1,1]),roundBox([-h-1,y1-3,0],[h+1,y1,TWALL],.9,2),roundBox([-h-1,y0,0],[h+1,y0+3,TWALL],.9,2));to(w2,roundBox([-h-1,y0,0],[-h+2,y1,TWALL],.9,2),roundBox([h-2,y0,0],[h+1,y1,TWALL],.9,2));for(const c of ORDER){const b=BINS[c];to(w2,roundBox([b.x1,y0+2,.5],[b.x1+2,y1-2,TWALL-.4],.7,1),roundBox([b.cut-.6,y0+2,.5],[b.cut+.6,y1-2,TWALL-6],.5,1));const x=(b.x0+b.x1)/2;to({color:'#f2ecdd',mat:'paper',cast:false},roundBox([x-10,y0-.5,7],[x+10,y0+.3,20],.4,1));to({color:PAL[c],mat:'ceramic',cast:false},roundBox([x-4,y0-2,9.5],[x+4,y0,17.5],.7,1))}
+  to(M.brass,...[-1,1].map(s=>tube([[s*(h+1),y0+12,18],[s*(h+9),y0+14,20],[s*(h+9),y1-14,20],[s*(h+1),y1-12,18]],1.7,8)))})
  // the charging plate
- put(roundBox([PLATE[0]-130,PLATE[1]-120,0],[PLATE[0]+130,PLATE[1]+120,3],2,1),'#e9e6dc',{cast:false});put(tube([[PLATE[0]+128,PLATE[1],3],[PLATE[0]+210,PLATE[1]+20,3],[PLATE[0]+330,PLATE[1]+160,3],[PLATE[0]+520,PLATE[1]+240,3]],3,6),'#3a3d40',{cast:false});part.led=put(box([PLATE[0]+112,PLATE[1]-4,3],[PLATE[0]+122,PLATE[1]+4,4.2]),'#94edbd',{cast:false,emit:.8})
+ K.piece({at:[PLATE[0],PLATE[1],0],cast:false},to=>{to({color:'#e4dfd2',mat:'plastic'},T.slab(260,240,22,0,3,1.2));to({color:'#3f6670',mat:'rubber'},T.loops([[T.rrect(214,196,16),3.04],[T.rrect(210,192,14),3.2]],{hi:true}));to({color:'#cfd8d4',mat:'flat'},T.ribbon([[14,-30],[-10,2],[4,2],[-14,30]].map((p,k,l)=>k<3?[p,l[k+1]]:null).filter(Boolean),4,3.3));to({color:'#2f3336',mat:'rubber'},tube([[128,0,3],[210,20,3],[330,160,3],[440,250,3],[700,470,3]],3,8))});part.led=put(roundBox([PLATE[0]+112,PLATE[1]-4,2.6],[PLATE[0]+122,PLATE[1]+4,4.2],.7,2),'#9ad3b4',{cast:false,emit:.8,mat:'flat'})
+ adopt()
 }
+const turnY_=a=>DECOR.turnY(a)
 const part={}
 function makeTools(){
  const a=[Math.sin(58*D),0,-Math.cos(58*D)],neck=add(TIP,mulS(a,-9)),DARK='#2b2f33'
- part.tool=[put(merge([tube([[46,0,5],[72,0,5],[82,0,-3],neck],3.1,10),cylinder([60,-12,5],[60,12,5],3.3,10)]),DARK,{shine:.3}),put(cushion([49,0,5],[11,7.5,7.5],1,1,12),'#ef6a2a',{shine:.25}),put(merge([cylinder(neck,add(TIP,mulS(a,-4)),2.6,12),cylinder(add(TIP,mulS(a,-4.5)),TIP,3.6,14)]),'#ef6a2a',{shine:.1})]
+ part.tool=[put(merge([tube([[46,0,5],[72,0,5],[82,0,-3],neck],3.1,10),cylinder([60,-12,5],[60,12,5],3.3,10)]),DARK,{mat:'plastic'}),put(cushion([49,0,5],[11,7.5,7.5],1,1,12),'#ef6a2a',{mat:'rubber'}),put(merge([cylinder(neck,add(TIP,mulS(a,-4)),2.6,12),cylinder(add(TIP,mulS(a,-4.5)),TIP,3.6,14)]),'#ef6a2a',{mat:'rubber'})]
  part.rest=frames(0,Q_CRADLE)[2];const posts=[56,74].map(x=>{const p=at(part.rest,[x,0,5]);return box([p[0]-3.5,p[1]-3.5,58.8],[p[0]+3.5,p[1]+3.5,p[2]-3.2])})
- part.fixed=[put(merge([roundBox([-50,42,58.8],[50,64,66],3,2),...posts]),DARK,{shine:.2})]
+ part.fixed=[put(merge([roundBox([-50,42,58.8],[50,64,66],3,2),...posts]),DARK,{mat:'plastic'})]
  // the little shelf: a dish for each of nine tiles, and a plate that turns
  const z=SHELF-H0,P=[],I=[],N=20,a0=58,a1=99;for(const h of [z-3,z-.6])for(let k=0;k<=N;k++)for(const r of [79,113]){const t=(a0+(a1-a0)*k/N)*D;P.push(C.HX+Math.cos(t)*r,C.HY+Math.sin(t)*r,h)}const s=(N+1)*2;for(let k=0;k<N;k++){const q=s+2*k;I.push(q,q+1,q+2,q+1,q+3,q+2);for(const o of [0,1])I.push(2*k+o,s+2*k+o,2*k+2+o,s+2*k+o,s+2*k+2+o,2*k+2+o)}for(const k of [0,2*N])I.push(k,k+1,s+k,k+1,s+k+1,s+k)
  const c=spotOf(SPIN),b0=[C.HX+Math.cos(97*D)*84,C.HY+Math.sin(97*D)*84,z-2]
- part.fixed.push(put({p:P,i:I},'#f3efe4',{shine:.15}),put(merge(SLOTS.map(q=>P3.ring([...spotOf(q),z-.4],7.6,.8,[0,0,1],18))),'#d8d1bf'),put(merge([tube([[46,60,20],[48,84,z+10],[56,108,z-2],b0],3.4,8),tube([[C.HX+Math.cos(60*D)*108,C.HY+Math.sin(60*D)*108,z-2],[c[0],c[1],z-2.6]],1.6,8)]),DARK,{shine:.2}))
- part.spin=[put(cylinder([0,0,-2.4],[0,0,0],13,28),'#ef6a2a',{shine:.2}),put(merge([0,1,2,3].map(k=>box([9,-1,0],[12.4,1,.3]).p?moved(box([9.4,-.8,0],[12.6,.8,.35]),turnZ(k*90)):null)),'#ffffff',{cast:false})]
+ part.fixed.push(put({p:P,i:I},'#f3efe4',{mat:'plastic'}),put(merge(SLOTS.map(q=>P3.ring([...spotOf(q),z-.4],7.6,.8,[0,0,1],18))),'#d8d1bf'),put(merge([tube([[46,60,20],[48,84,z+10],[56,108,z-2],b0],3.4,8),tube([[C.HX+Math.cos(60*D)*108,C.HY+Math.sin(60*D)*108,z-2],[c[0],c[1],z-2.6]],1.6,8)]),DARK,{mat:'plastic'}))
+ part.spin=[put(cylinder([0,0,-2.4],[0,0,0],13,28),'#ef6a2a',{mat:'plastic'}),put(merge([0,1,2,3].map(k=>box([9,-1,0],[12.4,1,.3]).p?moved(box([9.4,-.8,0],[12.6,.8,.35]),turnZ(k*90)):null)),'#ffffff',{cast:false})]
 }
 function showTools(){
  const B=P3.robotBase(),claw=st.tool==='claw'&&sim.arm,m=mul(B,claw?frames(0,sim.q[0])[2]:part.rest);for(const o of part.tool)o.model=m;for(const o of part.fixed)o.model=B
  const c=spotOf(SPIN),t=mul(mul(B,move(c[0],c[1],SHELF-H0)),turnZ(st.plate?SPIN[0]+st.plate.rel/D:part.spinA||0));if(st.plate)part.spinA=SPIN[0]+st.plate.rel/D;for(const o of part.spin)o.model=t
- part.shade.emit=.1+light.glow*.95;part.glass.rgb=light.glassN;part.glass.emit=.85;part.moon.visible=mood==='night'
+ part.shade.emit=.1+light.glow*.95;if(part.bulb)part.bulb.emit=light.glow*2.4;{const g=light.glassN.map(v=>Math.pow(v,2.2));part.glass.rgb=g;(part.view||[]).forEach(o=>{o.rgb=g.map((v,k)=>v*o.dim[k])})}part.glass.emit=.85;part.moon.visible=mood==='night'
 }
 // ================= the page =================
-const VIEWS={'The room':{az:-52,el:24,dist:3300,at:[-40,40,190]},'Both pictures':{az:-90,el:60,dist:2050,at:[70,-50,0]},'From above':{el:86,az:-90,dist:0,pic:true},'Close up':{az:-62,el:33,dist:430,pic:true},'The tray':{az:-96,el:52,dist:1050,at:[0,TY0-10,0]}}
+const VIEWS={'The room':{az:-54,el:24,dist:2700,at:[20,130,160]},'Both pictures':{az:-90,el:60,dist:2050,at:[70,-50,0]},'From above':{el:86,az:-90,dist:0,pic:true},'Close up':{az:-62,el:33,dist:430,pic:true},'The tray':{az:-96,el:50,dist:920,at:[0,TY0-10,0]}}
 const cam={follow:false,shown:0,stock:0,goal:null,view:'The room'}
 const small=()=>innerWidth<700
 const picNow=()=>st.run||!st.done?(st.run?mats[st.work]:mats[1-st.work]):mats[st.work]
@@ -808,13 +851,13 @@ app.overlay=fg=>{
  render();const W=stage.clientWidth;fg.textAlign='left';fg.textBaseline='middle';fg.font='600 16px system-ui'
  const m=mats[st.work],t=cam.loading?'Evening':st.done?(isNight()?'Good morning':'Welcome home')+' · '+m.name+', '+m.tiles.length+' tiles':st.began?clockText()+(st.run?st.pace==='real'?(st.lapse?' · real pace':''):st.pace==='lapse'?' · time-lapse':' · skipping ahead':' · stopped'):isNight()?'Evening':'Morning'
  fg.fillStyle='#0b100fc8';fg.beginPath();fg.roundRect(12,12,fg.measureText(t).width+24,32,8);fg.fill();fg.fillStyle=st.run&&st.pace!=='real'?'#ffd98a':'#eef5f2';fg.fillText(t,24,29)
- if(st.run){const u=clamp(st.clock/st.limit,0,1),w=Math.min(220,W*.4);fg.fillStyle='#0b100fa0';fg.fillRect(12,49,w,5);fg.fillStyle='#94edbd';fg.fillRect(12,49,w*u,5)}
+ if(st.run){const u=clamp(st.clock/st.limit,0,1),w=Math.min(220,W*.4);fg.fillStyle='#0b100fa0';fg.fillRect(12,49,w,5);fg.fillStyle='#9ad3b4';fg.fillRect(12,49,w*u,5)}
 }
 if(live){
  const q=new URLSearchParams(location.search).get('seed');if(q)wants=+q
  nextShift('night',0);st.lapse=true;st.said='';st.pace='real';st.history=[];initLight();makeBed();room();makeTools();bot.visible=false;scene.sky='#2a2838';scene.objects.length=0;Object.assign(view,{min:200,max:6000})
  page();app.speed=2;newEvening();setView('The room');marks();steps();P3.start()
 }
-return {st,mats,BINS,deal,work,halt,nextShift,audit,disturb,HAVE,TLEN,PAL,W_,H_,NAMES,think,cam,begin,setView,VIEWS,light,get mood(){return mood},set mood(v){mood=v}}
+return {st,mats,mine,BINS,deal,work,halt,nextShift,audit,disturb,HAVE,TLEN,PAL,W_,H_,NAMES,think,cam,begin,setView,VIEWS,light,get mood(){return mood},set mood(v){mood=v}}
 })()
 if(typeof module!=='undefined'&&module)module.exports=MOSAIC

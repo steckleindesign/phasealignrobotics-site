@@ -186,61 +186,77 @@ const ground=(x,y)=>{if(onMattress(x,y))return BH+sunk(Math.min(cl.topAt(x,y)-BH
 bot.ground=ground
 
 // ---- building
+const DB=DECOR_BED,Q=DECOR
+const METAL={color:'#3a3f42',mat:'metal',rough:.42},SOFTORANGE={color:KIT,mat:'plastic',rough:.35}
 function build(){
- put(box([-6000,-6000,-12],[6000,6000,0]),{color:'#c9b596',grain:[.0016,.02,.5],cast:false,shine:.05})
- put(box([-6000,BL/2+56,0],[6000,BL/2+70,2700]),{color:'#e7e4dc',cast:false,shine:0,hide:e=>e[1]>BL/2+56})
- put(box([-6000,BL/2+50,0],[6000,BL/2+56,90]),{color:'#f4f2ec',cast:false,hide:e=>e[1]>BL/2+56})
- put(roundBox([-BW/2-260,-BL/2-330,0],[BW/2+520,BL/2-250,9],4,2),{color:'#9aa7a0',grain:[.09,.09,.09],shine:0})
- put(roundBox([-BW/2-15,-BL/2-15,90],[BW/2+15,BL/2+15,285],14),{color:'#8d8377',grain:[.11,.11,.11],shine:0})
- put(merge([-1,1].flatMap(sx=>[-1,1].map(sy=>box([sx*(BW/2-60)-25,sy*(BL/2-60)-25,0],[sx*(BW/2-60)+25,sy*(BL/2-60)+25,90])))),{color:'#5c5248'})
- put(roundBox([-BW/2,-BL/2,275],[BW/2,BL/2,BH],16),{color:'#f3f1ea',shine:0})
- put(roundBox([-BW/2-45,BL/2,0],[BW/2+45,BL/2+55,1020],10),{color:'#b79572',grain:[.02,.5,.0018]})
- // the lift, with the reel on its back panel and an arm that carries the cord across the slot
- lift.build()
- {const F=BEDSIM.FIN,x0=DOCK.x1-F[0],x1=DOCK.x1,y0=DOCK.y0-F[1],y1=DOCK.y0,z0=BH-F[2]          // the ramp on the cabinet's front corner, a wedge
-  put(P3.facet({p:[x0,y0,z0,x1,y0,z0,x0,y1,z0,x1,y1,z0,x0,y1,BH,x1,y1,BH],i:[0,2,1,1,2,3,0,1,4,1,5,4,0,4,2,1,3,5]}),{color:'#a67c55',grain:[.045,.045,.0028],shine:.1})}
- put(roundBox([-612,DOCK.y1-52,BH+150],[-552,DOCK.y1-18,BH+216],6,2),{color:DARK,shine:.2})
- put(merge([tube([[-582,DOCK.y1-34,BH+150],[-582,DOCK.y1-34,EYE[2]+16],[-545,EYE[1],EYE[2]+16],[EYE[0],EYE[1],EYE[2]+16]],3.2),ring([EYE[0],EYE[1],EYE[2]+6],8,2.6,[0,1,0])]),{color:KIT})
- put(box([495,520,300],[512,540,BH+6]),{color:DARK})
- put(merge([tube([[505,530,BH+6],[505,530,GUIDE[2]+12],[GUIDE[0],GUIDE[1],GUIDE[2]+12]],3.2),ring([GUIDE[0],GUIDE[1],GUIDE[2]+2],9,2.6,[0,1,0])]),{color:KIT})
- for(const sx of [-1,1]){const R=RINGS[sx<0?2:3];put(box([R[0]-9,-BL/2-32,300],[R[0]+9,-BL/2-15,BH+6]),{color:DARK})
-  put(merge([tube([[R[0],-BL/2-23,BH+6],[R[0],-BL/2-23,R[2]+12],[R[0],R[1],R[2]+12]],3.2),ring([R[0],R[1],R[2]+2],9,2.6,[0,1,0])]),{color:KIT})}
- put(merge(RINGS.map(R=>cylinder([R[0],R[1]+(R[1]>0?-14:14),R[2]-12],[R[0],R[1]+(R[1]>0?-14:14),R[2]+10],2.4,8))),{color:DARK})          // a peg by each ring, to hang a loop on
- // the duvet: an upper and an under side a thickness apart, joined round the edge
- const n=cl.n,idx=[],uv=[],rim=[]
- for(let i=0;i<NY-1;i++)for(let j=0;j<NX-1;j++){const a=cl.id(i,j),b=a+1,c=b+NX,d=a+NX;idx.push(a,b,c,a,c,d,n+a,n+c,n+b,n+a,n+d,n+c)}
- for(let j=0;j<NX;j++)rim.push([0,j,1,j]);for(let i=1;i<NY;i++)rim.push([i,NX-1,i,NX-2]);for(let j=NX-2;j>=0;j--)rim.push([NY-1,j,NY-2,j]);for(let i=NY-2;i>0;i--)rim.push([i,0,i,1])
- rim.forEach((_,k)=>{const a=2*n+2*k,b=2*n+2*((k+1)%rim.length);idx.push(a,a+1,b+1,a,b+1,b)})
- for(let r=0;r<2;r++)for(let i=0;i<NY;i++)for(let j=0;j<NX;j++)uv.push(j,i)
- for(const [i,j] of rim)uv.push(j,i,j,i)
- const count=2*n+2*rim.length
- duvet=put({p:new Float32Array(3*count),n:new Float32Array(3*count),uv,i:idx},{color:'#7c97a6',dynamic:true,quilt:5,shine:.03});duvet.rim=rim;duvet.pos=new Float32Array(3*count);duvet.nrm=new Float32Array(3*count)
- const cush=cushion([0,0,0],RAD,.5,.9,22)
- B.pillows.forEach(()=>pillowObjs.push(put(cush,{color:'#fbfaf5',shine:.02})))
- B.loops.forEach(()=>loopObjs.push(put(ring([0,0,0],17,3.4,[.15,.2,1]),{color:KIT})))
- clipObj=put(merge([roundBox([-13,-5,-4],[13,5,4],2,2),box([-16,-3,4],[-2,3,9]),tube([[13,0,0],[22,0,0]],2.4)]),{color:'#ffd000',shine:.3})
- cordObj=put(tube([[0,0,0],[1,0,0]],3,6),{color:KIT,dynamic:true})
- postObj=put(merge([cylinder([PARK[0],0,43],[PARK[0],0,PARK[2]-9],2.6,10),tube([[PARK[0],-9,PARK[2]-3],[PARK[0],-7,PARK[2]-9],[PARK[0],7,PARK[2]-9],[PARK[0],9,PARK[2]-3]],2.2)]),{color:KIT})
- scene.centre=[0,-50,300];scene.radius=1750;scene.sky='#e7e4dc'
+ room();kit()
+ const W=(NX-1)*S,Lg=(NY-1)*S,pane=DB.PRINT.pane(200,S/3,100),pin=DB.PRINT.stripes(200/3,S/3)
+ duvet=DB.duvet({nx:NX,ny:NY,w:W,l:Lg,sub:3,thick:TH,box:200,colors:['#5d7f93','#f1ebdd','#8fa9b5'],face:pane,back:(u,v)=>pin(u,v)?2:1,rim:1})
+ const cases=[{trim:'#8fa9b5',seed:3},{trim:'#8fa9b5',seed:9}]
+ B.pillows.forEach((_,k)=>pillowObjs.push(DB.putParts(DB.pillowParts(RAD[0],RAD[1],RAD[2],cases[k]))))
+ // a loop: a band of webbing sewn onto a square patch, upright on the duvet (its own z is away from the cloth)
+ const band=[];for(let j=0;j<20;j++){const a=j/20*2*Math.PI;band.push([17*Math.cos(a),15*Math.sin(a),Math.max(0,2.4+1.5*Math.sin(a*2))])}
+ const patch=merge([roundBox([-15,-31,-2.5],[15,-9,1.6],1.6,2)]),cross=merge(DB.stitches([[-12,-28,1.8],[12,-28,1.8],[12,-12,1.8],[-12,-12,1.8],[-12,-28,1.8],[12,-12,1.8]],4,2,.6))
+ B.loops.forEach(()=>loopObjs.push([put(merge([tube(band,3.3,8,true),patch]),{color:KIT,mat:'cotton'}),put(cross,{color:'#fff0dc',mat:'cotton',cast:false})]))
+ // the clip: two sprung jaws with ribbed pads, and the eye the cord is tied to
+ clipObj=DB.putParts([[{color:'#f2b705',mat:'plastic',rough:.3},merge([roundBox([-14,-5.5,1],[13,5.5,4.6],1.6,2),roundBox([-14,-5.5,-4.6],[13,5.5,-1],1.6,2),P3.moved(roundBox([-1,-5,0],[13,5,2.6],1.2,1),mul(move(-14,0,5),Q.turnY(24)))])],[{color:'#23272a',mat:'rubber'},merge([...[-11,-7.5,-4].flatMap(x=>[box([x,-5,.2],[x+2,5,1.2]),box([x,-5,-1.2],[x+2,5,-.2])])])],[{color:'#cfd4d6',mat:'chrome'},merge([cylinder([5,-6.6,0],[5,6.6,0],2.3,12),ring([18,0,0],5,1.5,[0,1,0],16)])]])
+ cordObj=put(tube([[0,0,0],[1,0,0]],2.6,7),{color:KIT,mat:'cotton',dynamic:true})
+ postObj=DB.putParts([[METAL,merge([cylinder([PARK[0],0,43],[PARK[0],0,PARK[2]-9],2.6,12),cylinder([PARK[0],0,43],[PARK[0],0,47],7,16)])],[SOFTORANGE,tube([[PARK[0],-9,PARK[2]-3],[PARK[0],-7,PARK[2]-9],[PARK[0],7,PARK[2]-9],[PARK[0],9,PARK[2]-3]],2.4,8)]])
  scene.labels=[{text:'Reel',p:[-582,DOCK.y1-36,BH+216],dx:-40,dy:-70},{text:'Lift and charger',p:()=>[DOCK.at[0]-100,DOCK.y0,lift.z],dx:-150,dy:50},{text:'Corner post',p:RINGS[1],dx:30,dy:-50},{text:'Corner post',p:RINGS[3],dx:60,dy:30},{text:'Corner post',p:RINGS[2],dx:-120,dy:60},
   {text:'Loop',p:()=>loopPoint(B.use?B.use[0]:6),dx:-70,dy:-60},{text:'Clip',p:()=>clipAt(),dx:24,dy:30}]
- Object.assign(view,{az:-131,el:26,dist:4000,at:[-40,-60,430],min:500,max:7000})
+ Object.assign(view,{az:-127,el:22,dist:4350,at:[90,-20,470],min:500,max:7000})
 }
-function drawDuvet(){
- const n=cl.n,X=cl.X,P=duvet.pos,N=duvet.nrm,T=TH*.95
- for(let i=0;i<NY;i++)for(let j=0;j<NX;j++){
-  const k=3*(i*NX+j),a=3*(i*NX+Math.max(0,j-1)),b=3*(i*NX+Math.min(NX-1,j+1)),c=3*(Math.max(0,i-1)*NX+j),d=3*(Math.min(NY-1,i+1)*NX+j)
-  const ux=X[b]-X[a],uy=X[b+1]-X[a+1],uz=X[b+2]-X[a+2],vx=X[d]-X[c],vy=X[d+1]-X[c+1],vz=X[d+2]-X[c+2]
-  let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const l=Math.hypot(x,y,z)||1;x/=l;y/=l;z/=l
-  P[k]=X[k]+x*T;P[k+1]=X[k+1]+y*T;P[k+2]=X[k+2]+z*T;N[k]=x;N[k+1]=y;N[k+2]=z
-  const q=k+3*n;P[q]=X[k]-x*T;P[q+1]=X[k+1]-y*T;P[q+2]=X[k+2]-z*T;N[q]=-x;N[q+1]=-y;N[q+2]=-z
- }
- duvet.rim.forEach(([i,j,ii,jj],r)=>{
-  const k=3*(i*NX+j),e=3*(ii*NX+jj),q=6*n+6*r;let x=X[k]-X[e],y=X[k+1]-X[e+1],z=X[k+2]-X[e+2];const l=Math.hypot(x,y,z)||1;x/=l;y/=l;z/=l
-  for(let c=0;c<3;c++){P[q+c]=P[k+c];P[q+3+c]=P[k+3*n+c]}
-  N[q]=x;N[q+1]=y;N[q+2]=z;N[q+3]=x;N[q+4]=y;N[q+5]=z
- })
- refresh(duvet.mesh,{p:P,n:N})
+/** The room: nothing in here is touched by the duvet or the robot, apart from the mattress and the headboard, which are where the simulation has them. */
+function room(){
+ const x0=-2300,x1=2150,y0=-2700,y1=BL/2+56,wall='#c7c9bf'
+ Q.planks({x0,y0,x1,y1,color:'#bb9a72',pattern:'herringbone',w:95})
+ Q.wall({from:[x1,y1],to:[x0,y1],color:wall});Q.wall({from:[x1,y0],to:[x1,y1],color:wall})
+ Q.rug({x0:-1250,y0:-1850,x1:1250,y1:60,style:'border',c:['#ddd5c4','#b9b3a2','#8b9a92','#c9b68f'],t:6})
+ // the bed
+ DB.headboard({at:[0,y1,0],w:2200,h:1130,t:56,z0:30,style:'channels',n:15,color:'#73857d',mat:'velvet'})
+ DB.base({lo:[-BW/2-15,-BL/2-15,90],hi:[BW/2+15,BL/2,285],color:'#a59a87',legs:'#4a3426'})
+ DB.mattress({lo:[-BW/2,-BL/2,283],hi:[BW/2,BL/2,BH],color:'#ebe7dd'})
+ // beside it and on the walls
+ Q.cabinet({at:[985,y1-275,0],w:470,d:380,h:560,rows:[['d'],['d']],legs:130,color:'#7a5338',mat:'walnut'})
+ DB.bellClock({at:[1120,y1-250,560],turn:-24,color:'#73857d',time:[7,20]});Q.bookStack({at:[900,y1-290,560],turn:10,n:2,colors:['#e4dccb','#6d8795']});DB.glassOfWater({at:[1030,y1-360,560]})
+ for(const x of [-725,985]){DB.sconce({at:[x,y1,1310]});scene.lamps.push({p:[x,y1-170,1390],color:'#ffcf94',power:.55,reach:1300})}
+ Q.picture({at:[-265,y1,1560],w:440,h:560,art:'hills',frame:'brass',colors:['#8c9a92','#c9b68f','#73857d','#46586a']});Q.picture({at:[265,y1,1560],w:440,h:560,art:'leaf',frame:'brass',colors:['#b9a57f','#c9b68f','#73857d']})
+ Q.window({at:[x1,-330,900],turn:-90,w:1500,h:1250,bars:[3,2],curtains:'#e9e1d0',rod:'#c9a259',closed:.12,drop:-880})
+ Q.armchair({at:[1660,400,0],turn:-50,fabric:'#b9a78c',pillows:['#73857d'],legs:'#4a3426'});Q.floorLamp({at:[1370,770,0],h:1560,on:true});scene.lamps.push({p:[1370,770,1380],color:'#ffcf94',power:.5,reach:1200})
+ Q.plant({at:[1830,-1330,0],h:1350,kind:'fig',r:165,color:'#e5dfd2',potMat:'ceramic'});Q.stool({at:[1180,30,0],h:400,r:150,color:'#7a5338'});Q.mug({at:[1160,10,400],color:'#e9e2d2',drink:'#4a2f1f'});Q.magazines({at:[1205,90,400],turn:20,colors:['#73857d','#e9e2d2']})
+ scene.centre=[100,-300,300];scene.radius=2700;scene.sky='#e6e1d6';scene.sun=P3.norm([.50,-.72,.98]);Q.sunbeam({u:250,z:650,w:1500,h:1250,far:2300,cols:3,k:.30})
+}
+/** The lift, the reel with its arm, and the posts the loops are hung on. */
+function kit(){
+ lift.build()
+ const WOODY={color:'#a67c55',mat:'oak',grain:[.04,.04,.002]},plate=(a,b,r=2)=>roundBox(a,b,r,2),screw=(x,y,z,d)=>cylinder([x,y,z],[x+d[0]*1.4,y+d[1]*1.4,z+d[2]*1.4],3.2,10)
+ // the ramp on the cabinet's front corner: a board with a slippery strip on its slope, screwed on
+ {const F=BEDSIM.FIN,x0=DOCK.x1-F[0],x1=DOCK.x1,y0=DOCK.y0-F[1],y1=DOCK.y0,z0=BH-F[2],q=5,wedge=(a,b,e,f)=>({p:[a,y0+e,z0+f,b,y0+e,z0+f,a,y1,z0+f*2.4,b,y1,z0+f*2.4,a,y1,BH-1.5+f*0,b,y1,BH-1.5],i:[0,2,1,1,2,3,0,1,4,1,5,4,0,4,2,1,3,5]})
+  put(P3.facet(wedge(x0,x1,q,3)),{...WOODY})
+  put(P3.facet({p:[x0+2,y0+2,z0+2,x1-2,y0+2,z0+2,x1-2,y1,BH,x0+2,y1,BH,x0,y0+3,z0,x1,y0+3,z0,x1,y1,BH-3,x0,y1,BH-3],i:[0,1,2,0,2,3,4,5,1,4,1,0,1,5,6,1,6,2,4,0,3,4,3,7]}),{color:'#c39a6e',mat:'oak',grain:[.04,.002,.04],rough:.3})
+  put(merge([[.25,.30],[.62,.30],[.62,.70]].map(([u,v])=>screw(x0+.2,y0+F[1]*(.35+.6*u),z0+F[2]*(.35+.6*u)*v+20,[-1,0,0]))),{color:'#c9cdd0',mat:'steel',cast:false})}
+ // the reel: a housing on the back panel, its drum of cord behind a window, the arm that carries the cord across the slot
+ {const y=DOCK.y1-18,z=BH+183,x=-582
+  put(merge([plate([x-34,y-36,z-36],[x+34,y,z+36],9),plate([x-40,y-6,z-44],[x+40,y,z+44],3)]),METAL)
+  put(P3.moved(DECOR.lathe(0,0,[[0,0],[27,0],[27,3],[21,4],[21,12],[27,13],[27,16],[9,16],[8,18],[0,18]],32),mul(move(x,y-35,z),turnX(90))),{color:'#c9cdd0',mat:'steel'})
+  put(merge([5.2,7.4,9.6,11.6].map(k=>ring([x,y-35-k,z],22.4,1.5,[0,1,0],30))),SOFTORANGE)
+  put(merge([[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>screw(x+a*34,y-6,z+b*38,[0,-1,0]))),{color:'#c9cdd0',mat:'steel',cast:false})
+  put(cylinder([x+24,y-36.6,z+27],[x+24,y-35,z+27],2.6,12),{color:'#8ff0b4',emit:1.1,mat:'flat',cast:false})
+  put(merge([tube([[x,DOCK.y1-34,z+30],[x,DOCK.y1-34,EYE[2]+16+140],[x,DOCK.y1-34,EYE[2]+30],[x+12,DOCK.y1-35,EYE[2]+18],[-545,EYE[1],EYE[2]+16],[EYE[0],EYE[1],EYE[2]+16]].slice(2),4,10),cylinder([x,DOCK.y1-34,BH+120],[x,DOCK.y1-34,EYE[2]+28],4,12),cylinder([x,DOCK.y1-34,BH+140],[x,DOCK.y1-34,BH+152],8,16)]),METAL)}
+ // the posts: a clamp on the bed's side, a round upright with a cap, an arm, and at its end an eye with a glazed ring and a peg
+ const eye_=(R,peg)=>[[SOFTORANGE,ring([R[0],R[1],R[2]+2],9,3,[0,1,0],26)],[METAL,merge([cylinder([R[0],peg,R[2]-12],[R[0],peg,R[2]+10],2.6,12),cushion([R[0],peg,R[2]+11],[4.2,4.2,3.4],1,1,8),tube([[R[0],R[1],R[2]+12],[R[0],(R[1]+peg)/2,R[2]+12],[R[0],peg,R[2]-10]],2.4,8)])]]
+ const out=[];for(const [q,ex,ey] of [[1,505,530],[2,RINGS[2][0],-BL/2-24],[3,RINGS[3][0],-BL/2-24]]){const R=RINGS[q],sx=q===1?1:0,sy=q===1?0:-1,top=R[2]+12
+  out.push([METAL,merge([cylinder([ex+sx*6,ey+sy*0,150],[ex+sx*6,ey,top-10],7.5,18),tube([[ex+sx*6,ey,top-12],[ex+sx*5,ey-sy*2,top-3],[ex-sx*4,ey-sy*9,top],[R[0],R[1],top]],4,12)])])
+  const c=(z)=>q===1?plate([BW/2+13,ey-26,z],[BW/2+27,ey+26,z+44],5):plate([ex-26,-BL/2-32,z],[ex+26,-BL/2-13,z+44],5);out.push([{color:'#c9a259',mat:'brass'},merge([c(150),c(236)])])
+  out.push([{color:'#2a2e30',mat:'rubber'},merge([cylinder([ex+sx*6,ey,136],[ex+sx*6,ey,150],9,18),q===1?P3.moved(DECOR.lathe(0,0,[[0,0],[13,0],[14,4],[13,12],[0,13]],16),mul(move(BW/2+27,ey,258),DECOR.turnY(90))):P3.moved(DECOR.lathe(0,0,[[0,0],[13,0],[14,4],[13,12],[0,13]],16),mul(move(ex,-BL/2-32,258),turnX(90)))])]);out.push(...eye_(R,R[1]+(R[1]>0?-14:14)))}
+ out.push(...eye_([EYE[0],EYE[1],EYE[2]+4],EYE[1]-14));DB.putParts(out)
+}
+function drawDuvet(){duvet.update(cl.X)}
+/** Where a loop is drawn: on the duvet's upper side, standing the way the cloth lies there. */
+function loopModel(i){
+ const j=i%NX,r=(i-j)/NX,a=cl.pos(cl.id(r,Math.max(0,j-1))),b=cl.pos(cl.id(r,Math.min(NX-1,j+1))),c=cl.pos(cl.id(Math.max(0,r-1),j)),d=cl.pos(cl.id(Math.min(NY-1,r+1),j)),p=cl.pos(i)
+ let n=P3.norm(P3.cross(P3.sub(b,a),P3.sub(d,c)));if(n[2]<0)n=P3.mulS(n,-1);const u=P3.norm(P3.sub(d,c)),y=P3.norm(P3.sub(u,P3.mulS(n,P3.dot(u,n)))),x=P3.cross(y,n),o=P3.add(P3.add(p,P3.mulS(n,TH+2.5)),P3.mulS(y,12))
+ return [...x,0,...y,0,...n,0,...o,1]
 }
 const over=i=>{const p=cl.pos(i);return [p[0],p[1],p[2]+TH+3]}       // just above point i of the duvet
 const loopPoint=k=>over(B.loops[k])
@@ -472,13 +488,19 @@ const onLift=()=>sim.feet.every(f=>lift.onPlatform(f[0],f[1],5))
 const time=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
 let seed=11
 const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}
+/** The page opens with the duvet already lying in its heap: the place where the first throw comes to rest, stored in bed-heap.js. */
+function heap(){
+ const b=atob(BED_HEAP.points),v=k=>{const n=b.charCodeAt(2*k)|b.charCodeAt(2*k+1)<<8;return (n>32767?n-65536:n)/10}
+ BED_HEAP.pillows.forEach((p,k)=>{B.pillows[k].c[0]=p[0];B.pillows[k].c[1]=p[1];B.pillows[k].yaw=p[2]});seed=BED_HEAP.seed
+ cl.layout((i,j)=>{const k=3*cl.id(i,j);return [v(k),v(k+1),v(k+2)]});cl.st.asleep=true
+}
 function start(what,forceSeed){
  if(what==='make'){P3.run(()=>guarded(makeBed()))}
  else if(what==='stop'){P3.run(()=>guarded((function*(){say('Stopped.');step(-1);lift.target=lift.z;yield* tidyUp()})()))}
  else{
   if(what!=='first')seed=forceSeed??(performance.now()|0)+1
   step(-1);took=null;say(what==='first'?'':'Someone got up and threw the duvet back on the bed.')
-  reel.want=null;bg=BEDSIM.crumple(B,rnd,P3.TICK)
+  reel.want=null;if(what==='first')heap();else bg=BEDSIM.crumple(B,rnd,P3.TICK)
   P3.run(()=>guarded((function*(){yield* tidyUp();if(clip.state==='tray')clip.state='park';if(what!=='first'){if(!onLift())yield* goTo(DOCK.home);yield* lift.ride('down',say);say('')}})()))
  }
  marks()
@@ -502,10 +524,10 @@ let drawn=-1,shown=0
 app.frame=dt=>{
  lift.frame()
  if(cl.st.t!==drawn){drawDuvet();drawn=cl.st.t}
- B.pillows.forEach((p,k)=>{pillowObjs[k].model=mul(move(...p.c),turnZ(p.yaw))})
- B.loops.forEach((_,k)=>{const p=cl.pos(B.loops[k]);loopObjs[k].model=move(p[0],p[1]+12,p[2]+TH+1)})
- const h=clipAt();clipObj.model=move(...h);postObj.model=P3.robotBase()
- cordObj.visible=clip.state!=='park';if(cordObj.visible)refresh(cordObj.mesh,tube(cordPath(),3,6))
+ B.pillows.forEach((p,k)=>{const m=mul(move(...p.c),turnZ(p.yaw));for(const o of pillowObjs[k])o.model=m})
+ B.loops.forEach((_,k)=>{const m=loopModel(B.loops[k]);for(const o of loopObjs[k])o.model=m})
+ const h=clipAt();const cm=move(...h),pm=P3.robotBase();for(const o of clipObj)o.model=cm;for(const o of postObj)o.model=pm
+ cordObj.visible=clip.state!=='park';if(cordObj.visible)refresh(cordObj.mesh,tube(cordPath(),2.6,7))
  if(follow){const e=1-Math.exp(-dt/.4),b=bodyPose(),to=[b[0],b[1],bot.z+60];view.at=view.at.map((v,k)=>v+(to[k]-v)*e)}
  if(performance.now()-shown>150){
   shown=performance.now()
@@ -541,7 +563,7 @@ function marks(){
 }
 function page(){
  $('#steps').innerHTML=STEPS.map(s=>'<li>'+s+'</li>').join('')
- P3.buttons('#views',['Whole bed','From the foot','From above','Lift side'],n=>{follow=false;Object.assign(view,{'Whole bed':{az:-131,el:26,dist:4000,at:[-40,-60,430]},'From the foot':{az:-90,el:24,dist:3900,at:[0,0,430]},'From above':{az:-90,el:88,dist:4300,at:[0,0,430]},'Lift side':{az:-168,el:20,dist:2300,at:[-420,250,520]}}[n]);marks()})
+ P3.buttons('#views',['Whole bed','From the foot','From above','Lift side'],n=>{follow=false;Object.assign(view,{'Whole bed':{az:-127,el:22,dist:4350,at:[90,-20,470]},'From the foot':{az:-90,el:24,dist:3900,at:[0,0,430]},'From above':{az:-90,el:88,dist:4300,at:[0,0,430]},'Lift side':{az:-119,el:17,dist:2500,at:[-420,300,470]}}[n]);marks()})
  P3.buttons('#speeds',['×1','×2','×4'],n=>{app.speed=+n.slice(1);marks()})
  P3.buttons('#colors',['Clay','Sage','Graphite'],(n,b)=>{P3.finish=['Clay','Sage','Graphite'].indexOf(n);marks()})
  $('#pause').onclick=()=>{app.paused=!app.paused;marks()}
@@ -552,7 +574,6 @@ function page(){
 }
 build();page();lift.seat();app.speed=4
 start('first')
-if(matchMedia('(prefers-reduced-motion: reduce)').matches)P3.skip(9)       // no animation wanted: show the bed already unmade
 marks();P3.start()
 return {B,clip,reel,lift,start,standFor,standWith,get failed(){return failed},walkable,loopPoint,clipAt,route,get busy(){return busy},get step(){return stepNow},get clock(){return clock}}
 })()

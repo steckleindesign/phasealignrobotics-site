@@ -23,7 +23,7 @@
 <div class="grid2"><button id="go" class="go wide">Play</button><button id="stop">Stop</button><button id="auto">Play my side for me</button><button id="bump">Bump the table</button><button id="hand" disabled>Give it a hand</button><button id="new">Another board</button><button id="first">New game</button></div>
 <p id="task" role="status"></p>
 <ol class="steps" id="steps"></ol>
-<div class="sec"><div class="tag">MOVES</div><ul id="moves" style="list-style:none;padding:0;margin:8px 0;font:14px monospace;color:#b4c6bf"></ul></div>
+<div class="sec"><div class="tag">MOVES</div><ul id="moves" style="list-style:none;padding:0;margin:8px 0;font:14px system-ui;color:#b4c6bf"></ul></div>
 <div class="sec"><div class="tag">WHY THE BOARD IS SMALL</div>
 <p>With the tongs, the points of a claw work between about 7 and 13 cm out from its hip, and the robot must not tread on the board. So the board is a travel board with 18 mm squares. Even then no single place reaches everything. For each move the page searches a few hundred standing places on three sides of the board, and rejects any where a foot, a leg or the tongs would touch something. If no place reaches both ends, the piece rests on an empty square on the way.</p></div>
 <div class="sec"><div class="tag">HOW IT STANDS A PIECE UP</div>
@@ -38,5 +38,7 @@
 <script src="rev-f-walk.js"></script>
 <script src="rev-f-physics.js"></script>
 <script src="play3d.js"></script>
+<script src="play3d-decor.js"></script>
+<script src="play3d-decor-table.js"></script>
 <script src="chess.js"></script>
 </html>

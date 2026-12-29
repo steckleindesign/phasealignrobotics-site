@@ -6,7 +6,7 @@ const GARDEN=(()=>{
 const {box,roundBox,tube,cylinder,merge,view,scene,bot,app,TICK,mix,wrap}=P3
 const live=!!gl
 const put=live?P3.put:(g,o={})=>({model:P3.ONE,visible:true,mesh:{},...o,paint(c){this.color=c}})
-const refresh=live?P3.refresh:()=>{}
+const refresh=live?P3.refresh:()=>{},Q=live?DECOR:null,YD=live?DECOR_YARD:null
 let seed=1
 const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}
 const R=(a,b)=>a+(b-a)*rnd(),gauss=()=>{let s=0;for(let k=0;k<6;k++)s+=rnd();return (s-3)/.707},pick=a=>a[Math.floor(rnd()*a.length)]
@@ -36,33 +36,16 @@ function soilAt(x,y){
 bot.ground=ground
 const inBed=(x,y)=>x>0&&x<BL&&y>0&&y<bed.W
 
-// ---- plants, drawn from simple leaves
+// ---- plants
 const DIR=a=>[Math.cos(a),Math.sin(a)]
-/** One leaf: a strip that rises, arches over and tapers. */
-function leaf(a,l,w,up,droop,z0=0,r0=1,seg=4,fold=.25){
- const d=DIR(a),s=[-d[1],d[0]],P=[],I=[]
- for(let k=0;k<=seg;k++){
-  const t=k/seg,rr=r0+l*(t*Math.cos(up*D)+.12*t*t),z=z0+l*(t*Math.sin(up*D)-droop*t*t),ww=w*Math.sin(Math.PI*Math.min(.97,.12+t*.86))**.8/2
-  P.push(d[0]*rr+s[0]*ww,d[1]*rr+s[1]*ww,z+ww*fold,d[0]*rr,d[1]*rr,z,d[0]*rr-s[0]*ww,d[1]*rr-s[1]*ww,z+ww*fold)
-  if(k){const o=3*k-3;I.push(o,o+1,o+3,o+1,o+4,o+3,o+1,o+2,o+4,o+2,o+5,o+4)}
- }
- return {p:P,i:I}
-}
-const shift=(g,x,y,z)=>{const p=g.p.slice();for(let k=0;k<p.length;k+=3){p[k]+=x;p[k+1]+=y;p[k+2]+=z}return {p,i:g.i,n:g.n}}
-// each crop: spacing in the row, crown (the part that must not be trodden on), leaf spread, height, and how it is built: [colour, shape] parts
+// each crop: spacing in the row, crown (the part that must not be trodden on), leaf spread, height. How they look: FLORA in play3d-decor-yard.js
 const CROPS={
- lettuce:{name:'Lettuce',space:215,crown:13,spread:70,h:75,make:s=>[[pick(['#7fae4a','#8dba55','#7a4f4a']),merge([...Array(13)].map((_,k)=>leaf(k*2.4+R(-.2,.2),s*(k<6?1:.7),s*.62,k<6?22:52,.18,3,4,4,.12)))]]},
- beetroot:{name:'Beetroot',space:115,crown:11,spread:55,h:120,make:s=>[['#3f7a3c',merge([...Array(7)].map((_,k)=>shift(leaf(k*.92+R(-.3,.3),s*.95,s*.5,40,.45,0,3),DIR(k*.92)[0]*s*.22,DIR(k*.92)[1]*s*.22,s*1.05)))],['#a3324f',merge([...Array(7)].map((_,k)=>{const d=DIR(k*.92);return tube([[0,0,-2],[d[0]*s*.12,d[1]*s*.12,s*.5],[d[0]*s*.26,d[1]*s*.26,s*1.08]],1.9,4)}))]]},
- carrot:{name:'Carrot',space:72,crown:7,spread:38,h:115,make:s=>[['#5c9a45',merge([...Array(7)].flatMap((_,k)=>{const a=k*.9+R(-.3,.3),d=DIR(a),out=[leaf(a,s*2.6,2.6,66+R(-8,8),.35,0,1,4)];for(let j=2;j<7;j++)for(const e of [-1,1]){const t=j/7,q=[d[0]*s*1.12*t,d[1]*s*1.12*t,s*2.6*(t*.92-.35*t*t)];out.push(shift(leaf(a+e*.95,s*.52*(1.15-t),s*.13,24,.1,0,0,2),...q))}return out}))]]},
- onion:{name:'Onion',space:100,crown:9,spread:26,h:165,make:s=>[['#6fa06a',merge([...Array(5)].map((_,k)=>{const d=DIR(k*2.5+R(-.4,.4)),b=R(.25,.9);return tube([[0,0,0],[d[0]*s*.2*b,d[1]*s*.2*b,s*2.4],[d[0]*s*.7*b,d[1]*s*.7*b,s*R(5,6.2)]],1.9,5)}))],['#d9cba6',shift(P3.cushion([0,0,0],[9,9,8],1,1,5),0,0,3)]]},
- marigold:{name:'Marigold',space:150,crown:10,spread:48,h:140,make:s=>[['#4c8240',merge([...[...Array(10)].map((_,k)=>shift(leaf(k*2.4,s*.8,s*.24,25,.15,0,2,3),0,0,8+k*s*.17)),tube([[0,0,0],[2,1,s*1.5],[-1,2,s*2.6]],2,5),tube([[0,0,s*.8],[s*.4,s*.2,s*2.1]],1.7,5)])],[pick(['#f0a21e','#e9762b','#f3c33a']),merge([[-1,2,s*2.6,1],[s*.4,s*.2,s*2.1,.8]].flatMap(([x,y,z,q])=>[...Array(11)].map((_,k)=>shift(leaf(k*.571,s*.34*q,s*.17*q,k%2?18:42,.1,0,1,2),x,y,z))))]]},
- seedling:{name:'Spinach seedling',crown:12,spread:16,h:22,make:()=>[['#5b9c4a',merge([...Array(5)].map((_,k)=>leaf(k*1.26,17,9,k<2?28:48,.12,1,1,3)))]]}
+ lettuce:{name:'Lettuce',space:215,crown:13,spread:70,h:75},beetroot:{name:'Beetroot',space:115,crown:11,spread:55,h:120},carrot:{name:'Carrot',space:72,crown:7,spread:38,h:115},
+ onion:{name:'Onion',space:100,crown:9,spread:26,h:165},marigold:{name:'Marigold',space:150,crown:10,spread:48,h:140},seedling:{name:'Spinach seedling',crown:12,spread:16,h:22}
 }
 const crops=[]                                             // {kind,x,y (where it grows),tx,ty (where you said it was planted),crown,h,m (moisture 0..1)}
 const weeds=[],litter=[],props=[],fixed={},WEED={
- broad:{name:'fat hen',hold:1,color:'#86a96a',make:()=>merge([tube([[0,0,-3],[1,0,40],[0,1,92]],2.4,5),...[...Array(9)].map((_,k)=>shift(leaf(k*2.4,34-k*1.6,17-k,30,.1,0,1,3),0,0,14+k*9.5))])},
- grass:{name:'grass',hold:.9,color:'#a2b85a',make:()=>merge([...Array(9)].map((_,k)=>leaf(k*2.4+.3,R(80,112),6.5,R(52,84),.3,0,1,5)))},
- dandelion:{name:'dandelion',hold:1.6,color:'#6f9e3e',make:()=>merge([...Array(9)].map((_,k)=>leaf(k*.7,R(75,95),19,R(16,48),.12,1,2,5,.3)))}
+ broad:{name:'fat hen',hold:1,color:'#86a96a'},grass:{name:'grass',hold:.9,color:'#a2b85a'},dandelion:{name:'dandelion',hold:1.6,color:'#5d8a3a'}
 }
 const ROOT=()=>merge([tube([[0,0,0],[2,1,-22],[-1,2,-46]],1.6,4),...[...Array(6)].map((_,k)=>{const d=DIR(k*1.05);return tube([[0,0,-4-k*4],[d[0]*9,d[1]*9,-13-k*5],[d[0]*14,d[1]*14,-24-k*5]],.7,3)})])
 /** Height in mm of a weed that came up t days ago: slow for two weeks, then fast. */
@@ -87,39 +70,55 @@ function soilMesh(){
 }
 const WAND=100,TANK=150,DOSE=25,DRY=.35                    // wand tip along the shin, tank (ml), one drink (ml), moisture below which a plant gets one
 const DISH=[-68,-206,0]                                    // the water dish
-function blades(n,where,h0,h1,w=3.2){const P=[],I=[];for(let k=0;k<n;k++){const [x,y]=where(),a=R(0,6.3),h=R(h0,h1),d=DIR(a),t=R(0,.5)*h,o=P.length/3;P.push(x-d[1]*w/2,y+d[0]*w/2,0,x+d[1]*w/2,y-d[0]*w/2,0,x+d[0]*t,y+d[1]*t,h);I.push(o,o+1,o+2)}return {p:P,i:I}}
+/** An oak leaf on the ground: lobed, curled at its ends, with a stalk. About 46 long, middle at the origin. */
+function dryLeaf(){const n=20,P=[],I=[];for(let k=0;k<=n;k++){const u=k/n,w=13*Math.sin(Math.PI*Math.pow(u,.8))**.7*(.80+.24*Math.sin(u*26))+.6,x=-23+46*u,c=7*(u-.45)**2*3.2;for(const e of [-1,-.5,0,.5,1])P.push(x+Math.abs(e)*3,e*w,2+c+(e?Math.abs(e)*3.2:0)+Math.sin(u*9+e*2)*.8);if(k)for(let j=0;j<4;j++){const a=(k-1)*5+j;I.push(a,a+1,a+6,a,a+6,a+5)}}const g={p:P,i:I,n:P3.normals(P,I)};return merge([g,tube([[-22,0,4.5],[-30,1,3],[-38,4,2]],.8,5),tube([[-22,0,4.8],[0,0,2.9],[21,0,5.4]],.55,4)])}
+function slugShape(){const n=22,m=10,P=[],I=[];for(let k=0;k<=n;k++){const u=k/n,x=-16+32*u,r=4.6*Math.pow(Math.sin(Math.PI*Math.pow(u*.94+.03,.8)),.6)*(u>.52&&u<.82?1.13:1),y=1.6*Math.sin(u*5);for(let j=0;j<m;j++){const a=j/m*6.283;P.push(x,y+Math.cos(a)*r,Math.max(.2,r*.75+Math.sin(a)*r*.95+(Math.sin(a)>0?.25*Math.sin(a*7+u*30):0)))}if(k)for(let j=0;j<m;j++){const a=(k-1)*m+j,b=(k-1)*m+(j+1)%m;I.push(a,b,b+m,a,b+m,a+m)}}const y=1.6*Math.sin(5);return merge([{p:P,i:I,n:P3.normals(P,I)},...[-1,1].flatMap(s=>[tube([[14,y+s*1.2,5.5],[18,y+s*2.4,10.5]],.6,5),P3.cushion([18,y+s*2.4,10.8],[1,1,1],1,1,4),tube([[15.5,y+s*.8,3],[18.5,y+s*1.4,3.6]],.45,4)])])}
+/** A jagged dandelion leaf along direction a. */
+function toothed(a,l,w,up,z0){const d=DIR(a),n=13,P=[],I=[];for(let k=0;k<=n;k++){const u=k/n,q=(w/2)*(u<.12?.16:(.25+.75*Math.sin(Math.PI*(.02+.8*u))**1.1)*(k>=n-2?1-.45*(k-n+2):k%2?1:.60))+.5,r=2+l*u*Math.cos(up*D),z=z0+l*(u*Math.sin(up*D)-.35*u*u),b=k%2?-l*.035:0;for(const e of [-1,0,1])P.push(d[0]*(r+(e?b:0))-d[1]*q*e,d[1]*(r+(e?b:0))+d[0]*q*e,z+(e?q*.22:0));if(k)for(const j of [0,1]){const o=(k-1)*3+j;I.push(o,o+1,o+4,o,o+4,o+3)}}return {p:P,i:I,n:P3.normals(P,I)}}
 function yard(){
  seed=5
- put(box([-2600,-2400,-30],[3600,3600,-3]),{color:'#6e8f46',grain:[.02,.02,.02],cast:false,shine:0})
+ if(!live){for(const k of [...Object.keys(WEED),'root','seedling','leaf','slug']){fixed[k]=put(null,{});fixed[k].visible=false}return}
+ const first=scene.objects.length,north=e=>e[1]>2280,west=e=>e[0]<-2350,east=e=>e[0]>2850,south=e=>e[1]<-2300
+ YD.daylight({sun:[-.5,-.42,.9],sky:'#cfe0e4'});scene.centre=[520,760,120];scene.radius=1950
+ YD.backdrop({c:[300,300],seed:9,hills:['#b3c4c2','#9cb39a'],clouds:8})
  const pots=[[-430,1330,120,150],[-250,1420,85,105],[-440,1560,95,190]]
- // paving
- const slabs=[[],[],[]];for(let x=-1160;x<-20;x+=285)for(let y=-1000;y<1900;y+=285)slabs[Math.floor(rnd()*3)].push(roundBox([x+3,y+3,-22],[Math.min(x+282,-26),y+282,0],3,1))
- slabs.forEach((g,k)=>put(merge(g),{color:['#b9b3a6','#aca698','#c3bcae'][k],grain:[.03,.03,.03],cast:false,shine:.03}));put(box([-1165,-1000,-25],[-22,1995,-4]),{color:'#7d776a',cast:false,shine:0})
- const lawn=[];for(const [col,n] of [['#7ba04d',3200],['#5f8339',3200],['#95b562',1500]])put(blades(n,()=>{for(;;){const x=R(-1500,2500),y=R(-1100,2200);if(!(x<-10&&x>-1170&&y>-1000&&y<1995)&&!(x>-30&&x<BL+30&&y>-30&&y<1330))return [x,y]}},18,46,5),{color:col,cast:false,shine:0})
- // fence at the back
- const F=[];for(let x=-1700;x<2700;x+=128)F.push(box([x,1960,0],[x+116,1978,R(1040,1064)]));put(merge(F),{color:'#a58a66',grain:[.05,.05,.004],shine:0});put(merge([box([-1700,1978,240],[2700,2010,310]),box([-1700,1978,780],[2700,2010,850])]),{color:'#8d7453',shine:0})
+ // stone flags where the robot walks, gravel round the bed, lawn beyond
+ YD.paving({x0:-1165,y0:-1400,x1:-24,y1:2300,z:0,w:285,l:380,gap:10,colors:['#c2baa9','#b4ac9b','#cbc3b2'],joint:'#6f6a4e',moss:.8,seed:4,tuft:10})
+ put(box([-24,-420,-30],[1690,1475,-5]),{color:'#a89e8c',mat:'earth',cast:false});YD.gravel({x0:-18,y0:-412,x1:1684,y1:1475,z:()=>-5,n:9000,r:[5,11],base:null,where:(x,y)=>!(x>-30&&x<BL+30&&y>-30&&y<1168),seed:6})
+ Q.piece({cast:false},to=>{const W=a=>Q.wood('#8d7557',a,'board');to(W(Q.X),roundBox([-24,-438,-20],[1708,-414,8],4,1));to(W(Q.Y),roundBox([1686,-414,-20],[1708,1476,8],4,1))})
+ const off=(x,y)=>x>-1172&&x<-20?0:x>-30&&x<1712&&y>-442&&y<1480?0:1,L0={x0:-2400,y0:-2200,x1:2900,y1:2320}
+ YD.turf({...L0,step:90,z:()=>-6,color:'#546f37',where:(x,y)=>off(x,y)||x<0});YD.grass({...L0,n:60000,z:()=>-5,where:(x,y)=>off(x,y)*(y<-1500||x>2450||x<-1900?.5:1),h:[22,40],w:[2.8,4.4],seed:3})
+ YD.grass({x0:-1240,y0:-1400,x1:-1166,y1:2300,n:1500,z:()=>-4,h:[30,55],w:[3,4.4],seed:5,dry:.06});YD.grass({x0:-30,y0:-520,x1:1790,y1:-440,n:1100,z:()=>-4,h:[30,55],w:[3,4.4],seed:7});YD.fineGrass({x0:-24,y0:-1500,x1:2300,y1:-520,n:21000,z:()=>-5,where:off,h:[20,36],w:[2.4,3.6],bent:.15,tile:1170,near:4200,seed:11});YD.fineGrass({x0:-1900,y0:-500,x1:-1172,y1:2200,n:12000,z:()=>-5,where:off,h:[20,36],w:[2.4,3.6],bent:.15,tile:1400,near:4200,seed:12});YD.lawnFlowers({...L0,where:off,z:()=>4,clover:12,daisies:110,seed:4})
+ // round it: fence, hedges, trees, a shed
+ YD.fence({from:[2900,2320],to:[-2400,2320],h:1080,color:'#a18a70',seed:3,hide:north});YD.hedge({x0:2800,y0:-2300,x1:3150,y1:2300,h:1000,s:52,seed:5,hide:east,flowers:'#f2eee4'});YD.hedge({x0:-2750,y0:-2300,x1:-2400,y1:2300,h:900,s:62,seed:7,hide:west,cast:false});YD.hedge({x0:-2400,y0:-2650,x1:3000,y1:-2300,h:850,s:70,seed:8,hide:south,cast:false})
+ YD.farTrees({list:[[-1700,3500,3000,950],[200,3900,3500,1150],[1900,3400,2700,850],[3500,3300,3400,1100],[4300,1200,3300,1100],[4200,-900,2900,950]],seed:3,hide:e=>e[1]>2600||e[0]>3200})
+ YD.shed({at:[2180,1880,-4],w:1050,d:760,h:1300,color:'#7f978e',hide:north});YD.waterButt({at:[1510,2010,-4],r:180,h:640});YD.tools({at:[-780,2300,0],kinds:['rake','spade','hoe'],gap:210});YD.birdTable({at:[2420,-250,-4],h:1150,turn:20})
+ // two high beds behind and beside the one the robot tends
+ YD.raisedBed({x0:60,y0:1490,x1:1290,y1:2070,h:290,z:-4,seed:4});YD.raisedBed({x0:1850,y0:60,x1:2430,y1:1240,h:290,z:-4,seed:6})
+ const T=252;YD.flora([['beans',330,1800,T,{h:1300,r:200}],['tomato',700,1850,T,{h:800}],['tomato',930,1800,T,{h:860}],['tomato',1150,1860,T,{h:780}],['marigold',560,1580,T],['marigold',720,1570,T,{color:'#f0b83a'}],['marigold',1190,1590,T],['cabbage',880,1610,T,{r:95}],['cabbage',1050,1600,T,{r:100,color:'#8fae8e'}],['lettuce',160,1580,T,{r:85}],['lettuce',430,1570,T,{r:80,color:'#8a5a52'}],
+  ...[180,460,740,1020].flatMap((y,k)=>[['cabbage',1990,y+20,T,{r:120,color:k%2?'#7fa588':'#8a6f8c'}],[k%2?'beet':'carrot',2170,y,T,{r:k%2?62:46}],[k%2?'beet':'carrot',2180,y+140,T,{r:k%2?58:50}],['lavender',2330,y+60,T,{h:230}]])],{seed:4})
+ Q.plant({at:[-960,2060,0],h:1000,r:150,kind:'olive',color:'#b8734c',seed:4});Q.plant({at:[-1080,1700,0],h:420,r:110,kind:'fern',seed:2})
  // pots, taller than the claw can reach into
- for(const [x,y,r,h] of pots){
-  put(merge([...[0,1].map(()=>cylinder([x,y,0],[x,y,h-22],r*.8,20)),cylinder([x,y,h-24],[x,y,h],r*.93,20)]),{color:pick(['#b9683f','#c27a4c','#a9593a']),shine:.05});put(cylinder([x,y,h],[x,y,h+1.5],r*.82,20),{color:'#4a3627',cast:false,shine:0})
-  const g=[];for(let k=0;k<26;k++)g.push(shift(leaf(R(0,6.3),r*R(.7,1.3),r*.24,R(20,75),.2,0,2,4),x+R(-r,r)*.45,y+R(-r,r)*.45,h));put(merge(g),{color:pick(['#5d8f4b','#7da35a','#4d7f55']),shine:.04})
- }
- // watering can, to show the size of things
- const c=[-860,1080];put(merge([cylinder([c[0],c[1],0],[c[0],c[1],210],95,24),tube([[c[0]+80,c[1],50],[c[0]+190,c[1],170],[c[0]+260,c[1],265]],15,10),cylinder([c[0]+250,c[1],252],[c[0]+278,c[1],290],38,16),tube([[c[0]-90,c[1],50],[c[0]-170,c[1],130],[c[0]-120,c[1],235],[c[0]+10,c[1],280],[c[0]+85,c[1],205]],9,8)]),{color:'#5f8f8b',shine:.25})
- // dish the robot fills its tank from
- put(merge([P3.ring([DISH[0],DISH[1],11],52,5),cylinder([DISH[0],DISH[1],0],[DISH[0],DISH[1],4],50,24),P3.ring([DISH[0],DISH[1],5],51,4.5)]),{color:'#e9e6dc',shine:.3});put(cylinder([DISH[0],DISH[1],4],[DISH[0],DISH[1],8.5],49,24),{color:'#8fb4c0',shine:.8,cast:false})
- // shapes shared by all weeds of a kind
- for(const k in WEED){fixed[k]=put(WEED[k].make(),{color:WEED[k].color,shine:.05});fixed[k].visible=false}
- fixed.root=put(ROOT(),{color:'#d8cdb4',shine:0});fixed.seedling=put(CROPS.seedling.make()[0][1],{color:'#5b9c4a',shine:.05})
- fixed.leaf=put(merge([shift(leaf(0,46,26,8,.12,2,0,5,.35),-23,0,0)]),{color:'#b5702c',shine:0})
- fixed.slug=put(merge([tube([[-15,0,3],[-9,0,4.5],[0,0,5],[8,0,4.5],[14,0,3.2]],3.8,7),tube([[13,1,5],[18,3,10]],.7,4),tube([[13,-1,5],[18,-3,10]],.7,4)]),{color:'#5a4030',shine:.6})
+ pots.forEach(([x,y,r,h],k)=>Q.piece({at:[x,y,0]},to=>{Q.pot(to,r/1.09,h,['#b9683f','#c27a4c','#ad6040'][k]);const q=Q.randoms(k+3);if(k===0)YD.FLORA.hosta(to,0,0,h*.86,q,{h:150});else if(k===1)YD.FLORA.daisy(to,0,0,h*.86,q,{h:170});else YD.FLORA.rose(to,0,0,h*.86,q,{h:300,color:'#d9707c'})}))
+ YD.wateringCan({at:[-860,1080,0],color:'#6f9690'})
+ // the dish the robot fills its tank from
+ put(Q.lathe(DISH[0],DISH[1],[[0,0],[40,0],[42,1.5],[51,9],[56,15],[56.5,16.4],[55,16.8],[52,14],[47,6.5],[38,3.4],[0,3.2]],48),{color:'#ece8dc',mat:'ceramic'});put(Q.lathe(DISH[0],DISH[1],[[55.2,16.9],[56.6,16.5],[56.7,15.2]],48),{color:'#4d6f8a',mat:'ceramic',cast:false});put(Q.disc(DISH[0],DISH[1],8.5,48.5,40),{color:'#8fb4c0',mat:'glass',rough:.06,cast:false})
+ YD.pack(first)
+ // shapes shared by all weeds of a kind, each 100 high
+ const lf=(a,up,p,l,w,dr=.3)=>Q.leaf(p,[Math.cos(a)*Math.cos(up),Math.sin(a)*Math.cos(up),Math.sin(up)],l,w,dr,.22,4)
+ const S={broad:()=>merge([tube([[0,0,-3],[1,0,45]],1.3,6),tube([[1,0,45],[0,1,92]],.9,5),...[...Array(13)].map((_,k)=>lf(k*2.4,.35+.02*k,[0,0,12+k*6.4],36-k*1.9,19-k*1)),...[...Array(5)].map((_,k)=>lf(k*1.257,.9,[0,1,90],11,6))]),
+  grass:()=>merge([...Array(15)].map((_,k)=>{const a=k*2.4+.3,l=78+34*((k*.618)%1),up=52+32*((k*.38)%1);return Q.leaf([DIR(a)[0]*2,DIR(a)[1]*2,0],[Math.cos(a)*Math.cos(up*D),Math.sin(a)*Math.cos(up*D),Math.sin(up*D)],l,5.2,.32,.4,6)})),
+  dandelion:()=>merge([...Array(12)].map((_,k)=>toothed(k*2.4,70+28*((k*.618)%1),21,14+38*(k/12),1)))}
+ for(const k in WEED){fixed[k]=put(S[k](),{color:WEED[k].color,mat:'foliage'});fixed[k].visible=false}
+ fixed.root=put(ROOT(),{color:'#d8cdb4',mat:'rawwood'});fixed.seedling=put(merge([tube([[0,0,-2],[0,0,7]],1.1,5),lf(.4,.25,[0,0,6],15,6),lf(3.54,.25,[0,0,6],15,6),...[0,1,2,3].map(k=>lf(k*1.57+1.2,.75,[0,0,7],17-k,9.5,.25))]),{color:'#5b9c4a',mat:'foliage'})
+ fixed.leaf=put(dryLeaf(),{color:'#b5702c',mat:'leaf'});fixed.slug=put(slugShape(),{color:'#5a4030',mat:'leather',rough:.22})
  for(const k in fixed)fixed[k].visible=false
- scene.sky='#cfe0e4';scene.centre=[560,520,60];scene.radius=1250;scene.sun=P3.norm([-.5,-.42,.9])
 }
 
 // ---- a new garden
 const perBed=[],prints={P:[],I:[],obj:null,dirty:false}
 let layout='Rows 24 cm'
-function disc(x,y,r){const P=[x,y,ground(x,y)+.7],I=[],n=12;for(let k=0;k<n;k++){const d=DIR(k/n*2*Math.PI),q=r*(1+.12*Math.sin(k*2.3+x));const a=clamp(x+d[0]*q,.5,BL-.5),b=clamp(y+d[1]*q,.5,bed.W-.5);P.push(a,b,ground(a,b)+.6);I.push(0,1+k,1+(k+1)%n)}return {p:P,i:I}}
+function disc(x,y,r){const P=[x,y,ground(x,y)+.7],I=[],n=20;for(let k=0;k<n;k++){const d=DIR(k/n*2*Math.PI),q=r*(1+.10*Math.sin(k*2.3+x)+.09*Math.sin(k*1.26+y));const a=clamp(x+d[0]*q,.5,BL-.5),b=clamp(y+d[1]*q,.5,bed.W-.5);P.push(a,b,ground(a,b)+.6);I.push(0,1+k,1+(k+1)%n)}return {p:P,i:I}}
 const wetness=m=>{const a=[142,112,82],b=[58,41,29],t=clamp(m*1.25,0,1);return '#'+a.map((v,k)=>Math.round(v+(b[k]-v)*t).toString(16).padStart(2,'0')).join('')}
 function addCrop(kind,tx,ty,off){
  const K=CROPS[kind],a=rnd()*6.3,s=off??Math.abs(gauss()*3.5),c={kind,tx,ty,x:clamp(tx+Math.cos(a)*s,25,BL-25),y:clamp(ty+Math.sin(a)*s,20,bed.W-20),size:R(.82,1.15),m:0,parts:[],gone:false,stray:s>25}
@@ -155,17 +154,21 @@ function addLitter(kind){
 }
 const showLitter=(l,m)=>{for(const o of l.parts)o.model=m||scaled(l.x,l.y,ground(l.x,l.y)+.5,l.a,l.s)}
 function dress(){
- const S=soilMesh();perBed.push(put(S,{color:'#7d5c40',grain:[.09,.09,.09],cast:false,shine:0}))
- const W=bed.W,b=BOARD;perBed.push(put(merge([box([-b,-b,-10],[0,W+b,b]),box([BL,-b,-10],[BL+b,W+b,b]),box([0,-b,-10],[BL,0,b]),box([0,W,-10],[BL,W+b,b])]),{color:'#9b7650',grain:[.03,.03,.2],shine:.03}))
- const keep=seed,clods=[];for(let k=0;k<420;k++){const x=R(8,BL-8),y=R(8,W-8),r=R(1.6,5),a=R(0,6),z=ground(x,y);clods.push({p:[x+r*Math.cos(a),y+r*Math.sin(a),z-1,x+r*Math.cos(a+2.1),y+r*Math.sin(a+2.1),z-1,x+r*Math.cos(a+4.2),y+r*Math.sin(a+4.2),z-1,x,y,z+r*.8],i:[0,1,3,1,2,3,2,0,3]})}
- perBed.push(put(merge(clods),{color:'#6b4d35',cast:false,shine:0}))
+ if(!live){for(const c of crops){c.patch=put(null,{color:wetness(c.m)});c.parts.push(c.patch);c.shown=c.m;if(c.kind==='seedling'){const o=twin(fixed.seedling,'#5b9c4a');o.model=scaled(c.x,c.y,ground(c.x,c.y),c.x*7,c.size);c.leaf=o;c.parts.push(o)}}prints.P=[];prints.I=[];prints.dirty=true;prints.obj=put(null,{});tracks.obj=put(null,{});tracks.obj.visible=false;tracks.made=false;return}
+ const W=bed.W,b=BOARD,q=Q.randoms(bed.seed%99991),first=scene.objects.length;perBed.push(put(soilMesh(),{color:'#785a40',mat:'earth',cast:false}))
+ // the boards: rounded, screwed to a block in every corner, nothing higher than the board itself
+ perBed.push(...Q.piece({},to=>{const c=['#a3805a','#ae8a62','#987550'],m=BL*.52;to(Q.wood(c[0],Q.X,'board'),roundBox([-b,-b,-10],[m-1,0,b],4,2),roundBox([m+1,W,-10],[BL+b,W+b,b],4,2));to(Q.wood(c[1],Q.X,'board'),roundBox([m+1,-b,-10],[BL+b,0,b],4,2),roundBox([-b,W,-10],[m-1,W+b,b],4,2));to(Q.wood(c[2],Q.Y,'board'),roundBox([-b,1,-10],[0,W-1,b],4,2),roundBox([BL,1,-10],[BL+b,W-1,b],4,2));to(Q.wood('#8c6b49',Q.X,'board'),...[[0,0],[BL-34,0],[0,W-34],[BL-34,W-34]].map(([x,y])=>roundBox([x,y,-10],[x+34,y+34,b-1],3,1)))
+  to(Q.M.steel,...[-b+11,m-22,m+22,BL+b-11].flatMap(x=>[-b/2,W+b/2].map(y=>Q.disc(x,y,b+.4,3.6,10))),...[24,W/3,W*2/3,W-24].flatMap(y=>[-b/2,BL+b/2].map(x=>Q.disc(x,y,b+.4,3.6,10))))}))
+ perBed.push(...YD.clods({x0:9,y0:9,x1:BL-9,y1:W-9,z:(x,y)=>ground(x,y)-.4,n:1500,r:[1.6,6],color:'#6b4f38',seed:bed.seed%1000}),...YD.gravel({x0:-18,y0:W+b+4,x1:BL+30,y1:1180,z:()=>-5,n:Math.round((1160-W-b)*9),r:[5,11],base:null,seed:8}),...YD.labels(bed.rows.map(y=>[BL-13,y,SOIL-2]),{cast:false}))
+ // the plants of the rows, all of one kind and colour in one shape
+ perBed.push(...Q.piece({},to=>{const tint={lettuce:['#86b34d','#93bb58','#8a5750'],marigold:['#ee9a22','#e9762b','#f3c33a']};for(const c of crops)if(c.kind!=='seedling'){const t=tint[c.kind];YD.FLORA[c.kind==='beetroot'?'beet':c.kind](to,c.x,c.y,ground(c.x,c.y)-1,q,{r:c.spread*(c.kind==='lettuce'?1.02:1),...(t?{color:t[Math.floor(q()*3)]}:{})})}}))
+ YD.pack(first);perBed.length=0;perBed.push(...scene.objects.slice(first))
  for(const c of crops){
-  c.patch=put(disc(c.x,c.y,c.kind==='seedling'?24:36),{color:wetness(c.m),grain:[.09,.09,.09],cast:false,shine:0});c.parts.push(c.patch);c.shown=c.m
+  c.patch=put(disc(c.x,c.y,c.kind==='seedling'?24:36),{color:wetness(c.m),mat:'earth',cast:false});c.parts.push(c.patch);c.shown=c.m
   if(c.kind==='seedling'){const o=twin(fixed.seedling,'#5b9c4a');o.model=scaled(c.x,c.y,ground(c.x,c.y),c.x*7,c.size);c.leaf=o;c.parts.push(o)}
-  else for(const [col,g] of CROPS[c.kind].make(c.spread)){const o=put(g,{color:col,shine:.05});o.model=move(c.x,c.y,ground(c.x,c.y));c.parts.push(o)}
  }
- seed=keep;prints.P=[];prints.I=[];prints.dirty=true
- prints.obj=put({p:[0,0,0,0,0,0,0,0,0],i:[0,1,2]},{color:'#4c3524',cast:false,shine:0,dynamic:true});perBed.push(prints.obj)
+ prints.P=[];prints.I=[];prints.dirty=true
+ prints.obj=put({p:[0,0,0,0,0,0,0,0,0],i:[0,1,2]},{color:'#4c3524',mat:'earth',cast:false,dynamic:true});perBed.push(prints.obj)
  tracks.obj=put({p:[0,0,0,0,0,0,0,0,0],i:[0,1,2]},{color:'#c9502a',cast:false,shine:0,emit:.15,dynamic:true});perBed.push(tracks.obj);tracks.obj.visible=false;tracks.made=false
 }
 // what a cart as wide as this robot would do in the same lanes: two wheels 3 cm wide, 18 cm apart
@@ -501,7 +504,7 @@ function drawChart(){
  const H1=time.hist,top=Math.max(20,...H1.flat()),X=k=>30+k/28*(w-40),Y=v=>h-22-v/top*(h-36);g.font='12px system-ui';g.fillStyle='#8fa39b';g.strokeStyle='#2a3932';g.lineWidth=1
  for(const v of [0,Math.round(top/2),top]){g.beginPath();g.moveTo(30,Y(v));g.lineTo(w-10,Y(v));g.stroke();g.textAlign='right';g.fillText(v,25,Y(v)+4)}
  g.textAlign='center';for(const k of [0,7,14,21,28])g.fillText(k?'day '+k:'now',clamp(X(k),42,w-24),h-6)
- for(const [n,col] of [[1,'#e08a5c'],[0,'#73e9af']]){g.strokeStyle=col;g.lineWidth=2.5;g.beginPath();H1.forEach((v,k)=>{k?g.lineTo(X(k),Y(v[n])):g.moveTo(X(k),Y(v[n]))});g.stroke()}
+ for(const [n,col] of [[1,'#e08a5c'],[0,'#86c5a4']]){g.strokeStyle=col;g.lineWidth=2.5;g.beginPath();H1.forEach((v,k)=>{k?g.lineTo(X(k),Y(v[n])):g.moveTo(X(k),Y(v[n]))});g.stroke()}
 }
 
 // ---- the parts the robot carries (none of them built): a small tank at the back of the tray, and the wand
@@ -541,7 +544,7 @@ const step=s=>{P3.skip(s);return report()}
 
 // ---- the page
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
-const VIEWS={Garden:{az:-118,el:30,dist:3300,at:[480,470,40]},'Between the rows':{az:-166,el:11,dist:1500,at:[330,430,60]},'From the side':{az:-90,el:14,dist:2700,at:[560,430,70]},'From above':{az:-90,el:86,dist:3300,at:[520,480,0]}}
+const VIEWS={Garden:{az:-116,el:19,dist:2750,at:[260,330,80]},'Between the rows':{az:-166,el:11,dist:1500,at:[330,430,60]},'From the side':{az:-90,el:14,dist:2700,at:[560,430,70]},'From above':{az:-90,el:86,dist:3300,at:[520,480,0]}}
 const cam={follow:false,shown:0}
 function marks(){
  $('#pause').textContent=app.paused?'Play':'Pause';$('#follow').setAttribute('aria-pressed',cam.follow);$('#labels').setAttribute('aria-pressed',scene.showLabels);$('#wheels').setAttribute('aria-pressed',tracks.obj.visible)

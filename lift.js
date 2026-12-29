@@ -2,12 +2,12 @@
 // Lift scene: a couch, the charging station that is also a lift, and the robot bringing something up to the seat.
 // Loaded after play3d.js and play3d-lift.js. The station's open front faces -y, the couch is on its -x side. mm.
 const LIFTPAGE=!gl?null:(()=>{
-const {box,roundBox,cushion,cylinder,merge,put,view,scene,bot,app}=P3
+const {view,scene,bot,app}=P3
 const SEAT=440,COUCH={x0:-1960,x1:-205,y0:-480,y1:330},ROOM={x0:-2500,x1:1500,y0:-2000}
-const lift=makeLift({at:[0,0],turn:0,top:SEAT,exit:-1})
+const lift=makeLift({at:[0,0],turn:0,top:SEAT,exit:-1,wood:'#c09262',pale:'#d2ab7c'})
 const START=[520,-900,165],HAND=[-760,-150,-90]              // where the robot starts on the floor, and where on the seat it stops
 const manual={speed:0,dir:0,turn:0}
-let follow=false,remote,dot,clock=0,busy=false,told=''
+let follow=false,remote,clock=0,busy=false,told=''
 
 // ---- where the robot may put its feet
 const onSeat=(x,y,m=0)=>x>COUCH.x0+m&&x<COUCH.x1&&y>COUCH.y0+m&&y<COUCH.y1-m
@@ -20,21 +20,32 @@ function footOK(x,y,up){
 }
 bot.ground=(x,y)=>{const g=lift.ground(x,y);return g!==null?g:onSeat(x,y,-12)?SEAT:0}
 
+const VIEW={Room:{az:-74,el:15,dist:4500,at:[-260,-200,560]},Station:{az:-66,el:14,dist:1900,at:[-60,0,400]},'From the couch':{az:-150,el:24,dist:2700,at:[-250,-150,380]},'From above':{az:-90,el:86,dist:5600,at:[-350,-480,300]}}
+// a bright modern flat: pale herringbone floor, white walls, a light sofa, oak and a little yellow. Whatever is new here stands where footOK() lets no foot go.
 function build(){
- put(box([-7000,-7000,-12],[7000,7000,0]),{color:'#8d5e3c',grain:[.0014,.018,.5],cast:false,shine:.1})
- put(box([-7000,640,0],[7000,654,2700]),{color:'#d8cabb',cast:false,shine:0,hide:e=>e[1]>640})
- put(box([-7000,628,0],[7000,640,95]),{color:'#efe8dd',cast:false,hide:e=>e[1]>640})
- put(roundBox([-1900,-1750,0],[700,-560,10],5,2),{color:'#b9b1a2',grain:[.08,.08,.08],shine:0})
- const cloth={color:'#b9a996',grain:[.13,.13,.13],shine:0}
- put(merge([roundBox([-2140,-470,105],[COUCH.x1,575,300],22),roundBox([-2140,-480,105],[COUCH.x0,575,640],42),roundBox([COUCH.x0,COUCH.y1,290],[COUCH.x1,575,870],46)]),cloth)
- put(merge([roundBox([COUCH.x0,COUCH.y0,285],[-1085,COUCH.y1+20,SEAT],36),roundBox([-1080,COUCH.y0,285],[COUCH.x1,COUCH.y1+20,SEAT],36)]),{...cloth,color:'#c4b5a2'})
- put(merge([[-2100,-430],[-250,-430],[-2100,530],[-250,530]].map(([x,y])=>box([x-22,y-22,0],[x+22,y+22,105]))),{color:'#2b221c'})
- put(cushion([0,0,0],[215,215,70],.55,.9,18),{color:'#c4571f',grain:[.2,.2,.2],shine:0,model:mul(move(-1700,250,640),mul(turnX(62),turnZ(8)))})
+ const Q=DECOR,L=DECOR_LIVING,W=640,LEFT=-2620,OAK='#c79a68'
+ L.herringbone({x0:LEFT,y0:-3300,x1:2500,y1:W,color:'#cba67a',vary:.07})
+ Q.wall({from:[2500,W],to:[LEFT,W],color:'#e9e6de',h:2600,crown:false});Q.wall({from:[LEFT,W],to:[LEFT,-3300],color:'#dfe3df',h:2600,crown:false});Q.wall({from:[2500,-3300],to:[2500,W],color:'#dfe3df',h:2600,crown:false,openings:[]})
+ Q.door({at:[2500,-1500,0],turn:-90,color:'#f1eee6',handle:'black'});Q.picture({at:[2500,-350,1500],turn:-90,w:520,h:680,art:'lines',frame:'#2f3336',colors:['#8fa3a8','#d9ae45','#46586a','#e3b9a0']})
+ Q.window({at:[-1180,W,1080],w:1500,h:1250,bars:[3,1],curtains:'#f0ece2',rod:'#2f3336',view:'street',closed:.12,seed:4})
+ Q.rug({x0:-1900,y0:-1750,x1:700,y1:-560,t:4,style:'border',c:['#dcd6c9','#8fa3a8','#d9b04c','#46586a'],fringe:false})
+ L.couch({x0:-2140,x1:COUCH.x1,y0:COUCH.y0,y1:575,seat:SEAT,back:860,arm:630,armL:180,armR:0,n:2,gap:105,backD:245,fabric:'#b4bcbd',walk:true,legs:'#8a623c',legR:19,legIn:74})
+ L.cushionAt({at:[-1800,170,SEAT],turn:14,color:'#d9ae45',mat:'knit',s:430,lean:-24,roll:5,seed:4});L.cushionAt({at:[-1500,215,SEAT],turn:-6,color:'#eee8db',s:400,lean:-22,roll:-6,seed:8,stripe:'#6f8791'})
  lift.build()
- remote=put(roundBox([-74,-19,0],[74,19,14],5,2),{color:'#25282c',shine:.25});dot=put(cylinder([52,0,14],[52,0,15.2],5,12),{color:'#d0332a'})
- scene.centre=[-450,-350,300];scene.radius=2300;scene.sky='#d8cabb';scene.sun=P3.norm([-.3,-.75,1])
+ // on the station's lid: a small plant and a cup
+ Q.plant({at:[70,60,lift.H],h:270,r:58,kind:'succulent',color:'#e9e4d8',potMat:'ceramic'});Q.mug({at:[-86,-40,lift.H],turn:200,color:'#d9ae45',r:36,h:82})
+ // to the right of the station: a low sideboard, a lamp, books, a picture; behind the sofa's end a tall plant and a lamp
+ Q.cabinet({at:[930,430,0],w:1180,d:400,h:600,color:OAK,front:'#f1eee6',rows:[['d','d','d'],['c','c','c']],split:[.36,.64],legs:120,knob:'black'})
+ Q.tableLamp({at:[1330,440,600],h:470,on:true,color:'#e6e0d2'});Q.bookStack({at:[560,400,600],turn:8,n:4,colors:['#46586a','#e8e2d3','#d9ae45','#8fa3a8']});Q.candle({at:[790,350,600],glass:'#8fa3a8'});Q.bowl({at:[1020,410,600],color:'#46586a',r:120})
+ Q.picture({at:[760,W,1390],w:560,h:740,art:'abstract',frame:'#2f3336',colors:['#d9ae45','#8fa3a8','#46586a','#e3b9a0'],seed:3});Q.picture({at:[1290,W,1390],w:330,h:440,art:'leaf',frame:'#2f3336',colors:['#8fa3a8','#d9ae45','#46586a','#c9785a']})
+ Q.socket({at:[330,W,300]});Q.socket({at:[LEFT,-900,1130],turn:90,kind:'switch'})
+ Q.plant({at:[1830,320,0],h:1750,kind:'fig',r:175,color:'#eae6dc',potMat:'ceramic'})
+ Q.floorLamp({at:[-2380,330,0],h:1640,on:true,style:'tripod'});Q.picture({at:[LEFT,-700,1560],turn:90,w:900,h:640,art:'hills',frame:'#c79a68'})
+ remote=L.remote({l:148,w:38,h:14})
+ scene.lamps.push({p:[1330,420,900],color:'#ffdca8',power:.55,reach:1100},{p:[-2380,300,1430],color:'#ffdca8',power:.5,reach:1300})
+ scene.centre=[-450,-350,300];scene.radius=2700;scene.sky='#e6e4dd';scene.sun=P3.norm([-.42,-.62,.98]);Q.sunbeam({u:-250,z:820,w:1500,h:1150,cols:3,rows:1,k:.55})
  scene.labels=[{text:'Charging contacts',p:()=>[0,36,lift.z],dx:40,dy:30},{text:'Lift rails',p:[118,170,SEAT+60],dx:50,dy:-30},{text:'Seat, 44 cm up',p:[-600,-420,SEAT],dx:-60,dy:-60},{text:'Platform',p:()=>[-150,-150,lift.z],dx:-150,dy:40}]
- Object.assign(view,{az:-64,el:16,dist:3300,at:[-380,-150,400],min:500,max:7000})
+ Object.assign(view,{...VIEW.Room,at:VIEW.Room.at.slice(),min:500,max:7000})
 }
 
 // ---- routines
@@ -101,7 +112,7 @@ app.tick=dt=>{
 let shown=0
 app.frame=dt=>{
  lift.frame()
- const m=mul(P3.robotBase(),mul(move(0,0,59.6),turnZ(40)));remote.model=m;dot.model=m
+ const m=mul(P3.robotBase(),mul(move(0,0,59.6),turnZ(40)));for(const o of remote)o.model=m
  if(follow){const e=1-Math.exp(-dt/.4),b=bodyPose(),to=[b[0],b[1],bot.z+60];view.at=view.at.map((x,k)=>x+(to[k]-x)*e)}
  if(performance.now()-shown>150){
   shown=performance.now()
@@ -116,7 +127,7 @@ function marks(){
  document.querySelectorAll('#colors button').forEach((b,k)=>b.setAttribute('aria-pressed',k===P3.finish))
 }
 function page(){
- const V={Room:{az:-64,el:16,dist:3300,at:[-380,-150,400]},Station:{az:-72,el:13,dist:1750,at:[-40,0,380]},'From the couch':{az:-150,el:20,dist:2300,at:[-300,-100,420]},'From above':{az:-90,el:86,dist:3600,at:[-450,-300,300]}}
+ const V=VIEW
  P3.buttons('#views',Object.keys(V),n=>{follow=false;Object.assign(view,V[n],{at:V[n].at.slice()});marks()})
  P3.buttons('#speeds',['×1','×2','×4'],n=>{app.speed=+n.slice(1);marks()})
  P3.buttons('#colors',['Clay','Sage','Graphite'],n=>{P3.finish=['Clay','Sage','Graphite'].indexOf(n);marks()})

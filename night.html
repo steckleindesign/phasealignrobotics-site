@@ -8,19 +8,19 @@
 <style>
 #stage{background:#0d141f}
 .layout{grid-template-rows:auto 1fr}.layout aside{grid-column:2;grid-row:1/span 2;align-self:start}.more{grid-column:1}.layout section{min-width:0}
-.ticks label{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:#b4c6bf;margin:5px 0;cursor:pointer}.ticks input{accent-color:#94edbd;width:16px;height:16px;margin:2px 0 0}
+.ticks label{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:#b4c6bf;margin:5px 0;cursor:pointer}.ticks input{accent-color:#9ad3b4;width:16px;height:16px;margin:2px 0 0}
 .ticks h3,.sec h3{font:600 13px system-ui;color:#eef5f2;margin:12px 0 4px}
 ul.plain,ul.marks{list-style:none;margin:8px 0;padding:0;font-size:14px;color:#b4c6bf}ul.plain li,ul.marks li{margin:7px 0}ul.plain b,ul.marks b{display:inline;font:600 14px system-ui;color:#eef5f2;margin-right:7px}
 ul.plain i{font:600 11px system-ui;background:#ff9a76;color:#2a1009;border-radius:4px;padding:1px 6px;margin-right:7px}
-#found li{padding-left:18px;position:relative}#found li:before{content:"";position:absolute;left:1px;top:6px;width:9px;height:9px;border-radius:50%;background:#94edbd}#found li.alarm:before{background:#ff9a76}#found li.note:before{background:#ffd257}#found li.none:before{background:none;border:2px solid #8fa39b}
+#found li{padding-left:18px;position:relative}#found li:before{content:"";position:absolute;left:1px;top:6px;width:9px;height:9px;border-radius:50%;background:#9ad3b4}#found li.alarm:before{background:#ff9a76}#found li.note:before{background:#ffd257}#found li.none:before{background:none;border:2px solid #8fa39b}
 ul.marks span{font:600 11px system-ui;color:#14201b;border-radius:4px;padding:2px 6px;margin-right:7px}
-#card{border:1px solid #94edbd;border-radius:10px;padding:10px 12px;margin:12px 0}#card p{color:#eef5f2;margin:6px 0}
+#card{border:1px solid #9ad3b4;border-radius:10px;padding:10px 12px;margin:12px 0}#card p{color:#eef5f2;margin:6px 0}
 #tally{max-width:520px}.nights{display:grid;grid-template-columns:repeat(15,1fr);gap:4px;margin:10px 0}.nights span{aspect-ratio:1;border-radius:3px}
 .key span{display:inline-flex;align-items:center;gap:5px;margin-right:12px;font-size:12.5px}.key i{width:10px;height:10px;border-radius:2px;display:inline-block}
 #tally table{width:100%;border-collapse:collapse;font-size:13.5px;color:#b4c6bf}#tally th{text-align:left;color:#eef5f2;font-weight:600}#tally td,#tally th{padding:4px 6px 4px 0;border-bottom:1px solid #2a3932}#tally td:nth-child(n+2),#tally th:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
 </style>
 <main>
-<a href="index.html#rev-f">← The next Nanobot</a>
+<a href="index.html#capabilities">← Capabilities</a>
 <header><h1>Nanobot does the night round</h1><div class="bar" id="colors"></div></header>
 <nav class="pages" data-pages aria-label="Playground pages"></nav>
 <script src="pages.js"></script>
@@ -61,5 +61,7 @@ ul.marks span{font:600 11px system-ui;color:#14201b;border-radius:4px;padding:2p
 <script src="img/revf/poses/geometry.js"></script>
 <script src="rev-f-walk.js"></script>
 <script src="play3d.js"></script>
+<script src="play3d-decor.js"></script>
+<script src="play3d-decor-kitchen.js"></script>
 <script src="night.js"></script>
 </html>

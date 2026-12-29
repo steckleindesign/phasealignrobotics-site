@@ -105,44 +105,58 @@ function padFloor(p,dt){
 const START=[620,-1000,150],MAT={x0:236,x1:1202,y0:-150,y1:-20,cy:-85,n:8,pitch:120,first:300},spotX=k=>MAT.first+k*MAT.pitch   // place 0 is the dish with the damp pad
 const chair={c:[-300,-500],a:20,half:185,r:17,obj:null},cup={pos:[0,0],a:0,side:1,tip:0,r:37,len:96,gone:false,obj:null}
 const chairLegs=()=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>{const c=Math.cos(chair.a*D),s=Math.sin(chair.a*D),x=u*chair.half,y=v*chair.half;return [chair.c[0]+c*x-s*y,chair.c[1]+s*x+c*y]})
-function room(){
- const WALLC='#e7e2d6',DOOR='#7f9486',WOOD='#a97845',tones=['#cfc9bd','#c9c2b5','#d4cec3','#c5beb1'],groups=tones.map(()=>[])
- let ss=5;const fr=()=>{ss=(ss*16807)%2147483647;return ss/2147483647}
- for(let i=-9;i<9;i++)for(let j=-9;j<1;j++)groups[Math.floor(fr()*4)].push(box([GX+i*TILE+DX,j*TILE+DX,-14],[GX+(i+1)*TILE,Math.min((j+1)*TILE,60),0]))
- put(box([-2700,-2720,-16],[2730,60,-GROUT]),{color:'#8d877b',cast:false,shine:0})
- groups.forEach((g,k)=>put(merge(g),{color:tones[k],grain:[.02,.02,.02],cast:false,shine:.22}))
- // base cabinets with a recessed kickboard, worktop, splashback, sink and window side
- const doors=[],handles=[],carc=[];for(let x=-2400,n=0;x<2400;x+=600,n++){
-  if(n%3===1){for(const [a,b] of [[104,350],[354,600],[604,866]]){doors.push(roundBox([x+3,-2,a],[x+597,20,b],3,2));handles.push(tube([[x+220,-2,b-34],[x+220,-24,b-34],[x+380,-24,b-34],[x+380,-2,b-34]],5))}}
-  else{doors.push(roundBox([x+3,-2,104],[x+298,20,866],3,2),roundBox([x+302,-2,104],[x+597,20,866],3,2));handles.push(tube([[x+270,-2,700],[x+270,-24,700],[x+270,-24,820],[x+270,-2,820]],5),tube([[x+330,-2,700],[x+330,-24,700],[x+330,-24,820],[x+330,-2,820]],5))}
- }
- carc.push(box([-2400,20,100],[2400,600,870]));put(merge(carc),{color:'#5e6f64',shine:0});put(merge(doors),{color:DOOR,shine:.1});put(merge(handles),{color:'#b8a37a',shine:.6})
- put(box([-2400,KICK,0],[2400,KICK+16,100]),{color:'#4c5a51',shine:.05})
- put(roundBox([-2420,-24,870],[2420,620,908],5,2),{color:WOOD,grain:[.0022,.03,.03],shine:.18})
- put(box([-2700,620,0],[2700,660,2500]),{color:WALLC,cast:false,shine:0})
- const splash=[];for(let i=-24;i<24;i++)for(let j=0;j<5;j++)splash.push(box([i*100+(j%2)*50+1.5,614,910+j*52],[i*100+(j%2)*50+98.5,621,958+j*52]));put(merge(splash),{color:'#f3f0e8',cast:false,shine:.35})
- put(merge([box([-1350,612,1240],[-350,640,2150])]),{color:'#f6f4ee'});put(box([-1310,608,1280],[-870,612,2110]),{color:'#dcebf2',emit:.5,cast:false});put(box([-830,608,1280],[-390,612,2110]),{color:'#dcebf2',emit:.5,cast:false})
- put(merge([tube([[-850,480,908],[-850,480,1180],[-850,440,1230],[-850,340,1230],[-850,310,1180]],11),cylinder([-790,480,908],[-790,480,960],9)]),{color:'#c9ced1',shine:.7});put(box([-1130,110,907],[-570,420,910]),{color:'#7b8285',cast:false,shine:.5})
- put(merge([cylinder([330,300,908],[330,300,1100],82,28),tube([[250,300,1080],[190,300,1070],[180,300,980],[248,300,950]],10)]),{color:'#c2452d',shine:.45});put(cylinder([330,300,1100],[330,300,1116],60,24),{color:'#2b2f33',shine:.4})
- put(roundBox([700,180,908],[1120,460,926],6,2),{color:'#c79a63',grain:[.003,.05,.05]})
- put(merge([P3.cushion([850,310,962],[38,38,36],1,1,12),P3.cushion([925,340,962],[37,37,36],1,1,12)]),{color:'#d9822b',shine:.3})
- put(cylinder([1500,360,908],[1500,360,1010],70,24),{color:'#e8e1d3'});{const l=[];for(let k=0;k<13;k++){const a=k*2.4,r=40+k*7;l.push(P3.cushion([1500+Math.cos(a)*r*.7,360+Math.sin(a)*r*.7,1050+k*13],[38,38,16],1,1,8))}put(merge(l),{color:'#58804a',shine:.05})}
- // table at the west end
- put(merge([[-1420,-1750],[-1420,-800],[-2350,-1750],[-2350,-800]].map(([x,y])=>box([x-28,y-28,0],[x+28,y+28,715]))),{color:'#8a5f38',grain:[.05,.05,.004]})
- put(roundBox([-2430,-1830,715],[-1340,-720,748],8,3),{color:'#9c6d42',grain:[.0022,.03,.03],shine:.15})
- // the chair, in its own frame
- const h=chair.half,g=[],tp=[];for(const [u,v] of [[-1,-1],[1,-1]])g.push(cylinder([u*h,v*h,0],[u*(h-6),v*(h-6),430],chair.r,14));for(const u of [-1,1]){g.push(cylinder([u*h,h,0],[u*(h-6),h-6,430],chair.r,14));tp.push(tube([[u*(h-6),h-6,425],[u*(h-14),h+40,860]],chair.r,12))}
- tp.push(roundBox([-h-22,-h-28,430],[h+22,h+18,456],12,3));for(const z of [600,700,800])tp.push(roundBox([-h+10,h+2+(z-430)*.1,z],[h-10,h+16+(z-430)*.1,z+48],6,2))
- chair.obj=put(merge(g),{color:'#b98a55',grain:[.02,.02,.004],shine:.12});chair.top=put(merge(tp),{color:'#b98a55',grain:[.02,.02,.004],shine:.12,hide:seatInTheWay})
- // laundry mat and the dish with the damp pad
- put(merge([roundBox([MAT.x0+130,MAT.y0,0],[MAT.x1,MAT.y1,2],1,1),tube([[MAT.x0+134,MAT.y0+4,2],[MAT.x1-4,MAT.y0+4,2],[MAT.x1-4,MAT.y1-4,2],[MAT.x0+134,MAT.y1-4,2]],2.6,8,true)]),{color:'#3f4a55',shine:.1})
- put(merge([roundBox([dish.x-dish.hx,dish.y-dish.hy,0],[dish.x+dish.hx,dish.y+dish.hy,1.5],.7,1),tube([[dish.x-dish.hx+2,dish.y-dish.hy+2,2],[dish.x+dish.hx-2,dish.y-dish.hy+2,2],[dish.x+dish.hx-2,dish.y+dish.hy-2,2],[dish.x-dish.hx+2,dish.y+dish.hy-2,2]],2.8,8,true)]),{color:'#f2f4f5',shine:.4})
- dish.obj=put(box([dish.x-dish.hx+4,dish.y-dish.hy+4,1.4],[dish.x+dish.hx-4,dish.y+dish.hy-4,3]),{color:'#a9c9d6',shine:.9,cast:false})
- // the plastic mug: axis along +x from its base at 0 to its mouth, handle towards +y
- const pr=[],I=[],Nn=[],seg=36,prof=[[0,0],[0,33],[3,35],[96,40],[96,37.5],[4,32.5],[4,0]];for(const [x,r] of prof)for(let k=0;k<seg;k++){const a=k/seg*2*Math.PI;pr.push(x,Math.cos(a)*r,Math.sin(a)*r)}
- for(let q=0;q<prof.length-1;q++)for(let k=0;k<seg;k++){const a=q*seg+k,b=q*seg+(k+1)%seg;I.push(a,a+seg,b,b,a+seg,b+seg)}
- const body={p:pr,i:I};cup.obj=put(merge([body,tube([[74,37,0],[78,52,0],[70,63,0],[48,66,0],[28,61,0],[22,48,0],[26,34,0]],4.6,8)]),{color:'#d9573a',shine:.4})
- scene.centre=[-150,-600,200];scene.radius=1900;scene.sky='#e7e2d6';scene.sun=P3.norm([-.5,-.62,1.05])
+function room(){                                                      // a country kitchen: green fronts, oak worktop, white sink under the window, cream cooker
+ const Q=DECOR,K=DECOR_KITCHEN,W=620,GREEN='#74897a',OAK='#b98a5c',north=e=>e[1]>W-10,on=908
+ // the floor: the tiles and grout lines are those of the liquid's grid
+ Q.tiles({x0:GX-10*TILE+DX/2,y0:-12*TILE+DX/2,x1:GX+10*TILE+DX/2,y1:KICK+6,w:TILE,gap:DX,color:'#c3b8a4',grout:'#8f8675',vary:.075,mat:'stone',seed:9})
+ Q.wall({from:[2760,W],to:[-2690,W],h:2500,color:'#ece4d2',skirt:false,hide:north});Q.wall({from:[-2690,W],to:[-2690,-3500],h:2500,color:'#ece4d2'});Q.wall({from:[2760,-3500],to:[2760,W],h:2500,color:'#ece4d2'})
+ // base cabinets with a recessed kickboard (at y=50, where the liquid's grid ends)
+ K.units({at:[-1800,0,0],set:KICK,color:GREEN,grip:'cup',metal:'brass',d:600,list:[{w:550,kind:'drawers'},{w:800,kind:'sinkdoors',drop:196},{w:450,kind:'door'},{w:600,kind:'drawers'},{w:600,kind:'doors'},{w:300,kind:'door'},{w:600,kind:'gap'},{w:300,kind:'door',hinge:'r'}]})
+ K.units({at:[-2400,-6,0],set:KICK+6,h:2150,d:606,color:GREEN,grip:'bar',metal:'brass',cornice:true,list:[{w:600,kind:'doors'}]})
+ K.worktop({x0:-1800,x1:-1238,y0:-26,y1:W,z:on,color:OAK,seed:4});K.worktop({x0:-462,x1:1499,y0:-26,y1:W,z:on,color:OAK,seed:6});K.worktop({x0:2101,x1:2400,y0:-26,y1:W,z:on,color:OAK,seed:7});K.worktop({x0:-1238,x1:-462,y0:470,y1:W,z:on,color:OAK,seed:8})
+ K.sink({at:[-850,215,on-3],w:774,d:470,deep:185,kind:'belfast',front:18});K.tap({at:[-850,535,on],style:'bridge',metal:'brass',h:300,reach:180});K.soap({at:[-1130,540,on],color:'#c9785a'})
+ K.range({at:[1800,-26,0],w:596,h:on,color:'#efe7d6',metal:'brass'});K.teaTowel({at:[1720,-78,on-28-118-34],w:210,front:360,back:300,stripes:['#b0563c','#b0563c'],check:false});K.pan({at:[1660,150,on+22],color:'#c0603f',kind:'pot',r:98,h:96,lid:true,turn:20});K.kettle({at:[1950,440,on+22],color:'#e9e0cc',turn:-140})
+ K.tiles({at:[0,W,0],x0:-1800,x1:2400,z0:on,z1:1440,w:130,h:65,color:'#e9e2d0',vary:.07,wob:1.4,holes:[[-1395,-305,1140,1500]]})
+ K.hood({at:[1800,W,1560],w:640,kind:'box',color:'#ece4d2',up:940})
+ K.units({at:[-60,W-340,0],wall:true,z0:1460,h:2150,d:340,color:GREEN,grip:'knob',metal:'brass',cornice:true,pelmet:true,list:[{w:460,kind:'door'},{w:560,kind:'open',shelves:2},{w:460,kind:'door',hinge:'r'}]})
+ for(const [z,k] of [[1478,0],[1706,1],[1932,2]]){if(k===0){K.plates({at:[620,W-150,z],n:7,r:112,color:'#f1ece0',rim:'#5f7f8f'});K.bowls({at:[840,W-150,z],n:3,colors:['#e6dcc6','#6f8f8a','#c9785a']})}else if(k===1){K.jug({at:[560,W-150,z],h:150,color:'#5f7f8f',turn:-150});for(let j=0;j<3;j++)Q.mug({at:[690+j*92,W-150,z],color:['#e9e2d2','#c9785a','#e9e2d2'][j],turn:-60})}else{K.canister({at:[580,W-150,z],h:140,lid:'wood'});K.canister({at:[720,W-150,z],h:120,r:52,color:'#c9d2c8',lid:'wood'});Q.bookStack({at:[860,W-170,z],n:2})}}
+ // the window over the sink, a short curtain on a rod, herbs on the sill
+ Q.window({at:[-850,W,1240],w:960,h:900,view:'garden',seed:5,hide:north})
+ Q.piece({at:[-850,W-52,1240],cast:false,hide:north},to=>{to({color:'#f2e9d5',mat:'linen'},...[-1,1].map(s=>P3.moved(Q.sheet(60,8,(u,v)=>[s*(20+u*445),Math.sin(u*58)*(7+4*v)+Math.sin(u*23)*3,455-v*420]),P3.ONE)));to({color:'#b0563c',mat:'linen'},...[-1,1].map(s=>Q.sheet(60,1,(u,v)=>[s*(20+u*445),Math.sin(u*58)*11+Math.sin(u*23)*3-1,75-v*14])));to(Q.M.brass,cylinder([-490,0,462],[490,0,462],6,10),...[-1,1].map(s=>P3.cushion([s*494,0,462],[11,11,11],1,1,8)))})
+ Q.plant({at:[-1230,W-50,1240],h:230,r:46,kind:'herb',seed:2});Q.plant({at:[-1110,W-48,1240],h:190,r:42,kind:'herb',seed:5,color:'#e8e2d5',potMat:'ceramic'});Q.plant({at:[-470,W-50,1240],h:240,r:46,kind:'herb',seed:7})
+ // shelves left of the window with the good plates, a rail with spoons on the right
+ K.shelf({at:[-1560,W,1560],w:460,d:190,color:OAK});K.shelf({at:[-1560,W,1900],w:460,d:190,color:OAK});K.jar({at:[-1720,W-95,1588],fill:'#d9b27a',lid:'wood',label:'#7f8f98'});K.jar({at:[-1615,W-95,1588],fill:'#8a5a34',lid:'wood',h:150,label:'#7f8f98'});K.jar({at:[-1505,W-95,1588],fill:'#c9a259',lid:'wood',h:120,label:'#7f8f98'});K.jar({at:[-1405,W-95,1588],fill:'#7a8a4c',lid:'wood',h:140,label:'#7f8f98'})
+ K.jug({at:[-1690,W-95,1928],h:170,color:'#e9e2d2',rim:'#5f7f8f',turn:-150});K.bowls({at:[-1540,W-95,1928],n:4,r:66,colors:['#c9785a','#e6dcc6','#6f8f8a','#e6dcc6']});Q.plant({at:[-1410,W-95,1928],h:200,r:52,kind:'trailing',seed:3})
+ K.rail({at:[1130,W-7,1385],w:560,hang:['ladle','turner','spoon','whisk']})
+ K.canister({at:[-380,510,on],r:62,h:170});K.canister({at:[-235,520,on],r:54,h:140});K.canister({at:[-110,525,on],r:47,h:112});K.boards({at:[180,W-8,on],dx:[0,90]});K.utensils({at:[1340,480,on],color:'#7f9aa0'})
+ K.loaf({at:[640,250,on],turn:-14});Q.piece({at:[640,250,on]},to=>{to(Q.M.steel,moved(Q.plate([[-150,-9],[60,-9],[82,-3],[86,9],[-150,9]],0,1.8),mul(move(-40,-150,2),turnZ(8))));to(Q.wood('#5a3d28',Q.X,'walnut'),moved(roundBox([-270,-10,0],[-150,10,16],5,2),mul(move(-40,-150,0),turnZ(8))))})
+ K.fruit({at:[1010,330,on],list:[[0,0,0,39,'#c4452f'],[82,14,0,37,'#b8542f'],[36,70,0,36,'#a9b04a','pear']]});K.bottle({at:[1220,520,on],fill:'#b8a23c'});K.knifeBlock({at:[-1640,470,on],turn:14});Q.plant({at:[2250,420,on],h:360,r:70,kind:'fern'});K.toaster({at:[-1400,440,on],turn:-8,color:'#7f9aa0'})
+ // the farmhouse table at the west end (its legs are obstacles: same places, same width)
+ Q.piece({},to=>{const P=Q.wood('#b07f4e',Q.Y,'pine'),q=Q.randoms(5);for(let k=0;k<7;k++){const a=-2430+k*1090/7;to(Q.wood(Q.shade('#b07f4e',(q()-.5)*.14),Q.Y,'pine'),roundBox([a+(k?1:0),-1830,715],[a+1090/7-(k<6?1:0),-720,748],4,2))}
+  const leg={color:'#e6dcc8',mat:'paint',rough:.5};to(leg,box([-2380,-1764,600],[-1390,-1738,715]),box([-2380,-812,600],[-1390,-786,715]),box([-2364,-1770,600],[-2336,-780,715]),box([-1434,-1770,600],[-1406,-780,715]))
+  for(const [x,y] of [[-1420,-1750],[-1420,-800],[-2350,-1750],[-2350,-800]])to(leg,Q.lathe(x,y,[[0,0],[17,0],[20,6],[18,40],[24,70],[30,150],[32,260],[27,380],[20,420],[30,436],[31,452],[21,466],[25,500],[0,500]],26),roundBox([x-32,y-32,496],[x+32,y+32,715],4,2))})
+ const tb=748;Q.throwOver({at:[-1885,-1275,tb-6],turn:90,x0:-150,x1:150,path:[[-560,-90],[-556,6],[-500,6],[0,6],[500,6],[556,6],[560,-90]],color:'#d9cdb2',stripes:'#b0563c'})
+ Q.flowers({at:[-1900,-1290,tb+4],h:380,color:'#e9e2d2',c:['#f3efe2','#e0b13f','#d9785f']});Q.bowl({at:[-1640,-1020,tb]});K.jug({at:[-2050,-990,tb],h:180,color:'#5f7f8f'});Q.bookStack({at:[-1600,-1560,tb],turn:20,n:2});Q.mug({at:[-1540,-1330,tb],color:'#7f9aa0',drink:'#4a2f1f',turn:-40})
+ Q.basket({at:[-2100,-300,0],r:180,h:260,fill:null});K.pendant({at:[-1885,-1275,1660],style:'dome',color:'#5a7566',cord:640,r:190})
+ // chair: turned legs where the plan has them, ladder back, woven rush seat; in its own frame
+ const h=chair.half,WD='#a8774a',legM=Q.wood(WD,Q.Z,'oak'),g=[],tp=[],rush=[]
+ for(const [u,v] of [[-1,-1],[1,-1]])g.push(moved(Q.lathe(0,0,[[0,0],[13,0],[16.5,14],[17,200],[14,226],[18,238],[14,250],[19,330],[17,420],[14,466],[12,474],[0,476]],18),[1,0,0,0,0,1,0,0,-u*6/430,-v*6/430,1,0,u*h,v*h,0,1]))
+ for(const u of [-1,1]){g.push(moved(Q.lathe(0,0,[[0,0],[13,0],[16.5,14],[17,430],[0,430]],18),[1,0,0,0,0,1,0,0,-u*6/430,-6/430,1,0,u*h,h,0,1]));tp.push(tube([[u*(h-6),h-6,425],[u*(h-9),h+8,600],[u*(h-14),h+40,850]],15,12),Q.lathe(u*(h-14.6),h+43,[[0,846],[14,850],[9,862],[15,874],[14,888],[7,897],[0,898]],16))}
+ for(const z of [292,350])for(const [a,b] of [[[-1,-1],[1,-1]],[[-1,1],[1,1]]])tp.push(tube([[a[0]*(h-4),a[1]*(h-4),z],[0,a[1]*(h-4),z],[b[0]*(h-4),b[1]*(h-4),z]],8,8));for(const u of [-1,1])tp.push(tube([[u*(h-4),-h+4,322],[u*(h-4),h-4,322]],8,8))
+ for(const [z,e] of [[560,46],[670,50],[782,58]]){const y=h+2+(z-430)*.085;tp.push(moved(Q.sheet(16,6,(s,t)=>{const x=(s-.5)*2*(h-16),b=Math.cos(s*Math.PI-Math.PI/2);return [x,14*b,t*(e+12*b*(z>700?1:.4))]}),move(0,y-4,z)),moved(Q.sheet(16,6,(s,t)=>{const x=(s-.5)*2*(h-16),b=Math.cos(s*Math.PI-Math.PI/2);return [x,14*b+11,t*(e+12*b*(z>700?1:.4))]}),move(0,y-4,z)),tube([...Array(13)].map((_,k)=>{const s=k/12,b=Math.cos(s*Math.PI-Math.PI/2);return [(s-.5)*2*(h-16),y+1.5+14*b,z+e+12*b*(z>700?1:.4)]}),5.6,6),tube([...Array(13)].map((_,k)=>{const s=k/12,b=Math.cos(s*Math.PI-Math.PI/2);return [(s-.5)*2*(h-16),y+1.5+14*b,z]}),5.6,6))}
+ const S=h+22,rushSide=(k,dark)=>{const T=turnZ(k*90),p=[];for(let j=0;j<17;j++){const d=j/17,e=S*(1-d),z=456-7*(1-(1-d)*(1-d))+Math.sin(j*2.1)*.6;p.push(moved(tube([[-e+4,-e+6,z-5],[-e*.5,-e+5,z-5.5],[e*.5,-e+5,z-5.5],[e-4,-e+6,z-5]],6.6,6),T))}return p}
+ rush.push(...[0,1,2,3].flatMap(k=>rushSide(k)));const under=P3.puff?[]:[Q.puff([-S+3,-S+3,430],[S-3,S-3,449],9,1,1,0,3)]
+ chair.obj=put(merge(g),{...legM});chair.top=put(merge(tp),{...Q.wood(WD,Q.X,'oak'),hide:seatInTheWay});chair.seat=put(merge(rush),{color:'#cfae74',mat:'wicker',hide:seatInTheWay});chair.under=put(merge(under),{color:'#a98a56',mat:'wicker',hide:seatInTheWay})
+ // laundry mat: ribbed, with a sewn edge, as thin as before; and the dish with the damp pad, white enamel with a blue rim
+ const mx=MAT.x0+130,rib=[];for(let x=mx+16;x<MAT.x1-14;x+=9)rib.push(box([x,MAT.y0+13,1.6],[x+5,MAT.y1-13,2.5]))
+ put(roundBox([mx,MAT.y0,0],[MAT.x1,MAT.y1,2],1,1),{color:'#3f5866',mat:'denim'});put(merge(rib),{color:'#54707f',mat:'knit',cast:false});put(tube(K.rrect((mx+MAT.x1)/2,MAT.cy,MAT.x1-mx-8,MAT.y1-MAT.y0-8,12,2),3,8,true),{color:'#e6d9bf',mat:'cotton'})
+ put(roundBox([dish.x-dish.hx,dish.y-dish.hy,0],[dish.x+dish.hx,dish.y+dish.hy,1.5],.7,1),{color:'#f4f3ee',mat:'porcelain'});put(tube(K.rrect(dish.x,dish.y,dish.hx*2-4,dish.hy*2-4,12,2.2),2.8,10,true),{color:'#2f5674',mat:'porcelain'})
+ dish.obj=put(roundBox([dish.x-dish.hx+4,dish.y-dish.hy+4,1.4],[dish.x+dish.hx-4,dish.y+dish.hy-4,3],1.4,1),{color:'#b9d3da',mat:'glass',cast:false})
+ // the plastic mug: axis along +x from its base at 0 to its mouth, handle towards +y; red outside, cream inside
+ const ax=Q.turnY(90),skin=(p,c,rough=.3)=>put(moved(Q.lathe(0,0,p,44),ax),{color:c,mat:'plastic',rough}),red='#d2452e',grip=[];for(let k=0;k<=14;k++){const t=k/14,a=(-90+180*t)*D;grip.push([50+27*Math.sin(a),38+25*Math.pow(Math.cos(a),.72),0])}grip[0][1]=33;grip[14][1]=36
+ cup.objs=[skin([[0,1.5],[24,1.5],[25,0],[31,0],[34,3],[35.4,14],[39.6,91],[39.6,91],[40,95],[38.8,96]],red),skin([[38.8,96],[37.4,95],[37,91],[33,14],[30,5],[0,4]],'#f1e6d0'),put(tube(grip,5,10),{color:red,mat:'plastic',rough:.3}),skin([[36.9,42],[37.4,43],[38.1,55],[37.8,56]],'#f1e6d0')]
+ cup.obj=cup.objs[0]
+ scene.centre=[-150,-600,300];scene.radius=2450;scene.sky='#e9e3d5';scene.sun=P3.norm([-.5,-.62,1.05]);scene.floorlight=[.30,.262,.215]
 }
 /** The seat is left out of the picture (its shadow stays) while it is between the camera and what it looks at. */
 function seatInTheWay(e){if(view.dist>2300)return false;const a=view.at,k=(445-a[2])/(e[2]-a[2]);if(!(k>0&&k<1))return false;const q=toBody([...chair.c,chair.a],[a[0]+(e[0]-a[0])*k,a[1]+(e[1]-a[1])*k]);return Math.abs(q[0])<chair.half+110&&Math.abs(q[1])<chair.half+110}
@@ -157,9 +171,9 @@ function cupModel(){
 const DECK=[30,25,80],COL='#8cc4d6'                                // the middle of the stack on the tray, and the height of the lowest pad's underside (body frame)
 const NPADS=8,Q3={open:42,shut:13}
 function makePads(){
- const g=roundBox([-PS/2,-PS/2,0],[PS/2,PS/2,PTH],2.6,3),lp=ring([0,0,PTH+5],7,1.7,[0,1,0],18)
- for(let k=1;k<=NPADS;k++)pads.push({k,where:'tray',pos:[0,0,0],yaw:0,V:new Float64Array(PN*PN),S:new Float64Array(PN*PN),press:0,rate:0,off:0,fresh:true,obj:put(g,{color:COL,grain:[.35,.35,.35],shine:0}),loop:put(lp,{color:'#ff6a00',shine:.1})})
- deckObj=put(merge([roundBox([DECK[0]-50,DECK[1]-50,DECK[2]-5],[DECK[0]+50,DECK[1]+50,DECK[2]-.5],3,2),...[[-13,-18],[49,44],[-13,44],[49,-18]].map(([x,y])=>cylinder([x,y,44],[x,y,DECK[2]-3],4,8))]),{color:'#2b2f33',shine:.15})
+ const g=roundBox([-PS/2,-PS/2,0],[PS/2,PS/2,PTH],2.6,3),lp=merge([ring([0,0,PTH+5],7,1.7,[0,1,0],18),roundBox([-9,-4,PTH-.6],[9,4,PTH+.9],.7,1)]),hem=tube(DECOR_KITCHEN.rrect(0,0,PS-1,PS-1,4,PTH*.5),2,6,true)
+ for(let k=1;k<=NPADS;k++)pads.push({k,where:'tray',pos:[0,0,0],yaw:0,V:new Float64Array(PN*PN),S:new Float64Array(PN*PN),press:0,rate:0,off:0,fresh:true,obj:put(g,{color:COL,mat:'velvet'}),hem:put(hem,{color:'#3f7183',mat:'cotton',cast:false}),loop:put(lp,{color:'#e8622a',mat:'cotton'})})
+ deckObj=put(merge([roundBox([DECK[0]-50,DECK[1]-50,DECK[2]-5],[DECK[0]+50,DECK[1]+50,DECK[2]-.5],3,2),...[[-13,-18],[49,44],[-13,44],[49,-18]].map(([x,y])=>cylinder([x,y,44],[x,y,DECK[2]-3],4,8))]),{color:'#2b2f33',mat:'plastic'})
 }
 let deckObj
 const trayPads=()=>pads.filter(p=>p.where==='tray'),level=p=>p.k-1
@@ -587,41 +601,50 @@ function check_(){
 // ---- drawing the liquid and the wet pads: own shaders, laid over the engine's picture with its depth and its shadow map
 let art=null
 function initArt(){
- const make=(vs,fs)=>{const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\n'+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};return {p,u:n=>u[n]??(u[n]=gl.getUniformLocation(p,n))}}
- const light=`uniform highp sampler2DShadow shadow; uniform mat4 lightproj; uniform vec3 sun,eye;
- float lit(vec3 p){vec3 s=(lightproj*vec4(p,1.)).xyz*.5+.5;float v=0.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)v+=texture(shadow,vec3(s.xy+vec2(x,y)/1575.,s.z-.0012));return v/9.;}`
+ const K=DECOR_KITCHEN,make=K.program
  const floor_=make(`layout(location=0) in vec2 v; uniform mat4 viewproj; uniform vec4 area; out vec3 p; out vec2 t;
- void main(){t=v;p=vec3(area.xy+v*area.zw,.35);gl_Position=viewproj*vec4(p,1.);}`,`precision highp float; in vec3 p; in vec2 t; out vec4 o; uniform sampler2D field; uniform vec2 size; uniform vec3 tint; uniform float body,sticky; ${light}
+ void main(){t=v;p=vec3(area.xy+v*area.zw,.35);gl_Position=viewproj*vec4(p,1.);}`,`precision highp float; in vec3 p; in vec2 t; out vec4 o; uniform sampler2D field; uniform vec2 size; uniform vec3 tint,thin; uniform float body,sticky; ${K.SHADE}
  vec4 soft(vec2 uv){vec2 q=uv*size-.5,f=fract(q);q-=f;vec2 a=f*f,b=a*f,w0=(1.-f)*(1.-f)*(1.-f)/6.,w1=(4.-6.*a+3.*b)/6.,w2=(1.+3.*f+3.*a-3.*b)/6.,w3=b/6.,g0=w0+w1,g1=w2+w3,h0=(q-.5+w1/g0+.0)/size+.0/size,h1=(q+1.5+w3/g1)/size;
   return (texture(field,h0+vec2(0.))*g0.x+texture(field,vec2(h1.x,h0.y))*g1.x)*g0.y+(texture(field,vec2(h0.x,h1.y))*g0.x+texture(field,h1)*g1.x)*g1.y;}
  float n1(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}
- float noise(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(n1(i),n1(i+vec2(1,0)),f.x),mix(n1(i+vec2(0,1)),n1(i+vec2(1,1)),f.x),f.y);}
- vec3 around(vec3 d){                                                 // what a wet floor mirrors: the cabinets, the worktop, the wall and window, or the room behind
-  vec3 c=mix(vec3(.62,.58,.52),vec3(.93,.92,.88),smoothstep(-.1,.7,d.z));
-  if(d.y>.02){float k=-p.y/d.y,z=d.z*k,x=p.x+d.x*k;if(z<100.)c=vec3(.10,.13,.11);else if(z<870.)c=vec3(.22,.29,.25)*(fract(x/300.)<.015?.5:1.);else if(z<908.)c=vec3(.42,.24,.10);else{float k2=(615.-p.y)/d.y;z=d.z*k2;x=p.x+d.x*k2;c=vec3(.80,.77,.69);if(z>1280.&&z<2110.&&x>-1310.&&x<-390.&&abs(x+850.)>20.)c=vec3(1.9,2.0,2.1);}}
+ vec3 around(vec3 d){                                                 // what a wet floor mirrors: the cabinets, the worktop, the sink, the cooker, the wall and window, or the room behind
+  vec3 c=mix(vec3(.52,.46,.38),vec3(.90,.87,.80),smoothstep(-.1,.7,d.z));
+  if(d.y>.02){float k=-p.y/d.y,z=d.z*k,x=p.x+d.x*k;bool oven=x>1500.&&x<2100.;if(z<100.)c=vec3(.03,.045,.035);else if(z<870.){float s=smoothstep(3.,7.,abs(fract(x/300.+.0)-.5)*300.);c=oven?vec3(.62,.56,.45):vec3(.14,.21,.155)*mix(.45,1.,s);if(!oven&&x>-1235.&&x<-465.&&z>690.)c=vec3(.80,.79,.76);}else if(z<908.)c=vec3(.40,.24,.11);else{float k2=(615.-p.y)/d.y;z=d.z*k2;x=p.x+d.x*k2;c=vec3(.74,.69,.58);if(z>1240.&&z<2140.&&x>-1330.&&x<-370.&&abs(x+850.)>16.)c=vec3(1.75,1.95,2.1);}}
   return c;}
  void main(){
-  vec4 f=soft(t);vec2 e=1./size;float h=f.x,w=smoothstep(.20,.62,h);
+  vec4 f=soft(t);vec2 e=1./size;float h=f.x,w=smoothstep(.20,.55,h);
   if(w<.002&&f.y<.0004&&f.z<.0002)discard;
-  float gx=soft(t+vec2(e.x,0.)).x-soft(t-vec2(e.x,0.)).x,gy=soft(t+vec2(0.,e.y)).x-soft(t-vec2(0.,e.y)).x;
-  vec3 V=normalize(eye-p),Nn=normalize(vec3(-gx*.16,-gy*.16,1.));
-  float s=lit(p),F=.02+.98*pow(1.-max(dot(Nn,V),0.),5.);
-  vec3 mirror=around(reflect(-V,Nn));vec3 H=normalize(sun+V);float glint=pow(max(dot(Nn,H),0.),260.)*3.*s;
-  float key=max(dot(Nn,sun),0.)*s;vec3 bodyc=tint*(vec3(.50,.52,.55)+vec3(1.,.96,.9)*.92*key);
-  float ab=(1.-exp(-max(h,0.)*body))*w,rim=w*(1.-smoothstep(.55,1.5,h));
-  vec3 c=bodyc*ab;float a=ab+(1.-ab)*(.15+.18*rim)*w;                   // body colour over the floor, and a wet floor is darker
+  vec2 g=vec2(soft(t+vec2(e.x*.7,0.)).x-soft(t-vec2(e.x*.7,0.)).x,soft(t+vec2(0.,e.y*.7)).x-soft(t-vec2(0.,e.y*.7)).x);
+  vec2 rip=(vec2(N4(p.xy/900.).r,N4(p.yx/870.+.37).r)-.5)*.022*w;                 // a liquid on a floor is never quite level
+  vec3 V=normalize(eye-p),Nn=normalize(vec3(-g*.42+rip,1.));
+  // small bubbles, most of them near the edge
+  float bub=0.;if(sticky>.5){vec2 q=p.xy/11.,i=floor(q);float r=n1(i);if(r>.985-.16*smoothstep(1.9,1.0,h)){vec2 m=vec2(n1(i+7.),n1(i+13.))*.6+.2,d=(fract(q)-m)*11.;float R=.7+1.7*n1(i+3.),l=length(d);if(l<R&&h>.7){bub=1.;Nn=normalize(vec3(d/R*.9,1.-.5*l/R));bub=smoothstep(R*.62,R*.95,l);}}}
+  float pw=length(sun);vec3 S=sun/pw;float s=litAt(p,S.z),occ=occAt(),nv=max(dot(Nn,V),.001),F=.025+.975*pow(1.-nv,5.);
+  vec3 R=reflect(-V,Nn);R.z=abs(R.z);vec3 H=normalize(S+V);float nh=max(dot(Nn,H),0.),glint=(pow(nh,1400.)*22.+pow(nh,160.)*1.1)*s*pw;
+  float dep=1.-exp(-max(h,0.)*body),pulp=(N4(p.xy/70.).a-.5)*.10+(N4(p.xy/420.).r-.5)*.12;
+  vec3 bodyc=mix(thin,tint,smoothstep(.25,1.,dep))*(1.+pulp*(sticky>.5?1.:0.))*lightOn(normalize(vec3(-g*1.1+rip,1.)),s,mix(1.,occ,.7));
+  float ab=dep*w,rim=w*(1.-smoothstep(.5,1.5,h));
+  vec3 c=bodyc*ab;float a=ab+(1.-ab)*(.20+.22*rim)*w;                  // body colour over the floor, and a wet floor is darker
+  // the light that the curved edge throws on the floor beside it, and the thin shadow on the other side
+  float side=dot(normalize(g+1e-5),normalize(S.xy))*min(1.,length(g)*1.6);c+=thin*max(side,0.)*rim*s*.30;c*=1.-.45*max(-side,0.)*rim;
+  float up_=soft(t+normalize(S.xy)*vec2(7.)/(size*5.)).x,cast_=(1.-w)*smoothstep(.35,1.3,up_)*s*.34;a=a+(1.-a)*cast_;               // the liquid has a height: it throws a narrow shadow
   // film: a damp trace, and the sticky residue of juice or milk (both drawn stronger than real ones look)
-  float st=.72+.5*noise(p.xy*vec2(.05,.05))+.25*(noise(p.xy*.33)-.5),fa=(1.-exp(-f.y*95.))*.20*st*(1.-w),ra=(1.-exp(-f.z*620.))*.42*st*(1.-w)*sticky;
-  c=c*(1.-fa)+vec3(.23,.22,.20)*fa*.55;a=a+(1.-a)*fa;c=c*(1.-ra)+tint*(.42+.5*s*sun.z)*ra;a=a+(1.-a)*ra;
-  float g=max(w,.35*(1.-exp(-f.y*90.)));c+=(mirror*F+glint)*g;a=min(1.,a+F*g*.8);
-  o=vec4(pow(max(c/max(a,.001),0.),vec3(1./2.2))*a,a);
+  float st=.70+.38*N4(p.xy/620.).r+.30*(N4(p.xy/90.).a-.5),fa=(1.-exp(-f.y*95.))*.22*st*(1.-w),ra=(1.-exp(-f.z*620.))*.42*st*(1.-w)*sticky;
+  c=c*(1.-fa)+vec3(.20,.185,.16)*fa*.5;a=a+(1.-a)*fa;c=c*(1.-ra)+mix(thin,tint,.25)*lightOn(vec3(0,0,1),s,occ)*.8*ra;a=a+(1.-a)*ra;
+  float wetK=max(w,.30*(1.-exp(-f.y*90.)));c+=(around(R)*F*1.9*mix(1.,occ,.6)+sunlight*glint*.9+lampsOn(p,Nn)*F)*wetK;c+=thin*bub*.10*w;a=min(1.,a+F*wetK*.9);
+  o=vec4(pow(tone(max(c/max(a,.001),0.)*exposure),vec3(1./2.2))*a,a);
  }`)
- const cloth=make(`layout(location=0) in vec2 v; layout(location=1) in float wet; uniform mat4 viewproj,model; uniform float half_,top; out vec3 p,n; out float w; out vec2 t;
- void main(){t=v;w=wet;float b=pow(max(0.,(1.-v.x*v.x)*(1.-v.y*v.y)),.25);vec4 q=model*vec4(v*half_*.985,top+.35*b,1.);p=q.xyz;n=mat3(model)*vec3(0,0,1);gl_Position=viewproj*q;}`,`precision highp float; in vec3 p,n; in float w; in vec2 t; out vec4 o; uniform vec3 dry,tint; uniform float body; ${light}
- void main(){vec2 u=t*2.75;vec2 g=abs(fract(u)-.5);float seam=smoothstep(.40,.5,max(g.x,g.y));vec2 dn=(fract(u)-.5)*.55;vec3 N=normalize(n+vec3(dn,0.)*(n.z));
-  float a=smoothstep(.02,.35,w);vec3 c=mix(dry,mix(dry*.42,tint*.72,body),a)*(1.-.22*seam);c*=.93+.1*fract(sin(dot(floor(t*46.),vec2(12.9,78.2)))*43758.5);
-  float k=max(dot(N,sun),0.)*lit(p+n*1.5);vec3 V=normalize(eye-p);vec3 l=c*(vec3(.50,.52,.55)+vec3(1.,.96,.9)*.92*k)+a*.18*k*pow(max(dot(N,normalize(sun+V)),0.),30.);
-  o=vec4(pow(l,vec3(1./2.2)),1.);}`)
+ const cloth=make(`layout(location=0) in vec2 v; layout(location=1) in float wet; uniform mat4 viewproj,model; uniform float half_,top; out vec3 p,n,o,no; out float w; out vec2 t;
+ void main(){t=v;w=wet;float b=pow(max(0.,(1.-v.x*v.x)*(1.-v.y*v.y)),.25);o=vec3(v*half_*.985,top+.35*b);vec4 q=model*vec4(o,1.);p=q.xyz;no=vec3(0,0,1);n=mat3(model)*no;gl_Position=viewproj*q;}`,`precision highp float; in vec3 p,n,o,no; in float w; in vec2 t; out vec4 pixel; uniform vec3 dry,tint,grain; uniform vec4 mA; uniform float body,byuv,smoothed; ${K.SHADE}
+ void main(){vec3 color=dry,V=normalize(eye-p),N=normalize(n);if(dot(N,V)<0.)N=-N;
+${P3.SURFACE}
+  vec2 u=t*3.;vec2 q=fract(u+.5)-.5;vec2 g=.5-abs(q);float seam=smoothstep(.10,.0,min(g.x,g.y)),hem=smoothstep(.90,.915,max(abs(t.x),abs(t.y)));     // quilted in squares, a hem all round
+  vec2 st=step(vec2(.5),fract(o.xy/3.4));float line=smoothstep(.022,.010,min(g.x,g.y))*(g.x<g.y?st.y:st.x);
+  N=normalize(N+vec3(q*vec2(smoothstep(.5,.15,g.x)+.25,smoothstep(.5,.15,g.y)+.25)*.9*(1.-hem),0.)*n.z);
+  float soak=smoothstep(.02,.40,w);vec3 wetc=mix(c*.40,tint*(.80+.35*(c.g/max(dry.g,.01)-1.)),body);c=mix(c,wetc,soak)*(1.-.24*seam*(1.-hem));c=mix(c,c*1.45+.02,line*.7*(1.-hem));c=mix(c,vec3(.17,.33,.42)*mix(1.,.6,soak)*(.8+.4*cav),hem);
+  float occ=occAt();vec3 S=normalize(sun);float s=litAt(p+n*1.2,max(dot(N,S),0.));
+  vec3 l=c*lightOn(N,s,occ)*mix(cav,1.,.4)+c*lampsOn(p,N)+shine(N,V,mix(.95,.34,soak),vec3(.035),s,occ)*mix(.25,1.,soak);
+  pixel=pixelOf(l);}`)
  const buf=(d,use=gl.STATIC_DRAW)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,use);return b}
  const fv=gl.createVertexArray();gl.bindVertexArray(fv);buf(new Float32Array([0,0,1,0,0,1,1,1]));gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)
  const grid=[],idx=[];for(let a=0;a<=PN;a++)for(let b=0;b<=PN;b++)grid.push(b/PN*2-1,a/PN*2-1);for(let a=0;a<PN;a++)for(let b=0;b<PN;b++){const q=a*(PN+1)+b;idx.push(q,q+1,q+PN+1,q+1,q+PN+2,q+PN+1)}
@@ -631,28 +654,27 @@ function initArt(){
  const field=gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,field);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA16F,NI,NJ);for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);gl.activeTexture(gl.TEXTURE0)
  art={floor:floor_,cloth,fv,field,count:idx.length}
 }
-const TINT={water:[.52,.66,.74],juice:[.80,.27,.012],milk:[.90,.88,.82]},BODY={water:.07,juice:1.5,milk:5}
-function lookFrom(e,t){const f=P3.norm(P3.sub(t,e)),s=P3.norm(P3.cross(f,[0,0,1])),u=P3.cross(s,f);return [s[0],u[0],-f[0],0,s[1],u[1],-f[1],0,s[2],u[2],-f[2],0,-P3.dot(s,e),-P3.dot(u,e),P3.dot(f,e),1]}
+const TINT={water:[.40,.50,.54],juice:[.86,.25,.008],milk:[.93,.90,.82]},THIN={water:[.60,.70,.72],juice:[1.,.52,.06],milk:[.88,.86,.80]},BODY={water:.06,juice:1.15,milk:4}
 function paintWet(){
  if(!art)return
- const a=view.az*D,e=clamp(view.el,2,88)*D,ey=P3.add(view.at,P3.mulS([Math.cos(e)*Math.cos(a),Math.cos(e)*Math.sin(a),Math.sin(e)],view.dist)),n=Math.max(20,view.dist/40),f=view.dist*4+8000,t=1/Math.tan(view.fov*D/2),asp=stage.clientWidth/stage.clientHeight
- const VP=mul([t/asp,0,0,0,0,t,0,0,0,0,(f+n)/(n-f),-1,0,0,2*f*n/(n-f),0],lookFrom(ey,view.at)),R=scene.radius,LP=mul([1/R,0,0,0,0,1/R,0,0,0,0,-2/(R*4-10),0,0,0,-(R*4+10)/(R*4-10),1],lookFrom(P3.add(scene.centre,P3.mulS(scene.sun,R*2)),scene.centre))      // the engine's camera and light, worked out again
+ const L=DECOR_KITCHEN.lens()
  if(floorDirty){floorDirty=false;let j0=NJ,j1=-1
   for(let k=0,q=0;k<N;k++,q+=4){const h=hgt[k],g=h>FREE?h:0,fl=h>FREE?.1:h,s=sol[k];if(tex[q]!==g||tex[q+1]!==fl||tex[q+2]!==s){tex[q]=g;tex[q+1]=grout[k]?fl*.1:fl;tex[q+2]=grout[k]?s*.1:s;const j=(k/NI)|0;if(j<j0)j0=j;if(j>j1)j1=j}}
   // where a cell is dry but its neighbours are not, the picture is smoothed in the shader
   if(j1>=j0){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,art.field);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.texSubImage2D(gl.TEXTURE_2D,0,0,j0,NI,j1-j0+1,gl.RGBA,gl.FLOAT,tex.subarray(j0*NI*4,(j1+1)*NI*4));gl.activeTexture(gl.TEXTURE0)}}
- const kind=liquid.kind,common=P=>{gl.useProgram(P.p);gl.uniformMatrix4fv(P.u('viewproj'),false,VP);gl.uniformMatrix4fv(P.u('lightproj'),false,LP);gl.uniform3fv(P.u('sun'),scene.sun);gl.uniform3fv(P.u('eye'),ey);gl.uniform1i(P.u('shadow'),0);gl.uniform3fv(P.u('tint'),TINT[kind])}
- common(art.cloth);gl.uniform1f(art.cloth.u('half_'),PS/2);gl.uniform1f(art.cloth.u('top'),PTH);gl.uniform3fv(art.cloth.u('dry'),P3.lin(COL));gl.uniform1f(art.cloth.u('body'),{water:.0,juice:.72,milk:.6}[kind])
- for(const p of pads){if(p.where==='tray')continue
+ const kind=liquid.kind,common=P=>{gl.useProgram(P.p);gl.uniformMatrix4fv(P.u('viewproj'),false,L.VP);DECOR_KITCHEN.shadeUp(P,L);gl.uniform3fv(P.u('tint'),TINT[kind])}
+ common(art.cloth);gl.uniform1f(art.cloth.u('half_'),PS/2);gl.uniform1f(art.cloth.u('top'),PTH);gl.uniform3fv(art.cloth.u('dry'),P3.lin(COL));gl.uniform4fv(art.cloth.u('mA'),[2,.35,.7,1]);gl.uniform3fv(art.cloth.u('grain'),[0,0,0]);gl.uniform1f(art.cloth.u('byuv'),0);gl.uniform1f(art.cloth.u('smoothed'),1);gl.uniform1f(art.cloth.u('body'),{water:.0,juice:.72,milk:.6}[kind])
+ gl.uniform3fv(art.cloth.u('tint'),THIN[kind]);
+ for(const p of pads){if(p.where==='tray'&&level(p)!==trayPads().length-1)continue
   if(p.fresh){p.fresh=false;const w=new Float32Array((PN+1)*(PN+1));for(let a=0;a<=PN;a++)for(let b=0;b<=PN;b++){let s=0,c=0;for(const [i,j] of [[a,b],[a-1,b],[a,b-1],[a-1,b-1]])if(i>=0&&j>=0&&i<PN&&j<PN){s+=p.V[i*PN+j];c++}w[a*(PN+1)+b]=s/c/CELLCAP}gl.bindBuffer(gl.ARRAY_BUFFER,p.wb);gl.bufferData(gl.ARRAY_BUFFER,w,gl.DYNAMIC_DRAW)}
   gl.uniformMatrix4fv(art.cloth.u('model'),false,p.obj.model);gl.bindVertexArray(p.vao);gl.drawElements(gl.TRIANGLES,art.count,gl.UNSIGNED_SHORT,0);}
- common(art.floor);gl.uniform4f(art.floor.u('area'),X0,Y0,NI*DX,NJ*DX);gl.uniform2f(art.floor.u('size'),NI,NJ);gl.uniform1i(art.floor.u('field'),1);gl.uniform1f(art.floor.u('body'),BODY[kind]);gl.uniform1f(art.floor.u('sticky'),kind==='water'?0:1)
+ common(art.floor);gl.uniform3fv(art.floor.u('thin'),THIN[kind]);gl.uniform4f(art.floor.u('area'),X0,Y0,NI*DX,NJ*DX);gl.uniform2f(art.floor.u('size'),NI,NJ);gl.uniform1i(art.floor.u('field'),1);gl.uniform1f(art.floor.u('body'),BODY[kind]);gl.uniform1f(art.floor.u('sticky'),kind==='water'?0:1)
  gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-2);gl.bindVertexArray(art.fv);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
  gl.disable(gl.POLYGON_OFFSET_FILL);gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null)
 }
 
 // ---- the page
-const VIEWS={Kitchen:{az:-112,el:27,dist:4100,at:[-60,-480,120]},Spill:{az:-104,el:33,dist:1750,at:[0,0,20],spill:true},'Low down':{az:-68,el:11,dist:1700,at:[0,0,60],spill:true},'From above':{az:-90,el:86,dist:3300,at:[-60,-650,0]},'Laundry mat':{az:-118,el:28,dist:1900,at:[640,-190,30]}}
+const VIEWS={Kitchen:{az:-106,el:19,dist:4900,at:[-110,-250,560]},Spill:{az:-104,el:33,dist:1750,at:[0,0,20],spill:true},'Low down':{az:-68,el:11,dist:1700,at:[0,0,60],spill:true},'From above':{az:-90,el:86,dist:3300,at:[-60,-650,0]},'Laundry mat':{az:-118,el:28,dist:1900,at:[640,-190,30]}}
 const look={follow:false,shown:0}
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 const centre=()=>{let x=0,y=0,m=0;for(let k=0;k<N;k++)if(ever[k]){x+=k%NI;y+=(k/NI)|0;m++}return m?[X0+(x/m+.5)*DX,Y0+(y/m+.5)*DX]:[-300,-400]}
@@ -676,7 +698,7 @@ function fresh(quiet){
  if(!ok){chair.a=12;chair.c=[x<-450?-60:-800,-780]}
  P3.run(null);hold.on=false;gait('Trot');P3.teleport(...START);spill(x,y);settleChair();state.busy=false;phase(-1);state.what='Waiting';if(!quiet)afterSpill()
 }
-const settleChair=()=>{chair.obj.model=chair.top.model=mul(move(chair.c[0],chair.c[1],0),turnZ(chair.a))}
+const settleChair=()=>{chair.obj.model=chair.top.model=chair.seat.model=chair.under.model=mul(move(chair.c[0],chair.c[1],0),turnZ(chair.a))}
 const afterSpill=()=>say(liquid.want+' ml of '+LIQUIDS[liquid.kind].name.toLowerCase()+' on the floor. Press Clean it up.')
 function clickFloor(r){
  if(r.dir[2]>-1e-3)return;const t=-r.from[2]/r.dir[2],x=r.from[0]+r.dir[0]*t,y=r.from[1]+r.dir[1]*t
@@ -710,11 +732,11 @@ function page(){
  app.speed=4;markButtons()
 }
 function showThings(){
- const M=P3.robotBase();deckObj.model=M;cup.obj.model=cupModel()
+ const M=P3.robotBase();deckObj.model=M;{const m=cupModel();for(const o of cup.objs)o.model=m}
  for(const p of pads){
-  if(p.where==='tray'){p.obj.model=p.loop.model=mul(M,move(DECK[0],DECK[1],DECK[2]+level(p)*(PTH-.5)))
+  if(p.where==='tray'){p.obj.model=p.hem.model=p.loop.model=mul(M,move(DECK[0],DECK[1],DECK[2]+level(p)*(PTH-.5)))
    p.loop.visible=level(p)===trayPads().length-1}
-  else{p.obj.model=p.loop.model=mul(move(p.pos[0],p.pos[1],p.pos[2]+(p.where==='mat'?2:0)),turnZ(p.yaw));p.loop.visible=true}
+  else{p.obj.model=p.hem.model=p.loop.model=mul(move(p.pos[0],p.pos[1],p.pos[2]+(p.where==='mat'?2:0)),turnZ(p.yaw));p.loop.visible=true}
  }
 }
 app.frame=dt=>{
@@ -726,9 +748,9 @@ app.frame=dt=>{
   $('#balance').textContent='Spilled '+b.spilled.toFixed(1)+' ml'+(b.added<.05?'':', plus '+b.added.toFixed(1)+' ml of clean water from the dish')+'. Floor, film, pads, feet and air add up to '+b.sum.toFixed(1)+' ml.'
  }
 }
-app.overlay=()=>paintWet()
+app.overlay=()=>{paintWet();DECOR_KITCHEN.clearPass()}
 const report=()=>{const b=balance_();return {what:state.what,busy:state.busy,t:Math.round(state.time),kind:liquid.kind,want:liquid.want,floor:+b.floor.toFixed(2),film:+b.film.toFixed(2),pads:+b.pads.toFixed(1),err:+(b.sum-b.spilled-b.added).toFixed(4),solids:Math.round(amounts.solids),used:pads.filter(p=>p.used).length,wet:state.wet,trace:state.trace,area:Math.round(amounts.wet),miss:hold.miss,cup:cup.moved,peak:+state.peak.toFixed(2)}}
-room();makePads();if(live)initArt();bot.ground=()=>0
+{const all=DECOR_KITCHEN.gather();room();all.join([chair.obj,chair.top,chair.seat,chair.under,cup.obj,cup.objs,dish.obj])}makePads();if(live)initArt();bot.ground=()=>0
 page();fresh(true);for(let k=0;k<240*7;k++)app.tick(TICK);afterSpill()
 Object.assign(view,{min:350,max:7000});setView('Kitchen');P3.start()
 return {state,choice,liquid,hgt,sol,pads,held,hold,cup,chair,audit,SPOTS,report,balance:balance_,fresh,job,halt,setView,look,spill,settleChair,set seed(v){seed=v|0},reachMask,explore,costs,okState,poseOf,stateOf}

@@ -86,144 +86,7 @@ const known=()=>S.filter(s=>s.known&&onFloor(s))
 // A stand-in for scale and distance, not a model of a person. mm. In its own rest pose it stands, faces -y, side 1 is at +x.
 // Pose: {at:[x,y,z] pelvis, up, lat (pelvis: towards the chest, towards side 1), upC, latC (chest), upH, latH (head),
 //        hands:[{to,pole,dir,palm}×2], feet:[{to,pole,dir}×2], sh:[[x,y,z]×2] shift of the shoulders}; index 0 is side 1.
-const FIG=(()=>{
-const {add,sub,mulS,dot,cross,len,norm}=P3
-const SDS=[1,-1],A0=norm([.62,0,-.78]),UA=280,FA=245,HN=78,TH=420,SH=400
-const RJ={belly:[0,0,190],neck:[0,-4,560],head:[0,-14,676],crown:[0,-10,742]}
-const rs=s=>{const S=[s*165,0,480],d=[A0[0]*s,0,A0[2]],E=add(S,mulS(d,UA)),W=add(E,mulS(d,FA));return {S,E,W,H:add(W,mulS(d,HN)),d,hip:[s*88,0,-10],K:[s*88,0,-10-TH],A:[s*88,0,-10-TH-SH],T:[s*94,-135,-10-TH-SH-34]}}
-const RS=SDS.map(rs)
-const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25}
-const seg=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],ex=p[0]-a[0],ey=p[1]-a[1],ez=p[2]-a[2],l=dx*dx+dy*dy+dz*dz||1;let t=(ex*dx+ey*dy+ez*dz)/l;t=t<0?0:t>1?1:t;return [Math.hypot(ex-dx*t,ey-dy*t,ez-dz*t),t]}
-const bone=(a,b,ra,rb)=>p=>{const [d,t]=seg(p,a,b);return d-ra-(rb-ra)*t}
-const grad=(f,p)=>norm([0,1,2].map(k=>{const a=p.slice(),b=p.slice();a[k]+=1.5;b[k]-=1.5;return f(a)-f(b)}))
-/** A smooth surface where f(p)=0 inside the box lo..hi (surface nets). */
-function skin(f,lo,hi,c){
- const n=[0,1,2].map(k=>Math.ceil((hi[k]-lo[k])/c)+1),[nx,ny,nz]=n,id=(x,y,z)=>(z*ny+y)*nx+x,F=new Float32Array(nx*ny*nz),V=new Int32Array(nx*ny*nz).fill(-1),P=[],N=[],I=[]
- for(let z=0;z<nz;z++)for(let y=0;y<ny;y++)for(let x=0;x<nx;){const v=f([lo[0]+x*c,lo[1]+y*c,lo[2]+z*c]),skip=Math.max(1,Math.floor(v/c*.6));for(let k=0;k<skip&&x<nx;k++)F[id(x++,y,z)]=v}
- const E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]]
- for(let z=0;z<nz-1;z++)for(let y=0;y<ny-1;y++)for(let x=0;x<nx-1;x++){
-  const v=[];let m=0;for(let k=0;k<8;k++){v[k]=F[id(x+(k&1),y+(k>>1&1),z+(k>>2))];if(v[k]<0)m|=1<<k}
-  if(!m||m===255)continue
-  const s=[0,0,0];let q=0;for(const [a,b] of E)if((v[a]<0)!==(v[b]<0)){const t=v[a]/(v[a]-v[b]);for(let r=0;r<3;r++)s[r]+=(a>>r&1)+((b>>r&1)-(a>>r&1))*t;q++}
-  const p=[lo[0]+(x+s[0]/q)*c,lo[1]+(y+s[1]/q)*c,lo[2]+(z+s[2]/q)*c];V[id(x,y,z)]=P.length/3;P.push(...p);N.push(...grad(f,p))
- }
- const quad=(a,b,d,e,flip)=>{if(a<0||b<0||d<0||e<0)return;flip?I.push(a,b,d,a,d,e):I.push(a,d,b,a,e,d)}
- for(let z=1;z<nz-1;z++)for(let y=1;y<ny-1;y++)for(let x=1;x<nx-1;x++){
-  const a=F[id(x,y,z)]<0
-  if(a!==F[id(x+1,y,z)]<0)quad(V[id(x,y-1,z-1)],V[id(x,y,z-1)],V[id(x,y,z)],V[id(x,y-1,z)],a)
-  if(a!==F[id(x,y+1,z)]<0)quad(V[id(x-1,y,z-1)],V[id(x-1,y,z)],V[id(x,y,z)],V[id(x,y,z-1)],a)
-  if(a!==F[id(x,y,z+1)]<0)quad(V[id(x-1,y-1,z)],V[id(x,y-1,z)],V[id(x,y,z)],V[id(x-1,y,z)],a)
- }
- return {p:P,n:N,i:I}
-}
-// ---- bones: name, ends in the rest pose, thickness at both ends (also used to ask how far a point is from the person)
-const X=(a,b)=>[a,b]
-const BONES=[['pelvis',[0,0,0],RJ.belly,140,120],['chest',RJ.belly,[0,0,500],122,120],['head',RJ.neck,RJ.crown,62,84],
- ...SDS.flatMap((s,k)=>{const j=RS[k];return [['ua'+k,j.S,j.E,58,44],['fa'+k,j.E,j.W,42,32],['hand'+k,j.W,j.H,28,38],['th'+k,j.hip,j.K,90,60],['sh'+k,j.K,j.A,57,43],['ft'+k,j.A,j.T,42,34]]})]
-const BI=Object.fromEntries(BONES.map((b,k)=>[b[0],k]))
-const SOLE=-912
-const both=g=>[g(RS[0],1),g(RS[1],-1)].flat(),up=(p,x)=>[p[0]+x,p[1],p[2]],blend=(list,k)=>p=>{let d=1e9;for(const b of list){const v=b(p);d=smin(d,v,k)}return d}
-const mid=(a,b,t)=>add(a,mulS(sub(b,a),t))
-function shapes(o){
- const pel=[0,0,0],bel=RJ.belly,ch=[0,0,390],hem=o.skirt?0:0
- const shirt=blend([...both((j,s)=>[bone(up(pel,s*50),up(bel,s*46),97,88),bone(up(bel,s*46),up(ch,s*70),88,95),bone(up(ch,s*70),[s*18,0,556],95,56),bone(ch,j.S,90,60),bone(j.S,j.E,58,46),bone(j.E,mid(j.E,j.W,.9),45,35)]),bone(pel,ch,97,100)],42)
- const trousers=blend(both((j,s)=>[bone([-s*50,0,-8],[s*50,0,-8],95,95),bone(j.hip,j.K,88,60),bone(j.K,mid(j.K,j.A,.96),59,45)]),38)
- const collar=blend([bone([0,2,545],[0,-3,575],62,58)],10)
- const head=blend([bone([0,0,545],RJ.head,50,54),p=>(len([p[0]/.92,p[1],p[2]/1.12].map((v,k)=>v-[0,-10,712/1.12][k]))-82)*.95,bone([0,-40,652],[0,-46,662],40,42),bone([0,-92,692],[0,-98,680],8,12),...both((j,s)=>[bone([s*78,2,700],[s*80,4,682],13,10)])],16)
- const hc=[0,14,734],hair=o.bun?blend([p=>len(sub(p,hc))-90,p=>len(sub(p,[0,96,742]))-36,...both((j,s)=>[bone([s*66,20,716],[s*62,34,672],26,18)])],24):blend([p=>len(sub(p,hc))-88,...both((j,s)=>[bone([s*70,14,712],[s*70,22,690],20,14)])],18)
- const feet=blend(both(j=>[bone(mid(j.K,j.A,.86),j.A,38,40),bone(add(j.A,[0,22,-22]),j.T,38,33)]),20)
- return {
-  shirt:{f:shirt,color:o.shirt||'#8c9db0',bones:['pelvis','chest','ua0','ua1','fa0','fa1'],lo:[-640,-150,-130],hi:[640,150,640],c:12.5},
-  trousers:{f:trousers,color:o.trousers||'#4f5562',bones:['pelvis','th0','th1','sh0','sh1'],lo:[-230,-130,-860],hi:[230,130,120],c:12.5},
-  collar:{f:collar,color:o.collar||'#efe9dd',bones:['chest'],lo:[-80,-80,480],hi:[80,80,650],c:9},
-  head:{f:head,color:o.skin||'#d3a183',bones:['chest','head'],lo:[-110,-130,490],hi:[110,100,830],c:8.5},
-  hair:{f:p=>Math.max(hair(p),-(p[1]+30+Math.max(0,(p[2]-742))*1.15)),color:o.hair||'#d9d6cf',bones:['head'],lo:[-130,-130,620],hi:[130,150,850],c:9},
-  // shoes: the socked foot a little larger, open round the ankle, on a light sole
-  shoes:{f:p=>Math.max(blend(both(j=>[bone(add(j.A,[0,26,-34]),add(j.T,[0,-6,2]),46,40),bone(add(j.A,[0,20,-34]),add(j.A,[0,14,6]),46,47)]),16)(p),SOLE+12-p[2],p[2]+816),color:o.shoes||'#c2562f',bones:['ft0','ft1'],lo:[-160,-210,-930],hi:[160,100,-790],c:8},
-  soles:{f:p=>Math.max(blend(both(j=>[q=>{const [d,t]=seg([q[0],q[1],0],[j.A[0],j.A[1]+26,0],[j.T[0],j.T[1]-6,0]);return d-51+5*t}]),4)(p),SOLE-p[2],p[2]-SOLE-17),color:'#f1ece0',bones:['ft0','ft1'],lo:[-160,-210,-930],hi:[160,100,-880],c:8},
-  feet:{f:feet,color:o.socks||'#7a4b40',bones:['sh0','sh1','ft0','ft1'],lo:[-150,-190,-910],hi:[150,80,-720],c:9},
- }
-}
-/** A hand in its own frame: wrist at the origin, fingers along +x, palm facing -z, thumb towards +y*side. */
-function handShape(s){
- const f=[[-24,72,20],[-8,80,24],[9,77,23],[25,66,18]],list=[bone([0,0,0],[18,0,0],25,27),bone([28,-15,0],[62,-20,-1],15,13),bone([28,14,0],[62,19,-1],15,13),bone([28,0,1],[64,0,0],15,14)]
- for(const [y,x,l] of f)list.push(bone([x-8,y,-1],[x+l*.62,y*1.12,-5],9.5,8.6),bone([x+l*.62,y*1.12,-5],[x+l*1.35,y*1.13,-14],8.6,7.4))
- list.push(bone([20,20*s,-3],[46,43*s,-10],13,10),bone([46,43*s,-10],[70,47*s,-15],10,8.5))
- return skin(blend(list,7),[-34,-70,-40],[130,70,40],5)
-}
-// ---- turning things
-const rot3=(R,v)=>[R[0]*v[0]+R[3]*v[1]+R[6]*v[2],R[1]*v[0]+R[4]*v[1]+R[7]*v[2],R[2]*v[0]+R[5]*v[1]+R[8]*v[2]]
-const mm=(A,B)=>{const o=[];for(let c=0;c<3;c++)o.push(...rot3(A,[B[3*c],B[3*c+1],B[3*c+2]]));return o}
-const frame=(lat,u)=>{const z=norm(u),x=norm(sub(lat,mulS(z,dot(lat,z)))),y=cross(z,x);return [...x,...y,...z]}
-/** The smallest turn that takes direction a to direction b. */
-function swing(a,b){const c=dot(a,b);let v=cross(a,b);if(c<-.9999){v=norm(cross(a,Math.abs(a[0])<.8?[1,0,0]:[0,1,0]));return [2*v[0]*v[0]-1,2*v[0]*v[1],2*v[0]*v[2],2*v[0]*v[1],2*v[1]*v[1]-1,2*v[1]*v[2],2*v[0]*v[2],2*v[1]*v[2],2*v[2]*v[2]-1]}
- const k=1/(1+c);return [1-k*(v[1]*v[1]+v[2]*v[2]),k*v[0]*v[1]+v[2],k*v[0]*v[2]-v[1],k*v[0]*v[1]-v[2],1-k*(v[0]*v[0]+v[2]*v[2]),k*v[1]*v[2]+v[0],k*v[0]*v[2]+v[1],k*v[1]*v[2]-v[0],1-k*(v[0]*v[0]+v[1]*v[1])]}
-function twoBones(a,t,l1,l2,pole,low){
- let d=sub(t,a),l=len(d);const m=(l1+l2)*.995,n=norm(d);if(l>m)l=m;if(l<Math.abs(l1-l2)+8)l=Math.abs(l1-l2)+8
- const x=(l1*l1-l2*l2+l*l)/(2*l),h=Math.sqrt(Math.max(0,l1*l1-x*x)),q=add(a,mulS(n,x));let p=norm(sub(pole,mulS(n,dot(pole,n))))
- if(low!==undefined&&q[2]+p[2]*h<low&&h>1){                // the bend would go through the floor: turn it round the limb until it lies on it
-  const u=norm(sub([0,0,1],mulS(n,n[2]))),c=clamp((low-q[2])/(h*u[2]||1),-1,1),w=cross(n,u),e=Math.sign(dot(w,p))||1;p=add(mulS(u,c),mulS(w,e*Math.sqrt(1-c*c)))
- }
- return [add(q,mulS(p,h)),add(a,mulS(n,l))]
-}
-const lerp=(a,b,u)=>typeof a==='number'?a+(b-a)*u:Array.isArray(a)?a.map((v,k)=>lerp(v,b[k],u)):a&&typeof a==='object'?Object.fromEntries(Object.keys(a).map(k=>[k,b[k]===undefined?a[k]:lerp(a[k],b[k],u)])):a
-/** Where every joint is, and how every bone is turned, in a pose. */
-function solvePose(P){
- const T=[],J={},set_=(n,R,rest,to)=>{T[BI[n]]={R,o:sub(to,rot3(R,rest))}}
- const Rp=frame(P.lat,P.up),pel=P.at;J.pelvis=pel;set_('pelvis',Rp,[0,0,0],pel)
- const Rc=frame(P.latC||P.lat,P.upC||P.up),bel=add(pel,rot3(Rp,RJ.belly)),inC=p=>add(bel,rot3(Rc,sub(p,RJ.belly)));J.belly=bel;set_('chest',Rc,RJ.belly,bel);J.chest=inC([0,0,390]);J.neck=inC(RJ.neck);J.top=inC([0,0,500])
- const Rh=frame(P.latH||P.latC||P.lat,P.upH||P.upC||P.up);set_('head',Rh,RJ.neck,J.neck);J.head=add(J.neck,rot3(Rh,sub(RJ.head,RJ.neck)));J.crown=add(J.neck,rot3(Rh,sub(RJ.crown,RJ.neck)))
- SDS.forEach((s,k)=>{
-  const r=RS[k],h=P.hands[k],f=P.feet[k],S=add(inC(r.S),P.sh?rot3(Rc,P.sh[k]):[0,0,0]),[E,W]=twoBones(S,h.to,UA,FA,h.pole,P.floor===undefined?undefined:P.floor+46),d1=norm(sub(E,S)),d2=norm(sub(W,E))
-  const R1=mm(swing(rot3(Rc,r.d),d1),Rc);let R2=mm(swing(rot3(R1,r.d),d2),R1)
-  let hd=norm(h.dir||d2),pn=h.palm;const n0=[s*A0[2],0,-A0[0]]                       // which way the palm looks in the rest pose
-  if(!h.palm)pn=rot3(R2,n0)
-  const Rh0=frame(hd,mulS(pn,-1)),z=mulS(norm(sub(pn,mulS(hd,dot(pn,hd)))),-1),y=cross(z,hd)
-  // the forearm takes half of the turn of the hand, so that the sleeve does not wring
-  {const pr=rot3(R2,n0),a=norm(sub(pr,mulS(d2,dot(pr,d2)))),b=sub(mulS(z,-1),mulS(d2,-dot(z,d2)));if(len(b)>.2){const bn=norm(b),an=Math.atan2(dot(cross(a,bn),d2),dot(a,bn))/2,c=Math.cos(an),q=Math.sin(an),[u,v,w]=d2;R2=mm([c+u*u*(1-c),v*u*(1-c)+w*q,w*u*(1-c)-v*q,u*v*(1-c)-w*q,c+v*v*(1-c),w*v*(1-c)+u*q,u*w*(1-c)+v*q,v*w*(1-c)-u*q,c+w*w*(1-c)],R2)}}
-  set_('ua'+k,R1,r.S,S);set_('fa'+k,R2,r.E,E);T[BI['hand'+k]]={R:[...hd,...y,...z],o:W,own:true}
-  J['shoulder'+k]=S;J['elbow'+k]=E;J['wrist'+k]=W;J['hand'+k]=add(W,mulS(hd,HN));J['tip'+k]=add(W,mulS(hd,108))
-  const H=add(pel,rot3(Rp,r.hip)),[Kn,An]=twoBones(H,f.to,TH,SH,f.pole,P.floor===undefined?undefined:P.floor+61),e1=norm(sub(Kn,H)),e2=norm(sub(An,Kn)),Q1=mm(swing(rot3(Rp,[0,0,-1]),e1),Rp),Q2=mm(swing(rot3(Q1,[0,0,-1]),e2),Q1),tr=norm(sub(r.T,r.A)),td=norm(f.dir||rot3(Q2,tr)),Q3=mm(swing(rot3(Q2,tr),td),Q2)
-  set_('th'+k,Q1,r.hip,H);set_('sh'+k,Q2,r.K,Kn);set_('ft'+k,Q3,r.A,An);J['hip'+k]=H;J['knee'+k]=Kn;J['ankle'+k]=An;J['toe'+k]=add(An,mulS(td,len(sub(r.T,r.A))))
- })
- return {T,J}
-}
-const CAPS=J=>{const l=[[J.pelvis,J.belly,100,90,'pelvis'],[J.belly,J.chest,90,97,'chest'],[J.chest,J.neck,95,56,'chest'],[J.neck,J.head,52,60,'head'],[J.head,J.crown,86,92,'head'],[J.hip0,J.hip1,96,96,'pelvis']]
- for(const k of [0,1])l.push([J.chest,J['shoulder'+k],90,60,'chest'],[J['shoulder'+k],J['elbow'+k],58,46,'ua'+k],[J['elbow'+k],J['wrist'+k],45,33,'fa'+k],[J['wrist'+k],J['tip'+k],28,20,'hand'+k],[J['hip'+k],J['knee'+k],88,60,'th'+k],[J['knee'+k],J['ankle'+k],59,43,'sh'+k],[J['ankle'+k],J['toe'+k],40,33,'ft'+k]);return l}
-function make(o={}){
- const parts=[],api={J:null,T:null,caps:[],parts}
- api.build=()=>{
-  for(const [name,q] of Object.entries(shapes(o))){
-   const g=skin(q.f,q.lo,q.hi,q.c),n=g.p.length/3,W=[]
-   for(let v=0;v<n;v++){                                     // how much each bone near a point of the skin carries it along
-    const p=[g.p[3*v],g.p[3*v+1],g.p[3*v+2]],w=q.bones.map(b=>{const B=BONES[BI[b]],[d,t]=seg(p,B[1],B[2]);return d/(B[3]+(B[4]-B[3])*t)}),m=Math.min(...w);let e=w.map(x=>Math.exp(-7*(x-m)));const s=e.reduce((a,b)=>a+b,0);e=e.map(x=>x/s)
-    const keep=e.map((x,k)=>[BI[q.bones[k]],x]).filter(x=>x[1]>.03).sort((a,b)=>b[1]-a[1]).slice(0,4),t=keep.reduce((a,b)=>a+b[1],0);W.push(keep.map(([b,x])=>[b,x/t]))
-   }
-   const obj=P3.put(g,{color:q.color,dynamic:true,shine:name==='hair'?.08:.02,grain:name==='shirt'?[.12,.12,.12]:[0,0,0]});obj.name=name;parts.push({obj,p0:new Float32Array(g.p),n0:new Float32Array(g.n),p:new Float32Array(g.p.length),n:new Float32Array(g.p.length),W})
-  }
-  api.hands=[0,1].map(k=>P3.put(handShape(k?1:-1),{color:o.skin||'#d3a183',shine:.02}))
-  const F=(g,color,shine=0)=>P3.put(g,{color,shine,cast:false}),e=[-1,1]
-  api.eyes=F(P3.merge(e.map(s=>P3.cushion([s*29,-88,704],[7,5,7],1,1,8))),'#2b211c',.5);api.lids=F(P3.merge(e.map(s=>P3.tube([[s*18,-90,702],[s*29,-93,698],[s*40,-86,702]],2.2,6))),'#8d5e49')
-  api.face=[F(P3.merge(e.map(s=>P3.tube([[s*17,-88,725],[s*30,-88,729],[s*43,-80,724]],2.8,6))),o.brow||'#b9b3a8'),F(P3.tube([[-16,-89,656],[0,-93,652],[16,-89,656]],2.5,6),'#a5604f'),...(o.glasses?[F(P3.merge([...e.map(s=>P3.ring([s*30,-98,702],20,1.8,[s*.12,-1,.05],22)),P3.tube([[-10,-101,704],[0,-104,707],[10,-101,704]],1.8,6),...e.map(s=>P3.tube([[s*50,-94,705],[s*82,-40,706],[s*88,6,704]],1.8,6))]),'#5b4636',.4)]:[])]
- }
- api.pose=P=>{
-  const {T,J}=solvePose(P);api.T=T;api.J=J;api.P=P;api.caps=CAPS(J)
-  if(!parts.length)return api
-  for(const q of parts){const {p0,n0,p,n,W}=q
-   for(let v=0;v<W.length;v++){let x=0,y=0,z=0,a=0,b=0,c=0;const i=3*v,px=p0[i],py=p0[i+1],pz=p0[i+2],nx=n0[i],ny=n0[i+1],nz=n0[i+2]
-    for(const [k,w] of W[v]){const {R,o}=T[k];x+=w*(R[0]*px+R[3]*py+R[6]*pz+o[0]);y+=w*(R[1]*px+R[4]*py+R[7]*pz+o[1]);z+=w*(R[2]*px+R[5]*py+R[8]*pz+o[2]);a+=w*(R[0]*nx+R[3]*ny+R[6]*nz);b+=w*(R[1]*nx+R[4]*ny+R[7]*nz);c+=w*(R[2]*nx+R[5]*ny+R[8]*nz)}
-    p[i]=x;p[i+1]=y;p[i+2]=z;const l=Math.sqrt(a*a+b*b+c*c)||1;n[i]=a/l;n[i+1]=b/l;n[i+2]=c/l}
-   P3.refresh(q.obj.mesh,{p,n})}
-  const M=t=>[...t.R.slice(0,3),0,...t.R.slice(3,6),0,...t.R.slice(6,9),0,...t.o,1];api.hands.forEach((h,k)=>{h.model=M(T[BI['hand'+k]])});for(const f of [api.eyes,api.lids,...api.face])f.model=M(T[BI.head])
-  api.eyes.visible=!P.asleep;api.lids.visible=!!P.asleep;return api
- }
- /** How far a point is from the person (negative: inside). skip: names of bones to leave out. */
- api.dist=(p,skip)=>{let d=1e9;for(const [a,b,ra,rb,n] of api.caps){if(skip&&skip.includes(n))continue;const [e,t]=seg(p,a,b),v=e-ra-(rb-ra)*t;if(v<d)d=v}return d}
- api.show=(v,shod)=>{for(const q of parts)q.obj.visible=v&&(q.obj.name==='feet'?!shod:q.obj.name==='shoes'||q.obj.name==='soles'?!!shod:true);for(const h of [...api.hands,...api.face])h.visible=v;api.eyes.visible=v&&!(api.P&&api.P.asleep);api.lids.visible=v&&!!(api.P&&api.P.asleep)}
- return api
-}
-return {make,lerp,solvePose,CAPS,UA,FA,HN}
-})()
+const FIG=FIGURE
 // ---- the person: at home in socks, put on edge by the noise, out by the door, and back with shoes on
 const DOORX=3700,DOORY=[-2370,-1530],OUT=[4080,1100]        // the east wall with its doorway; where somebody waits unseen behind it
 const HIP=896,ANK=70,EYES=1590
@@ -301,7 +164,7 @@ function personPose(){
    return mixHand(H,{to:P_(265,b*235,455),pole:V(-.2,b*.8,-1),dir:N(V(.16,-b*.08,1)),palm:N(V(1,-b*.15,0))},up)}),
   feet:[0,1].map(k=>{const w=p.swing&&p.swing.k===k?p.swing:null,b=p.turn[k]*D,u=w?w.t/w.T:0,fw=p.done>=p.back;return {to:[p.feet[k][0],p.feet[k][1],ank+(w?w.h:0)+(fw&&u&&u<.5?26*Math.sin(u*2*Math.PI):0)],pole:f,dir:N([Math.cos(b),Math.sin(b),-.25-(fw&&u?Math.max(0,.5-u)*.9:0)])}})}
 }
-const figure=FIG.make({shirt:'#d9a441',trousers:'#44566b',collar:'#d9a441',hair:'#5a4030',skin:'#c98f6d',socks:'#c4685a',shoes:'#2f6f73',brow:'#4a3428'})
+const figure=FIG.make({top:'cardigan',bottom:'chinos',shirt:'#d9a441',trousers:'#44566b',hair:'#4a3024',hairStyle:'bob',skin:FIG.TONES.tan,socks:'#efe9dc',shoes:'#2f6f73',brow:'#3a261c',age:.3})
 
 // ---- the robot's front tool, and what it does to glass on the floor
 const gear={tool:'brush',scoop:'park',at:[PARK,ROW],lift:null,swap:0,load:0}
@@ -546,68 +409,86 @@ app.tick=dt=>{
 
 // ---- drawing
 const groups={chair:[]},shardObj={}
-const WOOD=['#b98f5f','#b08556','#c09868','#a97e50']
+/** A white and oak kitchen. The run of cabinets, the fridge and the doorway stand where the plan has them; everything else stands where the robot never goes. */
 function room(){
- const hideN=e=>e[1]>30,planks=WOOD.map(()=>[]),x0=-1150,x1=DOORX,y0=-3900,y1=330
- for(let y=y0;y<y1;y+=118){let x=x0-rnd()*900;while(x<x1){const l=800+rnd()*900,a=Math.max(x,x0),b=Math.min(x+l,x1);if(b>a+2)planks[Math.floor(rnd()*4)].push(box([a+.6,y+.6,-14],[b-.6,Math.min(y+118,y1)-.6,0]));x+=l}}
- put(box([x0,y0,-18],[x1,y1,-1.5]),{color:'#5a4329',cast:false});planks.forEach((g,k)=>put(merge(g),{color:WOOD[k],grain:[.0018,.03,.5],cast:false,shine:.12}))
- put(box([x0,KICK+545,0],[x1,KICK+640,2300]),{color:'#e8e4da',cast:false,shine:0,hide:hideN});put(box([x0,330,-18],[x1,KICK+545,-2]),{color:'#5a4329',cast:false})
- // cabinets: a dark toe board set back, doors, worktop
- const D1='#dfe5e0',DK='#4a5450'
- put(merge([box([0,KICK,0],[FRX[0]-4,KICK+20,KH]),box([0,0,KH],[FRX[0]-4,590,KH+4])]),{color:DK,shine:.05})
- put(box([0,4,KH],[FRX[0]-4,595,860]),{color:'#c9d0ca',shine:.05})
- const doors=[];for(let k=0;k<3;k++){const a=k*532+3,b=a+526;if(k===1)for(const [u,v] of [[KH+3,350],[354,600],[604,857]])doors.push(roundBox([a,-16,u],[b,4,v],3,2));else doors.push(roundBox([a,-16,KH+3],[b,4,857],3,2))}
- put(merge(doors),{color:D1,shine:.12})
- const bars=[];for(const [x,z,v] of [[480,780,0],[800,320,1],[800,570,1],[800,825,1],[1120,780,0]])bars.push(v?tube([[x-70,-16,z],[x-70,-36,z],[x+70,-36,z],[x+70,-16,z]],4.5,8):tube([[x,-16,z+40],[x,-36,z+40],[x,-36,z-90],[x,-16,z-90]],4.5,8))
- put(merge(bars),{color:'#5b6163',shine:.6})
- put(roundBox([-14,-34,860],[FRX[0]-2,598,898],5,2),{color:'#6a5643',grain:[.002,.03,.1],shine:.2})
- put(roundBox([FRX[0]+4,-22,FGAP+4],[FRX[1]-4,590,1850],10,3),{color:'#d3d8da',shine:.4});put(merge([box([FRX[0]+4,-23.2,700],[FRX[1]-4,-21,706]),tube([[FRX[0]+50,-22,760],[FRX[0]+50,-50,760],[FRX[0]+50,-50,1250],[FRX[0]+50,-22,1250]],7,10),tube([[FRX[0]+50,-22,420],[FRX[0]+50,-50,420],[FRX[0]+50,-50,650],[FRX[0]+50,-22,650]],7,10)]),{color:'#7f878b',shine:.5})
- put(merge([[FRX[0]+40,30],[FRX[1]-40,30],[FRX[0]+40,540],[FRX[1]-40,540]].map(([x,y])=>cylinder([x,y,0],[x,y,FGAP+8],20,14))),{color:'#33383a'})
- // on the worktop
- put(merge([roundBox([120,120,898],[470,400,916],6,2)]),{color:'#c49a63',grain:[.003,.05,.1]});put(merge([cushion([240,260,950],[42,42,38],1,1,14),cushion([330,240,947],[39,39,36],1,1,14)]),{color:'#b5462f',shine:.3})
- put(merge([cylinder([1420,300,898],[1420,300,1080],62,28),cylinder([1420,300,1080],[1420,300,1094],50,28)]),{color:'#38484c',shine:.5});put(tube([[1360,300,1050],[1310,300,1030],[1310,300,950],[1362,300,930]],8,10),{color:'#38484c',shine:.4})
- put(merge([0,1].map(k=>{const p=[[34,0],[30,2]];const x=620+k*95,g=[];g.push(cylinder([x,330,898],[x,330,1000],33,24));return g[0]})),{color:'#cfe3e2',shine:.8})
- // the living room: a rug far off and the charging place
- put(roundBox([2560,-1130,0],[3000,-1120,3],1,1),{color:'#3b4245',cast:false});put(roundBox([2990,-1010,0],[3040,-790,120],10,3),{color:'#3f4a4d',shine:.2});put(roundBox([2740,-1010,0],[3000,-790,5],2,2),{color:'#596366',cast:false})
- const hideE=e=>e[0]>DOORX,wy=KICK+640
- put(box([x1,y0,-18],[DOORX+1300,1700,-1.5]),{color:'#8c7a64',cast:false});put(merge([box([DOORX,y0,0],[DOORX+100,DOORY[0],2300]),box([DOORX,DOORY[1],0],[DOORX+100,wy,2300]),box([DOORX,DOORY[0],2060],[DOORX+100,DOORY[1],2300])]),{color:'#e8e4da',cast:false,shine:0,hide:hideE})
- put(merge([box([DOORX-14,DOORY[0]-70,0],[DOORX,DOORY[0],2130]),box([DOORX-14,DOORY[1],0],[DOORX,DOORY[1]+70,2130]),box([DOORX-14,DOORY[0],2060],[DOORX,DOORY[1],2130])]),{color:'#f6f3ec',cast:false,hide:hideE})
- scene.centre=[1350,-900,300];scene.radius=2650;scene.sun=P3.norm([-.45,-.75,1]);scene.sky='#e6e3db'
+ const Q=DECOR,K=DECOR_KITCHEN,x0=-1150,x1=DOORX,W=600,OAK='#c3a077',WALL='#e6e6df',north=e=>e[1]>W-10,on=898,L=1596
+ Q.planks({x0,y0:-3900,x1,y1:W,w:168,l:1900,color:'#b69c79',vary:.075,seed:12})
+ Q.wall({from:[x1,W],to:[x0,W],h:2450,color:WALL,crown:false,hide:north});Q.wall({from:[x0,W],to:[x0,-3900],h:2450,color:'#c5cdc6',crown:false})
+ Q.wall({from:[x1,-3900],to:[x1,W],h:2450,color:WALL,crown:false,openings:[{a:DOORY[0]+3900,b:DOORY[1]+3900,z0:0,z1:2034}]})
+ Q.door({at:[x1,(DOORY[0]+DOORY[1])/2,0],turn:-90,w:DOORY[1]-DOORY[0]-8,open:104,side:-1,color:'#f1eee6',handle:'steel',hide:e=>e[0]>x1})
+ // the hall behind the doorway
+ const hall=e=>e[0]>x1;Q.planks({x0:x1,y0:-3000,x1:x1+1100,y1:1700,w:168,l:1900,color:'#b69c79',vary:.075,seed:3,hide:hall});Q.wall({from:[x1+1100,-3000],to:[x1+1100,1700],h:2450,color:'#c5cdc6',crown:false,hide:hall});Q.picture({at:[x1+1100,-1850,1500],turn:-90,art:'abstract',w:520,h:680,frame:'#c3a077',hide:hall});Q.rug({x0:x1+230,y0:-2900,x1:x1+870,y1:900,style:'stripes',c:['#d9cdb6','#7f938c','#b0563c','#4f6470'],hide:hall})
+ // the run of cabinets: door faces at y=-16, toe board at y=KICK, worktop from y=-34
+ K.units({at:[0,-16,0],set:KICK+16,plinth:KH,h:860,d:606,style:'flat',color:'#eeefea',plinthColor:'#4d5552',grip:'bar',metal:'steel',list:[{w:532,kind:'door'},{w:532,kind:'drawers'},{w:532,kind:'sinkdoors'}]})
+ K.worktop({x0:-14,x1:L+2,y0:-34,y1:W,z:on,color:OAK,hole:[1124,1536,170,510],seed:9});K.sink({at:[1330,340,on],w:412,d:340,deep:170});K.tap({at:[1330,545,on],style:'pull',metal:'black',h:300,reach:190});K.soap({at:[1520,555,on],color:'#7f9aa0'})
+ K.tiles({at:[0,W,0],x0:-14,x1:1600,z0:on,z1:1330,w:100,h:100,offset:false,color:'#c9d6d0',vary:.06,wob:1,grout:'#e6e6df',holes:[[870,1590,1140,2000]]})
+ // two gas rings let into the worktop, far from where the glass stands
+ Q.piece({at:[205,330,on]},to=>{to({color:'#1b1e20',mat:'glass',rough:.12},roundBox([-150,-210,0],[150,210,8],3,2));for(const y of [-95,100])K.burner((m,...g)=>to(m,g.flat().map(q=>P3.moved(q,move(0,0,8)))),0,y,40);to(Q.M.iron,K.grate(-125,-190,125,190,[[0,-95],[0,100]]).map(q=>P3.moved(q,move(0,0,8))));for(const y of [-30,30])K.knobShape((m,...g)=>to(m,g.flat().map(q=>P3.moved(q,mul(move(122,y,8),turnX(-90))))),0,0,0,12)})
+ K.pan({at:[205,430,on+40],r:92,h:112,lid:true,turn:120});
+ // window over the sink, oak shelves with the rest of the glasses to the left of it
+ Q.window({at:[1230,W,1180],w:560,h:800,bars:[1,2],view:'garden',seed:8,hide:north});Q.plant({at:[1030,W-50,1180],h:260,r:48,kind:'herb',seed:4,color:'#e8e2d5',potMat:'ceramic'});Q.plant({at:[1440,W-52,1180],h:190,r:52,kind:'succulent',seed:2})
+ for(const z of [1390,1740])K.shelf({at:[400,W,z],w:790,d:215,color:OAK,bracket:'steel'})
+ for(let k=0;k<4;k++)for(const y of [150,70])if(!(k===3&&y===70))K.glass({at:[70+k*84,W-y,1418],r:33,h:108})
+ K.plates({at:[520,W-108,1418],n:8,r:94,color:'#eef0ec'});K.bowls({at:[700,W-108,1418],n:4,r:66,colors:['#7f938c','#e6e6df','#c9785a','#e6e6df']})
+ Q.plant({at:[90,W-110,1768],h:240,r:62,kind:'trailing',seed:6,color:'#e8e2d5',potMat:'ceramic',trail:220});Q.books&&Q.piece({at:[200,W-190,1768]},to=>Q.books(to,0,0,0,260,{seed:14,h:210,colors:['#e6e6df','#7f938c','#c9785a','#4f6470','#d9c7a0']}));K.jug({at:[560,W-105,1768],h:180,color:'#eef0ec',turn:-150});K.canister({at:[700,W-105,1768],r:52,h:130,color:'#7f938c',lid:'wood'})
+ K.boards({at:[560,W-8,on],dx:[0,95],list:[[230,350,'#c3a077','r'],[190,290,'#7a5638','h']]});K.kettle({at:[905,455,on],kind:'electric',color:'#33393b',turn:-150});K.paperRoll({at:[1050,500,on]});K.fruit({at:[760,430,on],list:[[0,0,14,38,'#d9a63a','orange'],[74,16,14,36,'#d9a63a','orange'],[34,-52,14,35,'#a9b04a','pear']]});Q.piece({at:[790,425,on]},to=>to({color:'#eef0ec',mat:'ceramic'},Q.lathe(0,0,[[0,0],[80,0],[84,3],[124,12],[127,15],[123,16],[84,9],[0,8]],40)))
+ // the fridge over its gap, an oak cupboard above it
+ K.fridge({at:[(FRX[0]+FRX[1])/2,-22,0],w:FRX[1]-FRX[0]-8,h:1850,d:612,gap:FGAP,join:700,color:'#e9ebe9',mat:'gloss',rough:.28});K.units({at:[FRX[0]+4,60,0],wall:true,z0:1876,h:2300,d:540,style:'flat',mat:Q.wood(OAK,Q.Z,'oak'),color:OAK,grip:'lip',metal:'steel',list:[{w:592,kind:'doors'}]})
+ // west of the cabinets: an open oak shelf; east of the fridge: a console with a lamp, pictures
+ Q.bookshelf({at:[-560,445,0],w:760,h:1750,color:OAK,seed:5});Q.plant({at:[-1000,380,0],h:1500,r:150,kind:'fig',color:'#e8e2d5',potMat:'ceramic'})
+ Q.cabinet({at:[2960,420,0],w:1050,d:340,h:760,color:OAK,front:'#eeefea',knob:'wood',rows:[['c','c','c']],legs:150});Q.tableLamp({at:[2590,420,760],on:true,color:'#7f938c',h:420});scene.lamps.push({p:[2590,330,1030],color:'#ffd9a0',power:.45,reach:1100});Q.flowers({at:[3270,430,760],h:420,color:'#e8e2d5',c:['#f3efe2','#e0b13f','#c9785a']});Q.bookStack({at:[2930,420,760],turn:8,colors:['#4f6470','#e6e6df','#c9785a']})
+ Q.picture({at:[2790,W,1500],art:'hills',w:430,h:560,frame:'#c3a077'});Q.picture({at:[3250,W,1500],art:'leaf',w:430,h:560,frame:'#c3a077'});Q.socket({at:[2320,W,300]});Q.socket({at:[120,W-7,1090],gang:2})
+ K.pendant({at:[2050,-3150,1500],style:'rattan',color:'#b98a5c',cord:0,visible:false})
+ // a bench with cushions and hooks on the east wall, beside the door
+ Q.piece({at:[x1-190,-760,0],turn:-90},to=>{const w=Q.wood(OAK,Q.X);to(w,roundBox([-460,-170,410],[460,170,442],6,2),roundBox([-400,-14,150],[400,14,176],4,1));to(Q.wood(OAK,Q.Z),...[[-400,-130],[400,-130],[400,130],[-400,130]].map(([a,b])=>Q.taper(a,b,0,412,13,20,Math.sign(a)*18,Math.sign(b)*12)));to({color:'#7f938c',mat:'linen'},Q.puff([-440,-165,442],[440,165,494],22,8,3,2));to({color:'#c9785a',mat:'knit'},P3.moved(Q.pillow(360,360,120,{seed:4}),mul(move(-250,70,662),turnX(-16))))})
+ Q.piece({at:[x1,-760,1640],turn:-90,cast:false},to=>{to(Q.wood(OAK,Q.X),roundBox([-420,-22,-40],[420,0,40],6,2));for(let k=0;k<5;k++)to(Q.wood(OAK,Q.Y),P3.moved(Q.lathe(0,0,[[0,0],[11,0],[10,50],[16,62],[16,70],[0,74]],16),mul(move(-330+k*165,-20,0),turnX(82))))})
+ Q.piece({at:[x1-70,-600,1650],turn:-90},to=>{to({color:'#4f6470',mat:'denim'},Q.sheet(30,24,(u,v)=>{const w=70+150*Math.min(1,v*2.4),a=(u-.5)*Math.PI;return [Math.sin(a)*w,-Math.cos(a)*(26+34*Math.min(1,v*2))-8*Math.sin(u*26)*v,-v*860+14*Math.cos(a*2)*(1-v)]}))})
+ // the charging place: a rubber mat, the dock with its two contacts and a light
+ put(roundBox([2740,-1010,0],[3000,-790,5],2,2),{color:'#59666a',mat:'rubber',cast:false});{const r=[];for(let y=-996;y<-800;y+=14)r.push(box([2752,y,4.6],[2976,y+6,5.8]));put(merge(r),{color:'#6b797d',mat:'rubber',cast:false})}
+ Q.piece({},to=>{to({color:'#e9ebe6',mat:'plastic'},P3.moved(K.loft([K.rrect(0,0,50,220,14,0),K.rrect(0,0,50,220,14,96),K.rrect(3,0,42,208,14,114),K.rrect(6,0,28,190,10,120)],true,true),move(3015,-900,0)));to(Q.M.brass,...[-34,34].map(y=>roundBox([2987,-900+y-9,46],[2991,-900+y+9,64],1.5,1)));to({color:'#94edbd',mat:'flat',emit:1.2},roundBox([2988.5,-914,86],[2991,-886,90],1,1));to(Q.M.black,tube([[3040,-900,14],[3110,-880,4],[3240,-700,3.5],[3420,-420,3.5],[3660,60,3.5],[3690,300,60]],3.2,6))})
+ scene.centre=[1350,-900,400];scene.radius=2900;scene.sun=P3.norm([-.45,-.75,1]);scene.sky='#e8e6df';scene.panes={u:0,z:700,w:1500,h:1500,far:1270,cols:2,rows:2,k:.42}
 }
+/** The chair: square legs where the plan has them, a bent back, a woven seat. Its back is on the south side. */
 function drawChair(){
- remove(groups.chair);if(!chair.on)return;const s=[],[cx,cy]=chair.c;chair.legs.forEach((l,k)=>s.push(box([l[0]-hurt/2,l[1]-hurt/2,0],[l[0]+hurt/2,l[1]+hurt/2,k<2?430:900])))
- for(const z of [560,690,820])s.push(box([chair.legs[2][0],chair.legs[2][1]-8,z],[chair.legs[3][0],chair.legs[3][1]+8,z+50]))
- groups.chair.push(put(merge(s),{color:'#7b5434',grain:[.2,.2,.006]}),put(roundBox([cx-212,cy-212,430],[cx+212,cy+212,456],10,3),{color:'#8b623d',grain:[.02,.003,.1]}))
+ remove(groups.chair);if(!chair.on||!live)return;const Q=DECOR,K=DECOR_KITCHEN,[cx,cy]=chair.c,h=hurt/2,OAK='#8a6240',Wz=Q.wood(OAK,Q.Z),lx=185
+ groups.chair.push(...Q.piece({at:[cx,cy,0]},to=>{
+  const leg=(x,y,top,b=0)=>K.loft([K.rrect(x,y,22,22,5,0),K.rrect(x,y,24,24,5,30),K.rrect(x,y,hurt,hurt,7,330),K.rrect(x,y,hurt,hurt,7,430),...(top>500?[K.rrect(x,y-b*.3,26,28,8,620),K.rrect(x,y-b,22,24,8,top-12),K.rrect(x,y-b,16,18,6,top)]:[])],true,true)
+  to(Wz,leg(-lx,lx,430),leg(lx,lx,430),leg(-lx,-lx,860,34),leg(lx,-lx,860,34));to(Q.wood(OAK,Q.X),...[lx,-lx].map(y=>roundBox([-lx+h,y-9,372],[lx-h,y+9,428],3,1)));to(Q.wood(OAK,Q.Y),...[-lx,lx].map(x=>roundBox([x-9,-lx+h,372],[x+9,lx-h,428],3,1)))
+  const back=(z0,z1,o)=>K.loft([...Array(15)].map((_,k)=>{const u=k/14*2-1,x=u*(lx+22),y=-lx-26-34*(1-u*u)+o,z=(z0+z1)/2,e=(z1-z0)/2*(1-.22*u*u);return [[x,y-8,z-e+6],[x,y-4,z-e],[x,y+4,z-e],[x,y+8,z-e+6],[x,y+8-4,z+e-6],[x,y+4-4,z+e],[x,y-4-4,z+e],[x,y-8-4,z+e-6]]}),true,true)
+  to(Q.wood(OAK,Q.X),back(690,850,0));const seat=[];for(let k=0;k<27;k++)seat.push(tube([[-205,-205+k*15.8,447],[0,-205+k*15.8,441],[205,-205+k*15.8,447]],7.2,6));to({color:'#d8c49a',mat:'wicker'},seat);to(Q.wood(OAK,Q.X),tube(K.rrect(0,0,424,424,24,443),13,8,true))
+ }))
 }
 const T={brush:[],pad:[],scoop:[],lamp:[]}
 function tools(){
  const B=T.brush,x=BX,DARK='#2f3538'
  const tuft=[];for(let y=-HALF+4;y<=HALF-3;y+=7)for(const u of [-9,-3])tuft.push(tube([[x+u-2,y,-14],[x+u+1,y+R(-1.5,1.5),-LOW]],1.9,5))
  for(let k=0;k<9;k++)tuft.push(tube([[x-8,HALF-4+k,-16],[x-2+k,HALF+18+k*2,-22],[x+k,HALF+TUFT-9+k,-LOW+1]],1.1,5))
- B.push(put(merge([roundBox([x-13,-HALF,-15],[x+2,HALF,0],4,2),cylinder([x-6,18,2],[x-6,42,2],3.4,10),box([x-9,16,-2],[x-3,19,4]),box([x-9,41,-2],[x-3,44,4])]),{color:'#ff6a00',shine:.2}),put(merge(tuft),{color:'#5a5148',shine:0}))
- T.pad.push(put(merge([roundBox([x-34,-HALF,-20],[x,HALF,-10],3,2),cylinder([x-6,18,2],[x-6,42,2],3.4,10),box([x-9,16,-12],[x-3,19,4]),box([x-9,41,-12],[x-3,44,4])]),{color:'#2f8a8f',shine:.2}));T.pad.cloth=put(roundBox([x-36,-HALF-2,-LOW],[x+2,HALF+2,-19],5,3),{color:'#8fc6d6',grain:[.5,.5,.5],shine:0});T.pad.push(T.pad.cloth)
+ B.push(put(merge([roundBox([x-13,-HALF,-15],[x+2,HALF,0],4,2),cylinder([x-6,18,2],[x-6,42,2],3.4,10),box([x-9,16,-2],[x-3,19,4]),box([x-9,41,-2],[x-3,44,4])]),{color:'#ee6a24',mat:'plastic'}),put(merge(tuft),{color:'#4a433c',mat:'plastic',rough:.7}))
+ T.pad.push(put(merge([roundBox([x-34,-HALF,-20],[x,HALF,-10],3,2),cylinder([x-6,18,2],[x-6,42,2],3.4,10),box([x-9,16,-12],[x-3,19,4]),box([x-9,41,-12],[x-3,44,4])]),{color:'#2f8a8f',mat:'plastic'}));T.pad.cloth=put(roundBox([x-36,-HALF-2,-LOW],[x+2,HALF+2,-19],5,3),{color:'#8fc6d6',mat:'velvet'});T.pad.push(T.pad.cloth)
  // the holder on the body, with the lamp at both ends
  T.hold=put(merge([tube([[66,-30,12],[110,-34,20],[x-22,-60,10],[x-22,-60,-4]],3.4,8),tube([[66,30,12],[110,34,20],[x-22,60,10],[x-22,60,-4]],3.4,8),tube([[x-22,-122,-4],[x-22,122,-4]],3.6,8)]),{color:DARK,shine:.3})
  T.lamp.push(put(merge([roundBox([x-28,-134,-12],[x-12,-112,2],3,2),roundBox([x-28,112,-12],[x-12,134,2],3,2)]),{color:'#fff2c4',emit:.1,shine:.3}))
  T.beacon=put(cushion([-52,0,72],[13,13,12],1,1,12),{color:'#ffb02e',emit:.1,shine:.4});T.bpost=put(cylinder([-52,0,54],[-52,0,64],5,10),{color:DARK})
  // scoop: x from its mouth to its back, y across
  const w=SC.w/2,l=SC.l,P=[],I=[],quad=(a,b,c,d)=>{const o=P.length/3;P.push(...a,...b,...c,...d);I.push(o,o+1,o+2,o,o+2,o+3)};quad([0,-w,.6],[l,-w,3],[l,w,3],[0,w,.6]);quad([l,-w,3],[l+8,-w,SC.h],[l+8,w,SC.h],[l,w,3]);for(const s of [-1,1])quad([0,s*w,.6],[l,s*w,3],[l+8,s*w,SC.h],[20,s*w,SC.h*.7])
- T.scoop.push(put({p:P,i:I},{color:'#e4572e',shine:.25}),put(tube([[l+4,-26,18],[l+22,-22,24],[l+22,22,24],[l+4,26,18]],3.6,8),{color:DARK}))
+ T.scoop.push(put({p:P,i:I},{color:'#d9482c',mat:'plastic',rough:.32}),put(tube([[l+4,-26,18],[l+22,-22,24],[l+22,22,24],[l+4,26,18]],3.6,8),{color:DARK}))
  T.hook=put(merge([tube([[-66,-14,16],[-120,-14,20],[-139,-14,2]],3.2,8),tube([[-66,14,16],[-120,14,20],[-139,14,2]],3.2,8)]),{color:DARK,shine:.3})
- shardObj.o=put({p:[0,0,0,1,0,0,0,1,0],i:[0,1,2]},{color:'#a9d5cf',shine:1.6,emit:.12,dynamic:true})
- drop.obj=put(merge([{...tubeWall(33,31,108)},cylinder([0,0,0],[0,0,11],31,24)]),{color:'#b9dcd8',shine:1.2})
+ // the glass: clear, drawn after the rest; the hidden copies only throw a shadow
+ const none={p:[0,0,0,1,0,0,0,1,0],i:[0,1,2]};shardObj.o=live?DECOR_KITCHEN.clear(none,{dynamic:true,tint:'#d3ece6',a:.07,edge:1.15,sparkle:5}):{mesh:{}};shardObj.dark=put(none,{hide:()=>true,dynamic:true})
+ const cup_=live&&DECOR.lathe(0,0,[[0,0],[27,0],[28.4,3],[33,106],[32.2,108],[31,106],[27,13],[0,11]],40);drop.obj=live?DECOR_KITCHEN.clear(cup_,{tint:'#cfe4df',a:.12,edge:.6}):{};drop.dark=live?put(cup_,{hide:()=>true}):{}
  if(live)figure.build()
 }
-function tubeWall(r,ri,h){const P=[],I=[],n=28;for(let k=0;k<=n;k++){const a=k/n*2*Math.PI;for(const [q,z] of [[r*.86,0],[r,h],[ri,h],[ri*.86,8]])P.push(Math.cos(a)*q,Math.sin(a)*q,z);if(k)for(let j=0;j<3;j++){const o=4*(k-1)+j;I.push(o,o+4,o+5,o,o+5,o+1)}}return {p:P,i:I}}
 function drawShards(){
  state.moved=false;const P=[],I=[]
  for(const s of S){
   let x=s.x,y=s.y,z=s.z,tilt=0;if(s.where==='pad'||s.where==='foot'||s.where==='none')continue;if(s.where==='scoop'){x=gear.at[0]+s.sx;y=gear.at[1]+s.sy;z=s.h0}
-  const c=Math.cos(s.a),q=Math.sin(s.a),o=P.length/3,n=s.p.length,fat=s.s<2?1.5:1;tilt=s.where==='fly'&&s.z>1?Math.sin(s.a*2)*.8:0
-  for(const [u,v] of s.p)P.push(x+(u*c-v*q)*fat,y+(u*q+v*c)*fat,z+u*tilt);for(const [u,v] of s.p)P.push(x+(u*c-v*q)*.93*fat,y+(u*q+v*c)*.93*fat,z+s.h+u*tilt)
-  for(let k=1;k<n-1;k++)I.push(o+n,o+n+k,o+n+k+1);for(let k=0;k<n;k++){const j=(k+1)%n;I.push(o+k,o+j,o+n+j,o+k,o+n+j,o+n+k)}
+  // broken edges are sharp and slanted; the big pieces are still bent like the wall of the glass they came from
+  const c=Math.cos(s.a),q=Math.sin(s.a),o=P.length/3,n=s.p.length,fat=s.s<2?1.5:1,bend=s.kind==='big'?Math.min(9,s.s*s.s/70):0,rise=u=>bend*Math.max(0,1-(u*u)/(s.s*s.s));tilt=s.where==='fly'&&s.z>1?Math.sin(s.a*2)*.8:0
+  const pt=(u,v,h)=>P.push(x+(u*c-v*q)*fat,y+(u*q+v*c)*fat,z+h+rise(u)+u*tilt),cut=k=>.80+.17*((k*7+Math.floor(s.s*13))%5)/5
+  for(const [u,v] of s.p)pt(u,v,0);s.p.forEach(([u,v],k)=>pt(u*cut(k),v*cut(k),s.h));pt(0,0,s.kind==='base'?s.h*.62:s.h)
+  for(let k=0;k<n;k++){const j=(k+1)%n;I.push(o+2*n,o+n+k,o+n+j,o+k,o+j,o+n+j,o+k,o+n+j,o+n+k)}
  }
- if(I.length)refresh(shardObj.o.mesh,{p:P,i:I});shardObj.o.visible=I.length>0
+ if(I.length){refresh(shardObj.o.mesh,{p:P,i:I});refresh(shardObj.dark.mesh,{p:P,i:I})}shardObj.o.visible=shardObj.dark.visible=I.length>0
 }
 function showAll(){
  const base=P3.robotBase(),tip=sim.arm?at(frames(0,sim.q[0])[2],[70,0,5]):null,hang=[BX-6,30,2]
@@ -615,7 +496,8 @@ function showAll(){
  T.hold.model=T.bpost.model=T.beacon.model=T.hook.model=base;for(const o of T.lamp)o.model=base
  const blink=state.alarm&&Math.floor(performance.now()/260)%2===0;T.beacon.emit=blink?1.6:.05;for(const o of T.lamp)o.emit=state.lamp?1.3:.05
  const SM=gear.scoop==='on'?mul(base,move(-150-SC.l,0,-LOW)):move(gear.at[0],gear.at[1],0);for(const o of T.scoop)o.model=SM
- drop.obj.visible=!drop.done;const h=drop.done?0:(drop.h??898),k=drop.on?Math.min(1,drop.t/.55):0,fall=drop.on?Math.max(0,drop.t-.55):0,ya=drop.on?20+(drop.at[1]-20)*Math.min(1,k*.35+fall*1.6):60;drop.obj.model=mul(move(drop.at[0],ya,Math.max(40,h)),turnX(drop.on?k*50+fall*260:0))
+ drop.obj.visible=!drop.done;const h=drop.done?0:(drop.h??898),k=drop.on?Math.min(1,drop.t/.55):0,fall=drop.on?Math.max(0,drop.t-.55):0,ya=drop.on?20+(drop.at[1]-20)*Math.min(1,k*.35+fall*1.6):60;drop.obj.model=mul(move(drop.at[0],ya,Math.max(40,h)),turnX(drop.on?k*50+fall*260:0));drop.dark.model=drop.obj.model;drop.dark.visible=drop.obj.visible
+ scene.lamps.length=1;if(state.lamp)for(const y of [-1,1]){const p=at(base,[BX+26,y*96,2]);scene.lamps.push({p:[p[0],p[1],Math.max(16,p[2])],color:'#fff0c4',power:.55,reach:620})}if(blink)scene.lamps.push({p:at(base,[-52,0,96]),color:'#ff9a2e',power:.9,reach:520})
  if(person.on&&!(app.paused&&figure.J))figure.pose(personPose());figure.show(person.on,person.shod)
  if(state.moved)drawShards()
 }
@@ -636,8 +518,8 @@ function fresh(n){
 
 // ---- the page
 // The first view is wide while the person is there, and moves closer for the work, as long as nobody has turned the camera
-const WORK={az:-98,el:29,dist:5200,at:[1250,-900,80]}
-const VIEWS={Kitchen:{az:-80,el:27,dist:6400,at:[2080,-900,280],glide:true},'By the glass':{az:-72,el:24,dist:2100,at:[0,0,30],glass:true},'Under the fridge':{az:-104,el:4,dist:1500,at:[1820,-200,70]},'From above':{az:-90,el:87,dist:4600,at:[1150,-1050,0]},'Robot’s eye':{eye:true}}
+const WORK={az:-100,el:19,dist:4300,at:[1500,-560,360]}
+const VIEWS={Kitchen:{az:-113,el:17,dist:5250,at:[2230,-860,480],glide:true},'By the glass':{az:-72,el:24,dist:2100,at:[0,0,30],glass:true},'Under the fridge':{az:-104,el:4,dist:1500,at:[1820,-200,70]},'From above':{az:-90,el:87,dist:4600,at:[1150,-1050,0]},'Robot’s eye':{eye:true}}
 const cam={follow:false,auto:true,eye:false,shown:0,glide:true,last:null,near:0}
 const nowView=()=>[view.az,view.el,view.dist,...view.at]
 /** Wide or close, and the way between them in about three seconds. */
@@ -682,6 +564,7 @@ app.frame=dt=>{
 }
 /** Light fan of the lamp, a flash for every piece noticed, and the marks. Drawn over the picture. */
 app.overlay=fg=>{
+ if(live)DECOR_KITCHEN.clearPass()
  const P=P3.project,M=P3.robotBase()
  if(state.lamp&&!cam.eye){const o=at(M,[BX-20,0,0]),a=bodyPose()[2]*D,pts=[[o[0],o[1],1]];for(let k=-6;k<=6;k++){const b=a+k*6*D;pts.push([o[0]+Math.cos(b)*760,Math.min(-1,o[1]+Math.sin(b)*760),1])}
   const s=pts.map(P);if(s.every(q=>q)){const g=fg.createRadialGradient(s[0][0],s[0][1],4,s[0][0],s[0][1],Math.max(30,Math.hypot(s[7][0]-s[0][0],s[7][1]-s[0][1])));g.addColorStop(0,'#fff6c8a8');g.addColorStop(1,'#fff6c800');fg.fillStyle=g;fg.beginPath();s.forEach((q,k)=>k?fg.lineTo(q[0],q[1]):fg.moveTo(q[0],q[1]));fg.closePath();fg.fill()}}
@@ -692,7 +575,7 @@ app.overlay=fg=>{
   else if(state.reveal){fg.fillStyle='#d3261c';fg.beginPath();fg.arc(p[0],p[1],s.s>3?4.5:3,0,7);fg.fill()}
  }
 }
-room();tools();fresh(live?undefined:1)
+if(live){const all=DECOR_KITCHEN.gather();room();all.join()}tools();fresh(live?undefined:1)
 Object.assign(view,{az:VIEWS.Kitchen.az,el:VIEWS.Kitchen.el,dist:VIEWS.Kitchen.dist,at:VIEWS.Kitchen.at.slice(),min:350,max:9000})
 if(live){page();P3.start()}
 return {leaveKitchen,comeBack,figure,personPose,state,drop,gear,chair,person,eye,fresh,job,halt,resume,estimate,known,HOOKQ,get S(){return S},step:(s,until)=>{for(let t=0;t<s;t+=TICK){if(app.job){if(app.job.next().done)app.job=null}P3.stepRobot(TICK);app.tick(TICK);if(until&&until())return true}return false}}

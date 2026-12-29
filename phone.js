@@ -1,13 +1,13 @@
 'use strict'
 // "Holds your phone and scrolls for you": someone lounging on a couch, the robot with a phone in a tilting cradle on its back.
-// Loaded after play3d.js, play3d-station.js and play3d-person.js. mm, degrees, z up. The couch runs along x; the station that is also a
+// Loaded after play3d.js, play3d-lift.js, play3d-decor.js, play3d-decor-bed.js, play3d-decor-living.js and play3d-figure.js. mm, degrees, z up. The couch runs along x; the station that is also a
 // lift stands at its +x end, the person's head is at the -x end, y=-540 is the front edge of the seat.
 // What is worked out here, not drawn by hand: where the eyes are, every place the robot could sit and what the screen would look
 // like from there, a way to get there round the body and the clutter, the cradle's tilt, and the joints of the arm for every swipe.
 const PHONE=!gl?(P3.start(),null):(()=>{
-const {box,roundBox,cushion,cylinder,ring,tube,merge,put,refresh,view,scene,bot,app,TICK,mix,wrap,add,sub,mulS,dot:dp,cross:cr,norm,len}=P3
+const {box,roundBox,cushion,cylinder,ring,tube,merge,moved,put,refresh,view,scene,bot,app,TICK,mix,wrap,add,sub,mulS,dot:dp,cross:cr,norm,len}=P3
 const SEAT=440,COUCH={x0:-2330,x1:-205,y0:-540,y1:330}
-const station=makeLift({at:[0,0],turn:0,top:SEAT,exit:-1})
+const station=makeLift({at:[0,0],turn:0,top:SEAT,exit:-1,wood:'#7a5236',pale:'#a5764e',mat:'walnut'})
 let seed=1
 const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}
 const between=(a,b)=>a+(b-a)*rnd(),smooth=u=>u*u*(3-2*u)
@@ -72,7 +72,7 @@ function strokeAt(tau){
 }
 
 // ================= the person =================
-// The figure is play3d-person.js's. Its skin is taken once, tied to the bones, and bent to any pose; the same bones answer "how far is the body from here".
+// The bones below are bent to any pose and answer "how far is the body from here"; play3d-figure.js draws a person on the same bones.
 // Body frame: +x towards the back of the couch, +y towards the head, z up from the seat.
 const BASE={pelvis:[0,0,100],belly:[0,170,128],chest:[0,340,195],neck:[0,480,290],head:[0,548,385],crown:[0,556,455],hip:[84,-20,98],knee:[92,-370,255],ankle:[88,-660,58],toe:[96,-800,45],shoulder:[165,440,215],elbow:[285,655,330],wrist:[118,705,330],hand:[52,665,330]}
 const SIDED=['hip','knee','ankle','toe','shoulder','elbow','wrist','hand'],flip=p=>[-p[0],p[1],p[2]]
@@ -106,7 +106,7 @@ const NOD0=0
 const segs=J=>{const s=[['spine1',J.pelvis,J.belly,J.lat.low],['spine2',J.belly,J.chest,J.lat.mid],['spine3',J.chest,J.neck,J.lat.top]]
  for(const k of ['+','-'])s.push(['thigh'+k,J['hip'+k],J['knee'+k],[1,0,0]],['shin'+k,J['knee'+k],J['ankle'+k],[1,0,0]],['foot'+k,J['ankle'+k],J['toe'+k],[1,0,0]],['upper'+k,J['shoulder'+k],J['elbow'+k],[0,0,1]],['fore'+k,J['elbow'+k],J['wrist'+k],[0,0,1]],['hand'+k,J['wrist'+k],J['hand'+k],[0,0,1]])
  const out=s.map(([n,a,b,l])=>{const e=norm(sub(b,a)),x=norm(sub(l,mulS(e,dp(l,e))));return {n,o:a,R:[x,e,cr(x,e)]}});out.push({n:'head',o:J.head,R:[J.face.right,J.face.f,J.face.up]});return out}
-/** The body as round bars [a, b, radius at a, radius at b, which bone], the same sizes play3d-person.js uses. */
+/** The body as round bars [a, b, radius at a, radius at b, which bone]. */
 function bars(J){
  const o=(n,l,x)=>add(J[n],mulS(l,x)),list=[]
  for(const s of [1,-1]){const k=s>0?'+':'-'
@@ -125,44 +125,29 @@ function gaze(P,p){
  const J0=pose(P),m=J0.face.mid,d=norm(sub(toBodyOf(p),m)),yaw=Math.atan2(-d[0],-d[1])/D,neck=wrap(yaw-J0.face.yaw),down=Math.asin(clamp(-d[2],-1,1))/D
  const t=clamp(neck,-60,60),n=clamp(down*.6,-10,30),J=pose(P,t,n);return {eye:toRoom(J.eye),neck,down,turn:t,nod:n}      // the eyes do the rest of looking down
 }
-function buildPerson(){
- // take the shapes makePerson makes instead of letting it add fixed ones, so that they can be bent
- const taken=[],keep=P3.put;P3.put=(g,o)=>{taken.push([g,o]);return {}}
- try{makePerson({pose:'reclined',joints:BASE,cell:12,shirt:'#6f8f88',trousers:'#3d4a5c',socks:'#d9b65a',hair:'#3a2a20'}).build()}finally{P3.put=keep}
- const J=pose(FLAT),B=bars(J),S=segs(J),id=Object.fromEntries(S.map((s,n)=>[s.n,n]))
- who.parts=taken.map(([g,o])=>{
-  const n=g.p.length/3,W=[]
-  for(let k=0;k<n;k++){
-   const p=[g.p[3*k],g.p[3*k+1],g.p[3*k+2]],w=new Map()
-   if(o.shine>.05)w.set(id.head,1)                          // hair
-   else{let lo=1e9;const ds=B.map(b=>{const d=barDist(p,b);lo=Math.min(lo,d);return d});B.forEach((b,m)=>{const v=Math.exp(-(ds[m]-lo)/11);if(v>.03)w.set(id[b[4]],Math.max(w.get(id[b[4]])||0,v))})}
-   let t=0;for(const v of w.values())t+=v
-   W.push([...w].map(([s,v])=>{const q=S[s],d=sub(p,q.o),nn=[g.n[3*k],g.n[3*k+1],g.n[3*k+2]];return [s,v/t,q.R.map(e=>dp(d,e)),q.R.map(e=>dp(nn,e))]}))
-  }
-  return {W,p:new Float32Array(3*n),n:new Float32Array(3*n),obj:put(g,{...o,model:mul(move(who.at[0],who.at[1],SEAT),turnZ(90)),dynamic:true})}
- })
- const dark={color:'#1d1714',shine:.5,cast:false}
- who.eyes=put(merge([-1,1].map(s=>cushion([s*29,74,5],[8,6,7],1,1,8))),dark);who.nose=put(cushion([0,80,-16],[10,15,13],1,1,8),{color:'#c08560',shine:.02,cast:false})
- who.brow=put(merge([-1,1].map(s=>tube([[s*18,79,21],[s*29,78,24],[s*40,72,21]],2.6,6))),{color:'#3a2a20',cast:false});who.mouth=put(tube([[-15,74,-42],[0,79,-45],[15,74,-42]],2.2,6),{color:'#8d4d3e',cast:false})
- who.prop=[put(cushion([0,0,0],[235,190,75],.5,.9,18),{color:'#c4571f',grain:[.2,.2,.2],shine:0}),put(cushion([0,0,0],[200,130,62],.5,.9,18),{color:'#e2d2b4',grain:[.2,.2,.2],shine:0})]
+const SIZE=.93                                              // the figure is a little taller than the bones used here: drawn at this size, joint for joint the same
+/** The figure's pose for the joints J: it lounges on its back, head up, the hands behind the head. */
+function figurePose(J){
+ const u=p=>mulS(p,1/SIZE),chest=norm(sub(J.neck,J.belly)),mid=(a,b)=>mulS(add(a,b),.5),P={at:u(J.pelvis),up:norm(add(norm(sub(J.belly,J.pelvis)),mulS(chest,.35))),lat:J.lat.low,upC:chest,latC:J.lat.top,upH:norm(add(J.face.up,mulS(chest,.18))),latH:mulS(J.face.right,-1),hands:[],feet:[]}
+ for(const k of ['+','-']){const s=k==='+'?1:-1
+  P.hands.push({to:u(J['wrist'+k]),pole:sub(J['elbow'+k],mid(J['shoulder'+k],J['wrist'+k])),dir:norm(sub(J['hand'+k],J['wrist'+k])),palm:norm(add(sub(J.head,J['hand'+k]),[0,0,40]))})
+  P.feet.push({to:u(add(J['ankle'+k],[0,0,8])),pole:sub(J['knee'+k],mid(J['hip'+k],J['ankle'+k])),dir:norm(sub(J['toe'+k],J['ankle'+k]))})}
+ for(let n=0;n<3;n++){const q=FIGURE.solvePose(P).J,e=sub(u(J.neck),q.neck);P.at=add(P.at,mulS(e,.5));P.upC=norm(add(mulS(P.upC,380),mulS(e,.5)))}
+ {const e=sub(u(J.head),FIGURE.solvePose(P).J.head),l=len(e);P.at=add(P.at,[e[0]*.2,e[1]*.25,0]);P.reach=mulS(e,.75*Math.min(1,44/(.75*l||1)))}
+ return P
 }
-/** Bends the skin to the pose the person is in now. */
+/** The person: play3d-figure.js, bent to the same joints that the planning above uses. */
+function buildPerson(){
+ who.fig=FIGURE.make({man:true,top:'hoodie',shirt:'#d09a3f',bottom:'jeans',trousers:'#46566b',socks:'#efe7d6',sockTip:'#b4573a',hairStyle:'curly',hair:'#3a2a20',beard:'short',skin:FIGURE.TONES.olive,smile:.8,age:.25,gaze:[0,-9]});who.fig.build()
+ const p=(w,h,t,o,c,mat)=>{const g=[put(DECOR.pillow(w,h,t,{flat:true,seed:o}),{color:c,mat})];return g}
+ who.prop=[p(480,390,165,4,'#b4573a','linen'),p(420,300,140,8,'#e9dfc9','linen')]
+}
+/** Bends the figure to the pose the person is in now, and moves the cushions with it. */
 function showPerson(){
- const J=who.J,S=segs(J)
- for(const part of who.parts){
-  const {W,p,n}=part
-  for(let k=0;k<W.length;k++){
-   let x=0,y=0,z=0,a=0,b=0,c=0
-   for(const [s,w,l,m] of W[k]){const {o,R}=S[s];x+=w*(o[0]+R[0][0]*l[0]+R[1][0]*l[1]+R[2][0]*l[2]);y+=w*(o[1]+R[0][1]*l[0]+R[1][1]*l[1]+R[2][1]*l[2]);z+=w*(o[2]+R[0][2]*l[0]+R[1][2]*l[1]+R[2][2]*l[2])
-    a+=w*(R[0][0]*m[0]+R[1][0]*m[1]+R[2][0]*m[2]);b+=w*(R[0][1]*m[0]+R[1][1]*m[1]+R[2][1]*m[2]);c+=w*(R[0][2]*m[0]+R[1][2]*m[1]+R[2][2]*m[2])}
-   p[3*k]=x;p[3*k+1]=y;p[3*k+2]=z;n[3*k]=a;n[3*k+1]=b;n[3*k+2]=c
-  }
-  refresh(part.obj.mesh,part)
- }
- const room=mul(move(who.at[0],who.at[1],SEAT),turnZ(90)),F=J.face,head=mul(room,[...F.right,0,...F.f,0,...F.up,0,...J.head,1])
- for(const o of [who.eyes,who.nose,who.brow,who.mouth])o.model=head
+ const J=who.J,room=mul(move(who.at[0],who.at[1],SEAT),turnZ(90))
+ who.fig.pose(figurePose(J));who.fig.place(mul(room,[SIZE,0,0,0,0,SIZE,0,0,0,0,SIZE,0,0,0,0,1]))
  const T=J.lat.top,e=norm(sub(J.neck,J.chest)),x=norm(sub(T,mulS(e,dp(T,e)))),z=cr(x,e),c=add(add(J.chest,mulS(e,70)),mulS(z,-150));c[2]=Math.max(c[2],70)
- who.prop[0].model=mul(room,[...x,0,...e,0,...z,0,...c,1]);who.prop[1].model=mul(room,mul(move(J.head[0]*.8,J.head[1]+90,J.head[2]-105),turnX(38)))
+ const M=[mul(room,[...x,0,...e,0,...z,0,...c,1]),mul(room,mul(move(J.head[0]*.8,J.head[1]+90,J.head[2]-105),turnX(38)))];who.prop.forEach((l,k)=>{for(const o of l)o.model=M[k]})
 }
 /** The person's body for planning: where it is now, or where it is going if it is on the move. */
 function settle(){const P=who.to||who.P;who.bars=bars(pose(P,who.turn,who.nod))}
@@ -180,22 +165,39 @@ const eyes=()=>toRoom(pose(who.P,who.turn,who.nod).eye)
 // ================= the couch and what lies on it =================
 const items=[]                                             // {name, obj, x, y, a, hx, hy (half sizes), r (round), z (how it stands), on}
 const itemDist=(o,x,y)=>{const dx=x-o.x,dy=y-o.y;if(o.r)return Math.hypot(dx,dy)-o.r;const c=Math.cos(o.a*D),s=Math.sin(o.a*D),u=Math.abs(c*dx+s*dy)-o.hx,v=Math.abs(-s*dx+c*dy)-o.hy;return Math.hypot(Math.max(u,0),Math.max(v,0))+Math.min(Math.max(u,v),0)}
-const itemModel=o=>{o.obj.model=mul(move(o.x,o.y,SEAT),turnZ(o.a));o.obj.visible=o.on}
+const itemModel=o=>{const m=mul(move(o.x,o.y,SEAT),turnZ(o.a));for(const q of o.obj){q.model=m;q.visible=o.on}}
 function buildItems(){
- const add_=(name,color,g,dims,extra={})=>items.push({name,on:false,x:0,y:0,a:0,...dims,obj:put(g,{color,shine:.05,...extra})})
- add_('the cushion','#7d95a8',cushion([0,0,62],[150,150,62],.5,.9,18),{hx:148,hy:148},{grain:[.2,.2,.2],shine:0})
- add_('the book','#b5493a',merge([roundBox([-95,-65,0],[95,65,3],1,1),box([-92,-62,3],[90,62,17]),roundBox([-95,-65,17],[95,65,20],1,1)]),{hx:95,hy:65})
- add_('the TV remote','#24272b',merge([roundBox([-85,-21,0],[85,21,17],6,2),cylinder([45,0,16],[45,0,18.5],12,14)]),{hx:85,hy:21},{shine:.25})
- add_('the snack bowl','#e9e2d2',{...bowl(78,52)},{r:80},{shine:.3})
- add_('the headphones','#33383d',merge([cushion([-70,0,20],[22,34,20],.8,.9,10),cushion([70,0,20],[22,34,20],.8,.9,10),tube(Array.from({length:13},(_,k)=>{const a=k/12*Math.PI;return [-Math.cos(a)*76,Math.sin(a)*88,18]}),7,8)]),{hx:92,hy:66},{shine:.2})
- add_('the toy car','#e0a93b',merge([roundBox([-45,-24,10],[45,24,30],6,2),roundBox([-24,-20,28],[20,20,46],7,2),...[[-28,-24],[28,-24],[-28,24],[28,24]].map(([x,y])=>cylinder([x,y-5,12],[x,y+5,12],12,14))]),{hx:47,hy:30},{shine:.25})
- blanket.obj=put({p:new Array(12).fill(0),n:new Array(12).fill(0),i:[0,1,2]},{color:'#a9b7a0',grain:[.12,.12,.12],shine:0,dynamic:true})
+ const Q=DECOR,B=DECOR_BED,L=DECOR_LIVING,add_=(name,dims,obj)=>items.push({name,on:false,x:0,y:0,a:0,...dims,obj}),made=l=>B.putParts(l)
+ add_('the cushion',{hx:148,hy:148},Q.piece({},to=>{to({color:'#6f8f8a',mat:'linen'},moved(Q.pillow(298,298,122,{flat:true,seed:6}),move(0,0,60)))}))
+ add_('the book',{hx:95,hy:65},made(B.bookParts({w:186,h:128,t:20,color:'#a8452f'})))
+ add_('the TV remote',{hx:85,hy:21},L.remote({l:168,w:41,h:17}))
+ // a bowl of popcorn
+ add_('the snack bowl',{r:80},Q.piece({},to=>{to({color:'#3f6f7a',mat:'ceramic'},Q.lathe(0,0,[[0,0],[34,0],[36,5],[58,18],[74,38],[78,52],[74,52],[56,24],[0,14]],40));const g=[[],[]];let n=5;const q=()=>(n=(n*16807)%2147483647)/2147483647
+  for(let k=0;k<58;k++){const a=k*2.4,r=64*Math.sqrt((k+.3)/58),z=40+16*(1-(r/64)**2)+q()*5,x=Math.cos(a)*r,y=Math.sin(a)*r,s=7+q()*3;for(let j=0;j<3;j++){const b=q()*6;g[k%4?0:1].push(cushion([x+Math.cos(b)*s*.55,y+Math.sin(b)*s*.55,z+(j-1)*2.6],[s*.72,s*.72,s*.66],1,1,6))}}
+  to({color:'#f7edd2',mat:'cotton'},g[0]);to({color:'#ecd391',mat:'cotton'},g[1])}))
+ // headphones lying flat: two padded cups, a padded band, the slides between them
+ add_('the headphones',{hx:92,hy:66},Q.piece({},to=>{const arc=(r,h,z,a0=0,a1=1,n=22)=>Array.from({length:n+1},(_,k)=>{const a=(a0+(a1-a0)*k/n)*Math.PI;return [-Math.cos(a)*r,Math.sin(a)*h-8,z]}),D_={color:'#2f343a',mat:'plastic'},P={color:'#3b3230',mat:'leather'}
+  to(D_,tube(arc(78,72,20),4.4,10));to(P,tube(arc(77,71,20,.24,.76),7.4,12));to({color:'#b9bdbf',mat:'metal'},tube(arc(78,72,20,.06,.20,6),3,8),tube(arc(78,72,20,.80,.94,6),3,8))
+  for(const s of [-1,1]){const T=mul(move(s*72,-26,21),turnZ(s*90)),c=(g)=>moved(g,mul(T,turnX(90)));to(D_,c(Q.lathe(0,0,[[0,-15],[25,-15],[31,-10],[33,-3],[33,3],[0,3]],30)));to(P,c(Q.lathe(0,0,[[33,3],[35,8],[33,14],[27,16],[21,13],[19,6]],30)));to({color:'#1d2023',mat:'cloth'},c(disc(0,0,5,20,24)));to({color:'#c98a5b',mat:'metal'},c(ring([0,0,-15.4],15,1.1,[0,0,1],26)))}}))
+ add_('the toy car',{hx:47,hy:30},made(B.carParts(45,27,46,'#d8a02f')))
+ const fr={mat:'knit',dynamic:true};blanket.obj=put({p:new Array(12).fill(0),n:new Array(12).fill(0),i:[0,1,2]},{...fr,color:'#dfe3d2'});blanket.band=put({p:new Array(12).fill(0),n:new Array(12).fill(0),i:[0,1,2]},{...fr,color:'#b4573a'});blanket.fringe=put({p:new Array(12).fill(0),n:new Array(12).fill(0),i:[0,1,2]},{color:'#e9e6d6',mat:'wool',dynamic:true})
 }
-function bowl(r,h){const P=[],I=[],N=24,prof=[[0,0],[r*.55,0],[r*.85,h*.45],[r,h],[r-5,h],[r*.78,h*.5],[r*.45,h*.62],[0,h*.7]];prof.forEach(([a,z])=>{for(let j=0;j<=N;j++){const t=j/N*2*Math.PI;P.push(Math.cos(t)*a,Math.sin(t)*a,z)}});for(let k=0;k<prof.length-1;k++)for(let j=0;j<N;j++){const a=k*(N+1)+j,b=a+N+1;I.push(a,a+1,b,a+1,b+1,b)}return {p:P,i:I}}
+const disc=(x,y,z,r,n)=>DECOR.disc(x,y,z,r,n)
+/** Draws the throw on the heights worked out in layBlanket: a finer sheet with a rounded hem, two woven bands, and a fringe on its two short ends. */
+function drawBlanket(z,h,on,edge){
+ const b=blanket,{nx,ny,G}=b,A=Float32Array.from(z);for(let r=0;r<4;r++){const c=Float32Array.from(A);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i;if(c[k])continue;let s=0,n=0;for(let v=-1;v<2;v++)for(let u=-1;u<2;u++){const w=(j+v)*nx+i+u;if(i+u>=0&&i+u<nx&&j+v>=0&&j+v<ny&&c[w]){s+=c[w];n++}}if(n)A[k]=s/n}}
+ const zAt=(x,y)=>{const u=clamp((x-b.x0)/G,0,nx-1.01),v=clamp((y-b.y0)/G,0,ny-1.01),i=Math.floor(u),j=Math.floor(v),p=u-i,q=v-j,k=j*nx+i;return (A[k]*(1-p)+A[k+1]*p)*(1-q)+(A[k+nx]*(1-p)+A[k+nx+1]*p)*q}
+ const {mid,wide,front,back,fold}=edge,NU=58,NV=52,F=(u,v,o=0)=>{const y=front+(back-front)*v,m=mid(y),e=wide(y),x=m+(u*2-1)*e,yy=y+Math.sin(x*.017+fold[3])*14*(1-v),l=zAt(x,yy),hem=Math.min(u,1-u,v,1-v),loose=l<SEAT+9?1:.55
+  return [x,yy,l+loose*(4.5+5*Math.sin(x*fold[0]*3+y*fold[1]+fold[2])*Math.sin(y*fold[1]*2.2+fold[3]))+1.6*Math.sin(x*.09+y*.05)*Math.sin(y*.071-x*.02)-(hem<.012?5:0)+o]}
+ const s=DECOR.sheet(NU,NV,(u,v)=>F(u,v)),hem=[];for(let k=0;k<=NU;k++)hem.push(F(k/NU,0,-1));for(let k=1;k<=NV;k++)hem.push(F(1,k/NV,-1));for(let k=NU-1;k>=0;k--)hem.push(F(k/NU,1,-1));for(let k=NV-1;k>0;k--)hem.push(F(0,k/NV,-1))
+ const show=(o,g)=>refresh(o.mesh,{p:g.p,n:g.n||P3.normals(g.p,g.i,true),i:g.i});show(b.obj,merge([s,tube(hem,4,6,true)]))
+ show(b.band,merge([[.06,.12],[.14,.155],[.845,.86],[.88,.94]].map(([a,c])=>DECOR.sheet(3,NV,(u,v)=>F(a+(c-a)*u,.012+v*.976,1.7)))))
+ const f=[];for(const u of [0,1])for(let k=0;k<44;k++){const v=(k+.5)/44,p=F(u,v),d=u?1:-1,q=[p[0]+d*30,p[1]+4*Math.sin(k*2.3)],g=Math.max(SEAT+2,Math.min(p[2]-3,zAt(...q)+3));f.push(tube([[p[0]-d*2,p[1],p[2]],[p[0]+d*13,p[1]+2*Math.sin(k*2.3),(p[2]+g)/2+1],[q[0],q[1],g]],2.1,5))}show(b.fringe,merge(f))
+}
 /** A throw over the lower legs. A sheet of heights: let down over the legs until it hangs on them, with folds where it lies loose. */
 const blanket={on:false,G:20,cells:[],nx:0,ny:0,x0:0,y0:0,z:null}
 function layBlanket(){
- const b=blanket;b.on=rnd()<.8;b.obj.visible=b.on;b.cells=[];if(!b.on)return
+ const b=blanket;b.on=rnd()<.8;for(const o of [b.obj,b.band,b.fringe])o.visible=b.on;b.cells=[];if(!b.on)return
  const G=b.G,cx=who.at[0]+between(560,680),y0=between(-235,-20),y1=310,half=between(210,300),skew=between(-.35,.35),f1=between(.018,.03),f2=between(.02,.034),p1=rnd()*6,p2=rnd()*6
  b.x0=cx-half-120;b.y0=y0-50;b.nx=Math.ceil((2*half+240)/G)+1;b.ny=Math.ceil((y1-y0+60)/G)+1
  const {nx,ny}=b,id=(i,j)=>j*nx+i,on=new Uint8Array(nx*ny),h=new Float32Array(nx*ny),z=new Float32Array(nx*ny)
@@ -205,10 +207,8 @@ function layBlanket(){
   h[id(i,j)]=z[id(i,j)]=t>SEAT+2?t+15:t+4                  // over the legs a little higher: the drawn skin is fuller than the bars where they meet
  }
  for(let n=0;n<160;n++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=id(i,j);if(!on[k])continue;let s=0,c=0;for(const [a,d] of [[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+d;if(u>=0&&v>=0&&u<nx&&v<ny&&on[id(u,v)]){s+=z[id(u,v)];c++}}if(c)z[k]=Math.max(h[k],s/c-.9)}
- const P=[],I=[],num=new Int32Array(nx*ny).fill(-1)
- for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=id(i,j);if(!on[k])continue;const x=b.x0+i*G,y=b.y0+j*G,loose=z[k]-h[k]>1||h[k]<SEAT+6?1:.2;num[k]=P.length/3;P.push(x,y,z[k]+loose*7*(1+Math.sin(x*f1*3+y*f2+p1)*Math.sin(y*f2*2.2+p2)));b.cells.push([x,y])}
- for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const q=[id(i,j),id(i+1,j),id(i+1,j+1),id(i,j+1)].map(k=>num[k]);if(q.every(v=>v>=0))I.push(q[0],q[1],q[2],q[0],q[2],q[3]);else{const r=q.filter(v=>v>=0);if(r.length===3)I.push(...r)}}
- refresh(blanket.obj.mesh,{p:P,n:P3.normals(P,I),i:I})
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)if(on[id(i,j)])b.cells.push([b.x0+i*G,b.y0+j*G])
+ drawBlanket(z,h,on,{mid:y=>cx+skew*(y-100),wide:y=>half+Math.sin(y*.021+p1)*16,front:y0,back:y1-6,fold:[f1,f2,p1,p2]})
 }
 
 // ================= where can it stand, and what would the screen look like from there =================
@@ -311,7 +311,7 @@ const ridge=(f,y0=0,n=22)=>Array.from({length:n},(_,k)=>{const a=-SW+2*SW*k/n,b=
 const CLIPS=[
  t=>[...bands(['#f7c37b','#f3a36b','#e07a63','#a65a76'],62,SH),['#fff0b8',[circ(4,86-t*.8,12)]],['#2f6f8f',[rect(-SW,0,SW,63)]],...[0,1,2,3].map(k=>[['#3c86a3','#347896','#2a6482','#21536f'][k],[ridge(x=>56-k*14+2.2*Math.sin(x*.22+t*(1.6+k*.4)+k*2),0,18)].flat()]),['#5a3a2e',[[[-16+t*2.2%50-8,50],[2+t*2.2%50-8,50],[6+t*2.2%50-8,56],[-20+t*2.2%50-8,56]]]],['#fdf6e6',[[[-7+t*2.2%50-8,57],[5+t*2.2%50-8,57],[-7+t*2.2%50-8,80]]]]],
  t=>[...bands(['#cfe6ea','#a9d0dd','#82b6cf','#5e97bb'],40,SH),['#ffffff',[0,1,2].flatMap(k=>{const x=((k*31+t*(3+k))%100)-50,y=112-k*13;return [circ(x,y,8,4),circ(x+7,y+3,7,5),circ(x+13,y,7,3.6)]})],['#8fa9b8',ridge(x=>66+12*Math.sin((x+t*1.5)*.1)+6*Math.sin((x+t*1.5)*.27+1))],['#5d8a7a',ridge(x=>46+9*Math.sin((x+t*4)*.085+2)+4*Math.sin((x+t*4)*.2))],['#38685a',ridge(x=>25+7*Math.sin((x+t*9)*.07+4))],['#234a3f',Array.from({length:7},(_,k)=>{const x=((k*17-t*14)%119+119)%119-50,y=14+6*Math.sin(k*3);return [[x-6,y],[x+6,y],[x,y+22]]})],['#1b3a32',[rect(-SW,0,SW,14)]]],
- t=>[['#23203f',[rect(-SW,0,SW,SH)]],['#312c58',[0,1,2,3,4,5,6].map(k=>rect(-SW,k*20+3,SW,k*20+11))],...['#ff8f5a','#ffd166','#7bdff2','#f49ac2','#94edbd'].map((c,k)=>{const x=(SW-8)*Math.sin(t*(.9+k*.17)+k),h=Math.abs(Math.sin(t*(1.7+.13*k)+k*1.3)),r=5+k,y=12+r+h*(70+k*9),q=h<.12?.75:1;return [c,[circ(x,y,r/q,r*q)]]}),['#8a7fd0',[rect(-SW,0,SW,11)]]],
+ t=>[['#23203f',[rect(-SW,0,SW,SH)]],['#312c58',[0,1,2,3,4,5,6].map(k=>rect(-SW,k*20+3,SW,k*20+11))],...['#ff8f5a','#ffd166','#7bdff2','#f49ac2','#9ad3b4'].map((c,k)=>{const x=(SW-8)*Math.sin(t*(.9+k*.17)+k),h=Math.abs(Math.sin(t*(1.7+.13*k)+k*1.3)),r=5+k,y=12+r+h*(70+k*9),q=h<.12?.75:1;return [c,[circ(x,y,r/q,r*q)]]}),['#8a7fd0',[rect(-SW,0,SW,11)]]],
  t=>[['#0f3a45',[rect(-SW,0,SW,SH)]],...[3,2,1,0].map(r=>[['#ffe3a3','#ff9f6b','#e4587a','#6d4a9c'][r],Array.from({length:8},(_,k)=>{const a=k/8*2*Math.PI+t*(r%2?-.5:.4)*(1+r*.15),d=8+r*8+2*Math.sin(t*1.7+r);return circ(Math.cos(a)*d,71+Math.sin(a)*d*1.35,9+r*1.6,4+r*1.1,16,Math.atan2(Math.sin(a)*1.35,Math.cos(a)))})]),['#ffffff',[circ(0,71,5+Math.sin(t*3))]]],
  t=>[...bands(['#0a3353','#0e4a72','#13658f','#1b83a8'],0,SH),['#1f7a5c',Array.from({length:6},(_,k)=>{const x=-28+k*11,s=4*Math.sin(t*1.3+k);return [[x-3,0],[x+3,0],[x+s+1,26+k%3*9],[x+s-1,26+k%3*9]]})],...['#ffb347','#ff7a59','#f6e27a'].flatMap((c,k)=>{const d=k%2?-1:1,x=d*(((t*(9+k*4)+k*30)%100)-50),y=48+k*27+4*Math.sin(t*2+k),w=2.5*Math.sin(t*9+k);return [[c,[circ(x,y,10,5.5),[[x-d*8,y],[x-d*17,y+6+w],[x-d*17,y-6+w]]]],['#10202c',[circ(x+d*6,y+1.5,1.3,1.3,8)]]]}),['#bfe6ef',Array.from({length:7},(_,k)=>circ(-26+k*9+2*Math.sin(t*2+k),(t*(12+k*2)+k*37)%SH,1.2+k%3*.6,undefined,10))],['#d9c08a',[rect(-SW,0,SW,7)]]],
  t=>[...bands(['#fde7c8','#f9d3b8','#efb9b4','#c79fbd'],0,SH),['#e39b6d',ridge(x=>34+6*Math.sin((x+t*2)*.09))],['#c9774f',ridge(x=>20+5*Math.sin((x+t*5)*.08+2))],...(()=>{const x=6*Math.sin(t*.7),y=70+8*Math.sin(t*.9);return [['#d14b3f',[circ(x,y+22,17,20)]],['#f4d35e',[circ(x,y+22,10,20)]],['#d14b3f',[circ(x,y+22,4,20)]],['#4a3428',[rect(x-4,y-9,x+4,y-3),[[x-4,y-3],[x-3.2,y-3],[x-10,y+7],[x-11,y+8]],[[x+4,y-3],[x+3.2,y-3],[x+10,y+7],[x+11,y+8]]]]]})(),['#ffffff',[0,1].flatMap(k=>{const u=((k*55+t*5)%104)-52,y=124-k*70;return [circ(u,y,9,3.6),circ(u+8,y+2,7,4.4)]})]],
@@ -543,32 +543,42 @@ const order=c=>{if(!st.watching){say('It takes orders like this once it is holdi
 // ================= drawing =================
 const robotThings=[],phoneThings=[],penThings=[]
 function buildRoom(){
- put(box([-7000,-7000,-12],[7000,7000,0]),{color:'#7f5537',grain:[.0014,.018,.5],cast:false,shine:.1})
- put(box([-7000,640,0],[7000,654,2700]),{color:'#b9c2bd',cast:false,shine:0,hide:e=>e[1]>640});put(box([-7000,628,0],[7000,640,95]),{color:'#eee9df',cast:false,hide:e=>e[1]>640})
- put(roundBox([-2500,-1900,0],[500,-680,10],5,2),{color:'#c2b7a2',grain:[.08,.08,.08],shine:0});put(roundBox([-2400,-1800,10],[400,-780,11.5],5,1),{color:'#a99c86',grain:[.08,.08,.08],shine:0})
- const cloth={color:'#8c6f5e',grain:[.13,.13,.13],shine:0}
- put(merge([roundBox([-2520,-530,105],[COUCH.x1,575,300],22),roundBox([-2520,-540,105],[COUCH.x0,575,650],42),roundBox([COUCH.x0,COUCH.y1,290],[COUCH.x1,575,870],46)]),cloth)
- put(roundBox([COUCH.x0,COUCH.y0,285],[COUCH.x1,COUCH.y1+20,SEAT],24),{...cloth,color:'#9d8070'})
- put(merge([[-2470,-490],[-250,-490],[-2470,530],[-250,530]].map(([x,y])=>box([x-22,y-22,0],[x+22,y+22,105]))),{color:'#2b221c'})
- // a side table with a lamp, a picture and a plant
- put(merge([cylinder([-2780,120,560],[-2780,120,580],230,36),cylinder([-2780,120,0],[-2780,120,560],22,14),cylinder([-2780,120,0],[-2780,120,14],150,30)]),{color:'#a86f3d',grain:[.02,.02,.02]})
- put(merge([cylinder([-2790,190,580],[-2790,190,596],60,24),cylinder([-2790,190,596],[-2790,190,840],8,10)]),{color:'#2b2f33',shine:.3});put(lathe(-2790,190,[[125,820],[80,1010]]),{color:'#ffe2ad',emit:.5,shine:0})
- put(merge([box([-1700,628,1250],[-820,640,1850])]),{color:'#2f2a26',cast:false,hide:e=>e[1]>640});put(box([-1680,624,1270],[-840,629,1830]),{color:'#e8dfcc',cast:false,shine:0,hide:e=>e[1]>640})
- put(merge([cylinder([-1420,622,1590],[-1420,624,1590],130,40),cylinder([-1120,622,1480],[-1120,624,1480],90,40)]),{color:'#c4571f',cast:false,shine:0,hide:e=>e[1]>640});put(box([-1680,621,1270],[-840,623,1400]),{color:'#44685c',cast:false,shine:0,hide:e=>e[1]>640})
- put(lathe(430,380,[[95,0],[130,230],[118,232],[100,215],[0,215]]),{color:'#d8cfc0'})
- put(merge(Array.from({length:15},(_,k)=>{const a=k*2.4,h=420+k%5*110,r=150+k%4*60;return leaf([430,380,215],[430+Math.cos(a)*r,380+Math.sin(a)*r*.6,215+h],34)})),{color:'#4c7a55',shine:.05})
- station.build()
+ const Q=DECOR,L=DECOR_LIVING,B=DECOR_BED,W=640,LX=-3560,RX=1500,FY=-2700,WAL='#7a5236',first=scene.objects.length,N=e=>e[1]>W-10,We=e=>e[0]<LX+10,Ea=e=>e[0]>RX-10
+ // ---- a green living room late in the afternoon: walnut, an oat-coloured couch, rust and mustard
+ Q.planks({x0:LX,y0:FY,x1:RX,y1:W,w:118,l:1350,color:'#a9764c',vary:.10,seed:12})
+ const wall={color:'#7f9384',h:2600};Q.wall({...wall,from:[RX,W],to:[LX,W]});Q.wall({...wall,from:[LX,W],to:[LX,FY]});Q.wall({...wall,from:[RX,FY],to:[RX,W]})
+ Q.window({at:[-2860,W,860],w:900,h:1330,curtains:'#e9dec6',rod:'#c9a259',view:'garden',drop:-830,hide:N,seed:6});Q.window({at:[LX,-1150,860],turn:90,w:1200,h:1330,curtains:'#e9dec6',rod:'#c9a259',view:'garden',drop:-830,hide:We,seed:9})
+ Q.rug({x0:-2560,y0:-2060,x1:430,y1:-600,t:9,style:'persian',c:['#a8503a','#e8dcc0','#33485a','#cf9a3f'],fringe:true,seed:3})
+ // the couch fills exactly the place the robot's plan of it has: seat 440 high, open on the lift's side
+ L.couch({x0:-2520,x1:COUCH.x1,y0:COUCH.y0,y1:575,seat:SEAT,back:872,arm:650,armL:190,armR:0,n:2,gap:105,backD:245,lean:-7,fabric:'#cdbd9f',mat:'linen',legs:WAL,walk:true,style:'track',cord:'#a8957a'})
+ Q.throwOver({at:[-2425,250,0],turn:90,x0:-150,x1:150,path:[[-116,330],[-114,560],[-106,632],[-66,668],[0,672],[66,668],[106,632],[114,560],[116,430]],color:'#5f7f7a',stripes:'#e9dfc9',seed:4})
+ L.cushionAt({at:[-430,300,SEAT+2],turn:8,color:'#33485a',mat:'velvet',s:380,lean:-20,seed:2})
+ const near=e=>Math.hypot(e[0]+2790,e[1]-190)<1000                    // out of the way when the camera looks over the person's shoulder
+ // the small table by the arm, with the lamp that is lit
+ L.sideTable({at:[-2780,120,0],h:580,r:230,color:WAL,hide:near});Q.tableLamp({at:[-2790,190,580],h:440,on:true,color:'#b4573a',hide:near});Q.mug({at:[-2690,20,580],color:'#e9dfc9',drink:'#5b3a22',turn:-40,hide:near});
+ // the picture wall over the couch
+ for(const [x,z,w,h,art,c,f] of [[-1960,1500,420,540,'abstract',['#b4573a','#cf9a3f','#7f9a8c','#33485a'],WAL],[-1440,1590,500,360,'hills',null,'brass'],[-1450,1230,240,240,'leaf',null,WAL],[-1140,1270,230,300,'photo',null,'brass'],[-800,1480,440,560,'lines',['#33485a','#cf9a3f','#b4573a','#7f9a8c'],WAL]])Q.picture({at:[x,W,z],w,h,art,frame:f,...(c?{colors:c}:{}),hide:N,seed:x&7})
+ // beyond the station: shelves full of books, a tree, a big leafy plant
+ Q.bookshelf({at:[1010,W-165,0],w:880,d:300,h:2050,n:6,color:WAL,mat:'walnut',seed:6,hide:N});Q.plant({at:[430,380,0],kind:'monstera',h:1250,r:128,color:'#d8cbb0',potMat:'ceramic',seed:4});
+
+ // in front, on the rug, where the robot never goes: a round table, a pouf, slippers
+ {const T=[-1230,-1330],h=370;Q.piece({at:[...T,0]},to=>{to(Q.wood(WAL,Q.X,'walnut'),Q.lathe(0,0,[[0,h-32],[372,h-32],[392,h-22],[395,h-8],[388,h],[0,h]],64));to(Q.wood(Q.shade(WAL,-.1),Q.Z,'walnut'),...[45,135,225,315].map(a=>Q.taper(Math.cos(a*D)*300,Math.sin(a*D)*300,9,h-30,13,21,Math.cos(a*D)*40,Math.sin(a*D)*40)));to(Q.wood(Q.shade(WAL,-.05),Q.X,'walnut'),Q.lathe(0,0,[[0,150],[262,150],[268,156],[262,166],[0,166]],48))})
+  Q.bookStack({at:[T[0]-150,T[1]+20,h],turn:24,n:2,seed:9});Q.flowers({at:[T[0]+120,T[1]+110,h],h:300,color:'#e9dfc9',c:['#d9785f','#f0d9a8','#c9563c'],seed:5});Q.mug({at:[T[0]+70,T[1]-170,h],color:'#5f7f7a',drink:'#5b3a22',turn:-120});Q.candle({at:[T[0]+235,T[1]-20,h],r:32,h:66,glass:'#b4573a',on:true});}
+ Q.piece({at:[-2330,-1560,9]},to=>{const n=16,H=360,R=240;to({color:'#c79a4a',mat:'knit'},Q.sheet(96,22,(u,v)=>{const a=u*2*Math.PI,t=(v-.5)*Math.PI,c=Math.pow(Math.max(0,Math.cos(t)),.55),r=R*c*(1-.035*(1-Math.abs(Math.sin(a*n/2)))**2);return [Math.cos(a)*r,Math.sin(a)*r,H/2+Math.sign(Math.sin(t))*Math.pow(Math.abs(Math.sin(t)),.8)*H/2]}));to({color:'#a97f36',mat:'wool'},cushion([0,0,H],[26,26,7],1,1,12))})
+ for(const [m,g] of B.pairParts({style:'slipper',color:'#5f7f7a',l:265,w:100},[0,-60,8],[30,62,-5]))put(moved(g,mul(move(-1900,-800,9),turnZ(-96))),m)
+ Q.socket({at:[470,W,300],hide:N});
+ scene.centre=[-1000,-250,330];scene.radius=2700;scene.sky='#d9d6c8';scene.sun=norm([-.62,-.60,.86]);scene.sunlight=[1.16,1.00,.80];Q.sunbeam({u:-180,z:760,w:1500,h:1250,far:2100,k:.42})
+ scene.lamps.push({p:[-2790,190,880],color:'#ffcf8f',power:1.1,reach:1500},{p:[-995,-1350,450],color:'#ffb868',power:.25,reach:500})
+ L.join(first);station.build()
 }
-function lathe(x,y,prof,N=30){const P=[],I=[];for(const [r,z] of prof)for(let j=0;j<=N;j++){const t=j/N*2*Math.PI;P.push(x+Math.cos(t)*r,y+Math.sin(t)*r,z)}for(let k=0;k<prof.length-1;k++)for(let j=0;j<N;j++){const a=k*(N+1)+j,b=a+N+1;I.push(a,a+1,b,a+1,b+1,b)}const g={p:P,i:I};g.n=P3.normals(P,I,true);return g}
-function leaf(a,b,w){const P=[],I=[],d=norm(sub(b,a)),s=norm(cr(d,[0,0,1]));for(let k=0;k<=8;k++){const t=k/8,c=add(mix(a,b,t),[0,0,60*Math.sin(t*Math.PI)-90*t*t]),h=w*Math.sin(Math.PI*Math.min(1,t*.96+.04))**.8;P.push(...add(c,mulS(s,h)),...add(c,mulS(s,-h)));if(k<8){const o=2*k;I.push(o,o+1,o+2,o+1,o+3,o+2)}}return {p:P,n:Array.from(P3.normals(P,I)),i:I}}
 function buildRig(){
- const dark={color:'#2b2f33',shine:.2},c=frames(0,Q_CLIP)[2],post=x=>{const p=at(c,[x,0,5]);return merge([box([p[0]-3,52,56],[p[0]+3,p[1]+4,60]),box([p[0]-3,p[1]-4.5,56],[p[0]+3,p[1]+4.5,p[2]-3])])}
+ const dark={color:'#2b2f33',mat:'plastic'},c=frames(0,Q_CLIP)[2],post=x=>{const p=at(c,[x,0,5]);return merge([box([p[0]-3,52,56],[p[0]+3,p[1]+4,60]),box([p[0]-3,p[1]-4.5,56],[p[0]+3,p[1]+4.5,p[2]-3])])}
  robotThings.push(put(merge([roundBox([-24,-46,44],[34,46,50],2,2),box([PIV[0]-9,-46,49],[PIV[0]+3,-41,66]),box([PIV[0]-9,41,49],[PIV[0]+3,46,66]),cylinder([PIV[0]-3,-47,PIV[1]],[PIV[0]-3,47,PIV[1]],3.2,12),post(78),post(106)]),dark))
  // in the phone's own frame: across, up the screen, out of the glass
  phoneThings.push(put(merge([roundBox([-39,-3,-PT-5],[39,112,-PT-1],2,2),...[-1,1].flatMap(s=>[box([s*37-2,20,-PT-3],[s*37+2,34,1.5]),box([s*24-7,-4,-PT-3],[s*24+7,-.5,2.2])])]),dark))
- phoneThings.push(put(roundBox([-PW/2,0,-PT],[PW/2,PH,0],4,3),{color:'#15181b',shine:.35}))
- scr.back=put(roundBox([-SW-.6,SV-.6,-.4],[SW+.6,SV+SH+.6,.25],.3,1),{color:'#0b0d10',shine:.5,cast:false});phoneThings.push(scr.back)
- penThings.push(put(merge([cylinder([48,0,5],[TIP-9,0,5],PEN_R,12),cylinder([50,-11,5],[50,11,5],3.4,10),cylinder([64,-11,5],[64,11,5],3.4,10)]),{color:'#ff6a00',shine:.2}),put(cushion([TIP-5,0,5],[6,4,4],.9,.9,10),{color:'#2a2a2e',shine:.1}))
+ phoneThings.push(put(roundBox([-PW/2,0,-PT],[PW/2,PH,0],4,3),{color:'#1b2026',mat:'glass',rough:.14}));phoneThings.push(put(merge([...[-1,1].map(s=>roundBox([s*(PW/2-.2)-.7,PH*.60,-PT*.72],[s*(PW/2-.2)+.7,PH*.74,-PT*.30],.6,1)),roundBox([-27,PH-34,-PT-1.4],[-3,PH-9,-PT+.6],1,1)]),{color:'#8f989c',mat:'metal',cast:false}))
+ scr.back=put(roundBox([-SW-.6,SV-.6,-.4],[SW+.6,SV+SH+.6,.25],.3,1),{color:'#0b0d10',mat:'glass',rough:.08,cast:false});phoneThings.push(scr.back)
+ penThings.push(put(merge([cylinder([48,0,5],[TIP-9,0,5],PEN_R,12),cylinder([50,-11,5],[50,11,5],3.4,10),cylinder([64,-11,5],[64,11,5],3.4,10)]),{color:'#ff6a00',mat:'gloss',rough:.3}),put(cushion([TIP-5,0,5],[6,4,4],.9,.9,10),{color:'#2a2a2e',mat:'rubber'}))
  pen.clip=c
 }
 function showRig(){

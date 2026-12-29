@@ -4,7 +4,7 @@
 // The things are simulated: small balls held together as a stiff body, a sock or a shirt, that fall, slide, roll, pile up and get pushed.
 // The robot is moved by the same gait and arm solver as on the other pages and pushes whatever it touches.
 const HAMPER=(()=>{
-const {box,roundBox,tube,cylinder,ring,cushion,merge,view,scene,bot,app,TICK,mix,wrap}=P3
+const {box,roundBox,tube,cylinder,ring,cushion,merge,moved,view,scene,bot,app,TICK,mix,wrap}=P3
 const live=!!gl,put=live?P3.put:(g,o={})=>({model:P3.ONE,visible:true,...o,paint(){}}),refresh=live?P3.refresh:()=>{}
 let seed=1
 const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}
@@ -800,42 +800,43 @@ function look_(){
 }
 const report=()=>({seed:S.seed,n:things.length,home:things.filter(t=>where(t)==='home').length,left:leftOver().map(t=>t.name+':'+where(t)+':'+(t.hard?'hard':t.why)+(covered(t)?' covered':'')),busy:S.busy,time:Math.round(S.time),walked:Math.round(S.walked),trips:S.trips,tows:S.tows,grips:S.grips,misses:S.misses,falls:S.falls,peak:+S.peak.toFixed(2),what:S.what,audit:[audit.feet,audit.body,audit.arm,audit.bad],log:S.log})
 // ---- drawing the room
-const WOOD='#b98a5a',cam={follow:false,auto:true,shown:0,cut:false},look={bags:[],things:new Map()}
+const {piece,wood,shade,lathe,sheet,Y}=DECOR,softBox_=(a,b,r)=>DECOR_BED.softBox(a,b,r,null,60,30)
+const cam={follow:false,auto:true,shown:0,cut:false},look={bags:[],things:new Map()}
+const DB=DECOR_BED,Q=DECOR
 function room(){
- const {x0,x1,y0,y1}=ROOM,WALL='#dfe6de',TRIM='#f7f5ef'
- const tones=['#d3b185','#ccaa7c','#d9ba91','#c6a273'],planks=tones.map(()=>[]);let k0=seed;seed=5
- for(let y=y0;y<y1;y+=125){let x=x0-rnd()*800;while(x<x1){const l=650+rnd()*800,a=Math.max(x,x0),b=Math.min(x+l,x1);if(b>a+2)planks[Math.floor(rnd()*4)].push(box([a+.6,y+.6,-14],[b-.6,Math.min(y+125,y1)-.6,0]));x+=l}}
- seed=k0;put(box([x0,y0,-16],[x1,y1,-1.2]),{color:'#6b5539',cast:false});planks.forEach((g,k)=>put(merge(g),{color:tones[k],grain:[.0018,.03,.5],cast:false,shine:.1}))
- // walls; the ones between the eye and the room are left out
- const wall=(lo,hi,hide,c)=>put(box(lo,hi),{color:c||WALL,cast:false,shine:0,hide})
- wall([x0-90,y1,0],[x1+90,y1+90,2300],e=>e[1]>y1);wall([x0-90,y0,0],[x0,y1,2300],e=>e[0]<x0,'#d6dfd8');wall([x1,y0,0],[x1+90,y1,2300],e=>e[0]>x1,'#d6dfd8');wall([x0-90,y0-90,0],[x1+90,y0,2300],e=>e[1]<y0)
- put(merge([box([x0,y1-14,0],[x1,y1,90])]),{color:TRIM,cast:false,hide:e=>e[1]>y1});put(box([x0,y0,0],[x0+14,y1,90]),{color:TRIM,cast:false,hide:e=>e[0]<x0});put(box([x1-14,y0,0],[x1,y1,90]),{color:TRIM,cast:false,hide:e=>e[0]>x1})
- // rug
- put(roundBox([RUG.x0,RUG.y0,0],[RUG.x1,RUG.y1,RUG.h],4,2),{color:'#7fa3a0',grain:[.3,.3,.3],shine:0});const cx=(RUG.x0+RUG.x1)/2,cy=(RUG.y0+RUG.y1)/2
- for(const [r,c,z] of [[380,'#ece4d2',.25],[300,'#e0a25c',.4],[215,'#ece4d2',.55],[130,'#c9685a',.7]])put(cylinder([cx,cy,RUG.h-1],[cx,cy,RUG.h+z],r,56),{color:c,grain:[.3,.3,.3],shine:0,cast:false})
- for(const y of [RUG.y0+45,RUG.y1-60])put(box([RUG.x0+40,y,RUG.h-1],[RUG.x1-40,y+15,RUG.h+.3]),{color:'#ece4d2',shine:0,cast:false})
- // bed: cut away while the robot works under it, so that it can be seen
- const B=BED,cut=e=>cam.cut||(e&&e[0]>B.x0-60&&e[0]<B.x1+60&&e[1]>B.y0-60&&e[1]<B.y1+60&&e[2]>B.under-60&&e[2]<B.top+160),fr=[]
- for(const [x,y] of POSTS)fr.push(roundBox([x,y,0],[x+60,y+60,x<0?760:560],8,2))
- put(merge(fr),{color:WOOD,grain:[.05,.05,.004]})
- put(merge([roundBox([B.x0+20,B.y0+8,B.under],[B.x1-20,B.y0+42,B.under+90],5,2),roundBox([B.x0+20,B.y1-42,B.under],[B.x1-20,B.y1-8,B.under+90],5,2),box([B.x0+30,B.y0+40,B.under+10],[B.x1-30,B.y1-40,B.under+28])]),{color:WOOD,grain:[.004,.05,.05],hide:cut})
- put(merge([roundBox([B.x0+18,B.y0+40,460],[B.x0+42,B.y1-40,730],6,2),roundBox([B.x1-42,B.y0+40,B.under],[B.x1-18,B.y1-40,520],6,2)]),{color:'#c89a68',grain:[.05,.004,.05]})
- put(roundBox([B.x0+50,B.y0+20,B.under+28],[B.x1-50,B.y1-20,B.top-10],40,4),{color:'#f1eee6',shine:0,hide:cut});put(roundBox([B.x0+520,B.y0-6,B.under+92],[B.x1-44,B.y1-4,B.top+38],42,4),{color:'#6f8fb0',quilt:0,grain:[.2,.2,.2],shine:0,hide:cut})
- put(roundBox([B.x0+500,B.y0-9,B.top-20],[B.x0+640,B.y1-1,B.top+42],26,4),{color:'#f3efe4',shine:0,hide:cut});put(cushion([B.x0+270,(B.y0+B.y1)/2,B.top+38],[175,270,58],.5,.9),{color:'#fbf8f0',shine:0,hide:cut})
- // window, pictures, a string of flags
- put(merge([box([-330,y1-26,1050],[430,y1,1110]),box([-330,y1-26,1890],[430,y1,1950]),box([-330,y1-26,1050],[-270,y1,1950]),box([370,y1-26,1050],[430,y1,1950]),box([30,y1-22,1050],[70,y1,1950]),box([-350,y1-60,1030],[450,y1,1052])]),{color:TRIM,cast:false,hide:e=>e[1]>y1});put(box([-272,y1-6,1108],[372,y1-2,1892]),{color:'#cfe4ee',emit:.45,cast:false,shine:0,hide:e=>e[1]>y1})
- const flags=['#d8604f','#e6b445','#5f9a72','#4d7fb3','#e28b4c'],sets=flags.map(()=>[]);for(let k=0;k<15;k++){const x=640+k*62,z=1690-90*Math.sin(k/14*Math.PI);sets[k%5].push({p:[x,y1-8,z,x+46,y1-8,z,x+23,y1-8,z-62],i:[0,2,1]})}
- sets.forEach((g,k)=>put(merge(g),{color:flags[k],cast:false,shine:0,hide:e=>e[1]>y1}));put(tube(Array.from({length:16},(_,k)=>[628+k*62,y1-8,1692-90*Math.sin(k/15*Math.PI)]),2.5,5),{color:'#f4f1e8',cast:false,hide:e=>e[1]>y1})
- put(box([-1130,y1-18,1180],[-760,y1,1640]),{color:'#8a6a46',cast:false,hide:e=>e[1]>y1});put(box([-1105,y1-20,1205],[-785,y1-17,1615]),{color:'#f2e6c8',cast:false,shine:0,hide:e=>e[1]>y1});put(cylinder([-945,y1-23,1440],[-945,y1-19,1440],88,30),{color:'#e28b4c',cast:false,shine:0,hide:e=>e[1]>y1})
- // shelf with books and boxes
- const s=SHELF,sh=[box([s.x0,s.y0,0],[s.x1,s.y0+20,620]),box([s.x0,s.y1-20,0],[s.x1,s.y1,620]),box([s.x0,(s.y0+s.y1)/2-10,40],[s.x1,(s.y0+s.y1)/2+10,600]),box([s.x0,s.y0,0],[s.x0+10,s.y1,620]),box([s.x0,s.y0,0],[s.x1,s.y1,45])]
- for(const z of [310,600])sh.push(box([s.x0,s.y0,z],[s.x1,s.y1,z+20]));put(merge(sh),{color:'#e9dfcc',grain:[.05,.004,.05]})
- put(roundBox([s.x0+40,s.y0+40,46],[s.x1-14,-905,250],12,2),{color:'#e0a25c',shine:0});put(roundBox([s.x0+40,-865,46],[s.x1-14,s.y1-40,250],12,2),{color:'#7fa3a0',shine:0})
- const cols=['#c65b4d','#4d7fb3','#e6b445','#5f9a72','#8d6a9a','#e9e2d0'],bk=cols.map(()=>[]);let y=s.y0+30,q=0;while(y<-560){if(Math.abs(y+885)<30){y=-850;continue}const w=16+((q*37)%20),h=170+((q*53)%70);bk[q%6].push(box([s.x0+60,y,331],[s.x1-40-(q*29)%30,y+w-2,331+h]));y+=w;q++}bk.forEach((g,k)=>put(merge(g),{color:cols[k],shine:.05}))
- put(cylinder([s.x0+150,s.y1-120,620],[s.x0+150,s.y1-120,640],60,24),{color:'#f4f1e8'});put(cylinder([s.x0+150,s.y1-120,640],[s.x0+150,s.y1-120,780],8,12),{color:'#f4f1e8'});put(cylinder([s.x0+150,s.y1-120,760],[s.x0+150,s.y1-120,900],82,28),{color:'#f3dca6',emit:.3,shine:0})
+ const {x0,x1,y0,y1}=ROOM,WALL='#c9dce3',up_=[['#f7f2e6','paint']],n_=e=>e[1]>y1,w_=e=>e[0]<x0,e_=e=>e[0]>x1;void up_
+ Q.planks({x0,y0,x1,y1,color:'#d8b98c',w:125,vary:.05,seed:4});const wl={panel:760,panelColor:'#f5f1e6'}
+ Q.wall({from:[x1,y1],to:[x0,y1],h:2300,color:WALL,...wl});Q.wall({from:[x0,y1],to:[x0,y0],h:2300,color:WALL,...wl});Q.wall({from:[x1,y0],to:[x1,y1],h:2300,color:WALL,...wl});Q.wall({from:[x0,y0],to:[x1,y0],h:2300,color:WALL,...wl})
+ Q.rug({x0:RUG.x0,y0:RUG.y0,x1:RUG.x1,y1:RUG.y1,t:RUG.h,style:'border',c:['#f1e7d0','#6f9fb0','#e0885a','#e7bd58'],fringe:false})
+ // the bed, painted, with turned knobs; what is over the robot is cut away while it works under there
+ const B=BED,cut=e=>cam.cut||(e&&e[0]>B.x0-60&&e[0]<B.x1+60&&e[1]>B.y0-60&&e[1]<B.y1+60&&e[2]>B.under-60&&e[2]<B.top+160),blue={color:'#4f8aa3',mat:'gloss',rough:.4},my=(B.y0+B.y1)/2
+ piece({},p=>{for(const [x,y] of POSTS){const h=x<0?760:560;p(blue,roundBox([x,y,0],[x+60,y+60,h-34],9,3),lathe(x+30,y+30,[[0,h-36],[25,h-36],[27,h-30],[16,h-24],[13,h-18],[24,h-6],[29,h+10],[24,h+27],[0,h+34]],24))}
+  for(const [x,z0,z1,n] of [[B.x0+30,B.under+190,700,7],[B.x1-30,B.under+20,500,7]]){p(blue,roundBox([x-15,B.y0+50,z1-54],[x+15,B.y1-50,z1],12,3),roundBox([x-13,B.y0+50,z0],[x+13,B.y1-50,z0+50],6,2));for(let k=0;k<n;k++){const y=B.y0+60+(B.y1-B.y0-120)*(k+1)/(n+1);p({color:'#f5f1e6',mat:'gloss',rough:.4},roundBox([x-8,y-20,z0+44],[x+8,y+20,z1-48],5,2))}}})
+ piece({hide:cut},p=>{p(blue,roundBox([B.x0+20,B.y0+8,B.under],[B.x1-20,B.y0+42,B.under+90],8,2),roundBox([B.x0+20,B.y1-42,B.under],[B.x1-20,B.y1-8,B.under+90],8,2));p(wood('#d2ab78',Y,'pine'),...Array.from({length:14},(_,k)=>box([B.x0+50+k*133,B.y0+40,B.under+10],[B.x0+130+k*133,B.y1-40,B.under+28])))})
+ DB.mattress({lo:[B.x0+50,B.y0+20,B.under+28],hi:[B.x1-50,B.y1-20,B.top-6],r:34,color:'#f3eee2',hide:cut})
+ {// the duvet: tucked back at the pillow, hanging over the front edge
+  const nx=40,ny=30,X_=[],xa=B.x0+470,xb=B.x1-66,h=(x,y)=>B.top+4+9*Math.sin(x*.011+Math.sin(y*.012)*1.4)*Math.sin(y*.010+1),half=(B.y1-B.y0)/2+4,drop=92,L=2*(half+drop)
+  for(let i=0;i<ny;i++)for(let j=0;j<nx;j++){const x=xa+(xb-xa)*j/(nx-1),s=i/(ny-1)*L-half-drop,a=Math.abs(s),over=Math.max(0,a-half+18);X_.push(x+(i<2?4*Math.sin(j*.9):0),my+Math.sign(s)*Math.min(a,half+6*(over>0?1-Math.exp(-over/12):0)+(over>0?5*Math.sin(x*.021):0)),h(x,my)-(over>18?over-18+7:7*(over/18)**2))}
+  const d=DB.duvet({nx,ny,w:1330,l:L,sub:2,thick:20,box:1330/78*10,colors:['#f4ecdb','#e39a72','#7fb0bf','#ecca74','#a9c39a'],face:(u,v)=>{const a=Math.floor(u/(1330/78*10)+.001),b=Math.floor(v/(L/58*10)+.001);return (a+b)%2?0:1+(a+3*b+(b>>1))%4},back:()=>2,rim:2,opt:{dynamic:false,hide:cut}});d.update(X_)
+  piece({hide:cut},p=>p({color:'#6f9fb0',mat:'cotton'},softBox_([xa-10,B.y0+2,B.top-2],[xa+130,B.y1-2,B.top+34],16)))
+  DB.bedPillow({hide:cut,at:[B.x0+262,my,B.top-8],w:360,d:560,h:120,turn:0,trim:'#e0885a',color:'#fbf8f0'})}
+ DB.teddy({at:[B.x0+300,my+60,B.top+84],turn:62,h:210,color:'#c9a27a',hide:cut})
+ // on the walls
+ Q.window({at:[50,y1,1050],w:760,h:900,bars:[2,2],curtains:'#e9c46d',rod:'#f5f1e6',closed:.08,drop:-190})
+ DB.bunting({at:[1040,y1,1800],w:920,n:9,sag:110,s:110,hide:n_});Q.picture({hide:n_,at:[-930,y1,1420],w:400,h:500,art:'hills',frame:'#f5f1e6',colors:['#e0885a','#6f9fb0','#e7bd58']})
+ DB.wallMarks({hide:n_,at:[0,y1,0],list:[['cloud',-1290,1880,95,'#ffffff'],['cloud',-560,2060,75,'#ffffff'],['star',1330,1330,38,'#e7bd58',12],['star',880,1420,26,'#e0885a',-8],['star',1130,1210,22,'#ffffff',20]]})
+ DB.pegs({at:[x1,-520,1150],turn:-90,w:620,n:4,bag:'#e0885a',color:'#d2ab78',hide:e_});DB.wallMarks({hide:e_,at:[x1,0,0],turn:-90,list:[['cloud',-520,1700,110,'#ffffff'],['moon',-60,1850,75,'#e7bd58',-20],['star',160,1700,34,'#e7bd58',10],['star',420,1880,28,'#ffffff',0]]})
+ DB.wallShelf({at:[x0,-885,1180],turn:90,w:700,d:180,color:'#d2ab78',hide:w_});DB.train({at:[x0+90,-800,1180],turn:90,hide:w_});DB.wallMarks({hide:w_,at:[x0,-885,0],turn:90,list:[['circle',-160,1660,120,'#e7bd58'],['cloud',60,1610,120,'#ffffff'],['heart',330,1560,45,'#e0885a',8]]});Q.picture({hide:w_,at:[x0,300,1450],turn:90,w:380,h:480,art:'fruit',frame:'#f5f1e6',colors:['#e0885a','#6f9fb0','#e7bd58']})
+ // the low shelf: books, boxes with labels, things on top
+ const s=SHELF,ym=(s.y0+s.y1)/2,top=620
+ piece({},p=>{const c={color:'#f5f1e6',mat:'gloss',rough:.45};p(c,roundBox([s.x0,s.y0,0],[s.x1,s.y0+20,top-20],3,1),roundBox([s.x0,s.y1-20,0],[s.x1,s.y1,top-20],3,1),box([s.x0,ym-9,40],[s.x1-3,ym+9,top-18]),box([s.x0,s.y0+10,10],[s.x0+10,s.y1-10,top-10]),box([s.x0,s.y0+10,0],[s.x1-16,s.y1-10,45]),box([s.x0,s.y0+10,310],[s.x1-3,s.y1-10,328]));p(wood('#d2ab78',Y,'pine'),roundBox([s.x0,s.y0-6,top-22],[s.x1,s.y1+6,top],6,2))
+  for(const [a,b,c1] of [[s.y0+36,ym-24,'#e0885a'],[ym+24,s.y1-36,'#6f9fb0']]){p({color:c1,mat:'wicker'},softBox_([s.x0+40,a,46],[s.x1-14,b,248],14));p({color:shade(c1,-.18),mat:'cotton'},roundBox([s.x0+36,a-3,226],[s.x1-10,b+3,252],5,2));p({color:'#f7f1e2',mat:'paper'},roundBox([s.x1-14,(a+b)/2-44,128],[s.x1-11.5,(a+b)/2+44,184],1,1));p({color:'#3f4a50',mat:'paper'},moved(DB.mark(a<ym-100?'A':'B',19,.6),[0,1,0,0,0,0,1,0,1,0,0,0,s.x1-11.4,(a+b)/2,156,1]))}})
+ {const cols=['#c65b4d','#4d7fb3','#e6b445','#5f9a72','#8d6a9a','#e9e2d0'],bk=cols.map(()=>[]),tt=[];let y=s.y0+30,q=0;while(y<-566){if(Math.abs(y+885)<34){y=-848;continue}const w=16+((q*37)%20),h=170+((q*53)%70),x=s.x1-40-(q*29)%30;bk[q%6].push(roundBox([s.x0+60,y,329],[x,y+w-2,329+h],3,1));tt.push(box([x-.2,y+3,329+h*.62],[x+.5,y+w-5,329+h*.80]));y+=w;q++}piece({},p=>{bk.forEach((g,k)=>p({color:cols[k],mat:'cloth'},g));p({color:'#f7f1e2',mat:'paper'},tt)})}
+ Q.tableLamp({at:[s.x0+150,s.y1-120,top],h:330,color:'#e7bd58',on:true});DB.ringStack({at:[s.x0+150,s.y0+130,top],r:58});Q.bookStack({at:[s.x0+150,ym-10,top],turn:80,n:3,colors:['#6f9fb0','#f2ead8','#e0885a']})
  // an ordinary tall hamper, for comparison
- const t=TALL,rings=[];for(let z=14;z<t.h-20;z+=22)rings.push(ring([t.x,t.y,z],t.r-8-6*Math.sin(z*.143),11,[0,0,1],36));put(merge(rings),{color:'#c9a671',shine:.05});put(merge([ring([t.x,t.y,t.h-12],t.r-4,14,[0,0,1],40)]),{color:'#a98450',shine:.05});put(cylinder([t.x,t.y,4],[t.x,t.y,t.h-60],t.r-22,30),{color:'#7d6137',shine:0})
- scene.centre=[0,-50,250];scene.radius=2150;scene.sky='#e4e9e4';scene.sun=P3.norm([-.36,-.62,1])
+ const t=TALL;Q.basket({at:[t.x,t.y,0],r:t.r-7,h:t.h-9,handles:false,color:'#cfa873'});piece({at:[t.x,t.y,0]},p=>{const c=[],n=60;p({color:'#f3ead6',mat:'linen'},sheet(n,8,(u,v)=>{const a=u*2*Math.PI,k=v<.55?1:0,r=k?t.r-1+2.4*Math.sin(a*11):t.r-20-30*(v-.55);return [Math.cos(a)*r,Math.sin(a)*r,v<.55?t.h-88+88*v/.55:t.h-(v-.55)*500]}));for(let k=0;k<n;k++){const a=k/n*2*Math.PI;c.push([Math.cos(a)*(t.r+.5),Math.sin(a)*(t.r+.5),t.h-76])}p({color:'#e0885a',mat:'cotton'},tube(c,1.5,5,true))})
+ DB.compact()
+ scene.centre=[0,-50,250];scene.radius=2150;scene.sky='#e6ecea';scene.sun=P3.norm([-.40,-.60,.95]);scene.skylight=[.47,.50,.54];scene.exposure=.94
 }
 // the bags: one round sheet each, in stripes, with the cord in its hem
 const SEG=96,RINGS=15
@@ -844,14 +845,15 @@ function bagShape(b){
  for(const [k,[r,z]] of pr.entries())for(let j=0;j<SEG;j++){const a=j/SEG*2*Math.PI,f=k/(pr.length-1),w=1+b.s*(.10*f*Math.sin(a*16)+.03*Math.sin(a*5+1)*f);p.push(b.c[0]+r*w*Math.cos(a),b.c[1]+r*w*Math.sin(a),z+up*(1-f)+b.s*3*Math.sin(a*8)*f)}
  return p
 }
+const BAGUV=[0,0];for(let k=0;k<RINGS;k++)for(let j=0;j<SEG;j++){const a=j/SEG*2*Math.PI,r=BR*k/(RINGS-1);BAGUV.push(r*Math.cos(a),r*Math.sin(a))}
 function bagIndex(part){const i=[];for(let j=0;j<SEG;j++){const n=(j+1)%SEG;if((Math.floor(j/6)%2)===part)i.push(0,1+j,1+n);for(let k=0;k<RINGS-1;k++)if((Math.floor(j/6)%2)===part){const a=1+k*SEG+j,c=1+k*SEG+n;i.push(a,a+SEG,c+SEG,a,c+SEG,c)}}return i}
 function hemShape(b){const pr=profile(b.s),[r,z]=pr[pr.length-1];return ring([b.c[0],b.c[1],Math.max(HEM,z)],Math.max(9,r),HEM*(1-.1*b.s),[0,0,1],56)}
 function buildBags(){
  for(const [k,b] of bags.entries()){
   const col=k?['#e39a4a','#edb06a','#a34c2c']:['#5f86b4','#e8ecef','#2f4d74'],p=bagShape(b),I=[bagIndex(0),bagIndex(1)],l={b,s:-1,I}
-  l.obj=I.map((i,n)=>put({p,n:P3.normals(p,i),i},{color:col[n],dynamic:true,shine:0,grain:[.25,.25,.25]}))
-  l.hem=put(hemShape(b),{color:col[2],dynamic:true,shine:.1})
-  l.loop=put(merge([tube([[0,0,0],[10,0,40],[46,0,96],[70,0,92],[66,0,52],[22,0,10],[0,0,0]],3.2,7),cylinder([-9,0,4],[9,0,16],9,12)]),{color:col[2]});l.end=put(merge([tube([[0,0,4],[40,-16,4],[86,8,4],[120,-4,4]],3.2,7),cylinder([116,-4,7],[136,-4,7],8,12)]),{color:col[2],model:move(b.c[0]-BR,b.c[1]-20,0)})
+  l.obj=I.map((i,n)=>put({p,n:P3.normals(p,i),uv:BAGUV,i},{color:col[n],dynamic:true,mat:'linen'}))
+  l.hem=put(hemShape(b),{color:col[2],dynamic:true,mat:'cotton'})
+  l.loop=put(merge([tube([[0,0,0],[10,0,40],[46,0,96],[70,0,92],[66,0,52],[22,0,10],[0,0,0]],3.2,7),roundBox([-10,-9,2],[10,9,22],5,2)]),{color:col[2],mat:'cotton'});l.end=put(merge([tube([[0,0,4],[40,-16,4],[86,8,4],[120,-4,4]],3.2,7),cylinder([116,-4,7],[136,-4,7],7,14),ring([117,-4,7],7,1.2,[1,0,0],16)]),{color:col[2],mat:'cotton',model:move(b.c[0]-BR,b.c[1]-20,0)})
   look.bags.push(l)
  }
 }
@@ -868,34 +870,143 @@ function sockRings(t){
  }
  return {p:P_,n:N_}
 }
+const SOCKUV=[];for(let r=0;r<2*SOCKR+3;r++)for(let k=0;k<12;k++)SOCKUV.push(26*Math.cos(k/12*2*Math.PI),r*7.5)
 const SOCKI=[[],[]];for(let r=0;r<2*SOCKR+2;r++)for(let k=0;k<12;k++){const a=r*12+k,b=r*12+(k+1)%12;SOCKI[r<3||r>12||r===5||r===7?1:0].push(a,b,b+12,a,b+12,a+12)}
-/** The shirt's sheet with a point put between every two, so that it bends smoothly. */
-function shirtMesh(t){
- if(!t.fine){
-  const id=new Map(),src=[],I=[[],[]],ok=(i,j)=>i>=0&&j>=0&&i<SI&&j<SJ&&t.ix[i][j]>=0,v=(i,j)=>{const k=i*100+j;if(!id.has(k)){id.set(k,src.length);const a=[];if(i%2===0&&j%2===0)a.push([t.ix[i/2][j/2],1]);else{const along=(pts)=>{const [p,q,r,s]=pts;if(ok(...p)&&ok(...s))return [[t.ix[p[0]][p[1]],-1/16],[t.ix[q[0]][q[1]],9/16],[t.ix[r[0]][r[1]],9/16],[t.ix[s[0]][s[1]],-1/16]];return [[t.ix[q[0]][q[1]],.5],[t.ix[r[0]][r[1]],.5]]},y=i>>1,x=j>>1
-    if(i%2===0)a.push(...along([[y,x-1],[y,x],[y,x+1],[y,x+2]]));else if(j%2===0)a.push(...along([[y-1,x],[y,x],[y+1,x],[y+2,x]]));else for(const [c,d] of [[y,x],[y+1,x],[y,x+1],[y+1,x+1]])a.push([t.ix[c][d],.25])}
-   src.push(a)}return id.get(k)}
-  for(let i=0;i<SI-1;i++)for(let j=0;j<SJ-1;j++)if(ok(i,j)&&ok(i+1,j)&&ok(i,j+1)&&ok(i+1,j+1))for(const [c,d] of [[0,0],[0,1],[1,0],[1,1]]){const y=2*i+c,x=2*j+d,a=v(y,x),b=v(y,x+1),e=v(y+1,x),f=v(y+1,x+1),stripe=x<2||x>=44||(y>=30&&x>=17&&x<29);I[stripe?1:0].push(a,b,f,a,f,e)}
-  t.fine={src,I}
+// ---- how the shirt looks. Only its picture: a finer T-shirt, cut out on the flat, that is carried by the simulated points around it.
+const TEE={W:165,HEM:-208,PIT:64,NY:208,NX:62,FRONT:62,BACK:18,RIB:14,TH:1.8,ROW:13}     // half width, hem, armpit, height and half width of the neck, its depth in front and behind, the ribbed collar, half thickness, height of a row of its mesh
+TEE.top=x=>TEE.NY-Math.max(0,Math.abs(x)-TEE.NX)*.24                                      // the line of the shoulder and the sleeve's upper edge
+TEE.low=x=>TEE.PIT-Math.max(0,Math.abs(x)-TEE.W)*.03                                      // the sleeve's lower edge
+TEE.cuff=[[278,TEE.low(278)],[297,TEE.top(297)]]
+TEE.star={at:[0,28],r:66,tips:[0,1,2,3,4].map(k=>[Math.sin(k*.4*Math.PI),Math.cos(k*.4*Math.PI)])}      // the star on the chest: five straight lines
+/** The pieces of one shirt: per piece its points (which simulated points carry them, and how far they stand off the cloth) and triangles. */
+function cutTee(t){
+ const star=t.color==='#e6b445'||t.color==='#c65b4d',seed=parseInt(t.color.slice(1,3),16)*.1,{W,HEM,PIT,NY,NX,FRONT,BACK,RIB,TH,ROW}=TEE
+ // the grid with two rows of made-up points around it, each continuing the cloth beside it in a straight line
+ const at_=new Map(),key=(i,j)=>i*100+j+1000;for(let i=0;i<SI;i++)for(let j=0;j<SJ;j++)if(t.ix[i][j]>=0)at_.set(key(i,j),new Map([[t.ix[i][j],1]]))
+ for(let pass=0;pass<3;pass++){const more=[];for(let i=-2;i<SI+2;i++)for(let j=-2;j<SJ+2;j++){if(at_.has(key(i,j)))continue
+   const from=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>at_.has(key(i+a,j+b))&&at_.has(key(i+2*a,j+2*b)));if(!from.length)continue
+   const m=new Map(),plus=(o,k)=>{for(const [q,w] of o)m.set(q,(m.get(q)||0)+w*k)};for(const [a,b] of from){plus(at_.get(key(i+a,j+b)),2/from.length);plus(at_.get(key(i+2*a,j+2*b)),-1/from.length)}more.push([key(i,j),m])}
+  for(const [k,m] of more)at_.set(k,m)}
+ const bell_=(u,s)=>Math.exp(-u*u/(s*s))
+ // soft folds: from the armpits across the chest, down the belly, across the sleeves
+ const fold=(x,y)=>{const a=Math.abs(x),s=x<0?1.7:0,u=clamp((a-W+35)/70,0,1),k=u*u*(3-2*u);return k*2*Math.sin(.11*(y+.55*a)+s+seed)+(1-k)*(2.9*bell_(a-125,62)*bell_(y-48,72)*Math.sin(.085*(y*.75+a)+s+seed)+2.4*Math.min(1,Math.max(0,(70-y)/160))*Math.sin(.052*x+.012*y+.7*Math.sin(.017*y+seed)+seed)+1*Math.sin(.03*x-.045*y+2*seed))}
+ const edge=(x,y)=>{const a=Math.abs(x),c=TEE.cuff,ux=c[1][0]-c[0][0],uy=c[1][1]-c[0][1],l=Math.hypot(ux,uy);return Math.min(a<=W?Math.min(W-a+Math.max(0,y-PIT),y-HEM):Math.min(y-TEE.low(a),((c[0][0]-a)*uy+(y-c[0][1])*ux)/l),a>NX?TEE.top(a)-y:99)}
+ const thick=(x,y)=>{const u=clamp(edge(x,y)/7,0,1);return TH*Math.sqrt(u*(2-u))}
+ const face=s=>(x,y)=>fold(x,y)+s*thick(x,y)
+ const parts=[],ids_=new Map(),rest=[],STEP=13
+ const node=(a,b)=>{const k=a*1000+b;if(!ids_.has(k)){ids_.set(k,rest.length);rest.push([a,b]);nodes.add(a*STEP,b*STEP,1,fold)}return ids_.get(k)}      // an even net of points over the shirt: on it the layers are kept apart
+ const piece=(color,mat)=>{const P_={color,mat,nq:[],nw:[],ref:[],rw:[],at:[0],q:[],w:[],wu:[],wv:[],o:[],gx:[],gy:[],s:[],uv:[],i:[],n:0};parts.push(P_)
+  P_.add=(x,y,s,off)=>{const u=x/SX_+11.5,v=y/SX_+8,j=Math.round(u),i=Math.round(v),b=f=>[[.5*(.5-f)**2,.75-f*f,.5*(.5+f)**2],[(f-.5)/SX_,-2*f/SX_,(.5+f)/SX_]],[wu,du]=b(u-j),[wv,dv]=b(v-i),m=new Map()
+   for(let a=0;a<3;a++)for(let c=0;c<3;c++)for(const [q,w] of at_.get(key(i+a-1,j+c-1))){const r=m.get(q)||[0,0,0];r[0]+=w*wv[a]*wu[c];r[1]+=w*wv[a]*du[c];r[2]+=w*dv[a]*wu[c];m.set(q,r)}
+   for(const [q,r] of m){P_.q.push(q);P_.w.push(r[0]);P_.wu.push(r[1]);P_.wv.push(r[2])}P_.at.push(P_.q.length)
+   const e=.4,g=(p,q)=>clamp((p-q)/(2*e),-1.3,1.3);P_.o.push(off(x,y));P_.gx.push(g(off(x+e,y),off(x-e,y)));P_.gy.push(g(off(x,y+e),off(x,y-e)));P_.s.push(s);P_.uv.push(x,y);if(P_!==nodes){const a=Math.floor(x/STEP),b=Math.floor(y/STEP),u=x/STEP-a,v=y/STEP-b;P_.nq.push(node(a,b),node(a+1,b),node(a,b+1),node(a+1,b+1));P_.nw.push((1-u)*(1-v),u*(1-v),(1-u)*v,u*v)}return P_.n++}
+  return P_}
+ const nodes=piece('','');parts.pop()
+ const main=piece(t.color,'cotton'),trim=piece(t.trim,'cotton'),dark=piece(tint(t.color,.74),'cotton');dark.late=[]
+ // the two sides of the shirt, row by row
+ const right=[0,.15,.31,.59,.81,.95,1].map(s=>s*NX),out=[73,84,95,106,117,128,139,149,158,163,W],XS=[...right,...out],cols=[...XS.slice(1).reverse().map(x=>-x),...XS]
+ const rows=[HEM,HEM+1.5,HEM+5,...Array.from({length:21},(_,k)=>PIT-ROW*(20-k)),80,95,110],warp=8,first=rows.indexOf(PIT),stripe=star?[]:[14,16,18].map(k=>rows.indexOf(PIT-ROW*(20-k)))
+ for(const s of [1,-1]){
+  const f=face(s),neck=x=>Math.abs(x)<NX?NY-(s>0?FRONT:BACK)*Math.sqrt(1-(x/NX)**2):TEE.top(x),ids=new Map()
+  const p=(r,c)=>{const x=cols[c],y0=rows[Math.min(r,rows.length-1)];return r<rows.length?[x*(1-.02*Math.sin(Math.PI*clamp((y0-HEM)/(PIT-HEM),0,1))),y0]:[x,y0+(neck(x)-y0)*(r-rows.length+1)/warp]}
+  const v=(P_,x,y)=>{const k=(P_===trim?2**32:0)+(Math.round(x*32)+16384)*32768+Math.round(y*32)+16384;if(!ids.has(k))ids.set(k,P_.add(x,y,s,f));return ids.get(k)}
+  const face_=[],one=(P_,...e)=>{const i=e.map(q=>v(P_,...q));P_.i.push(...(s>0?i:[i[0],i[2],i[1]]));face_.push([P_,i,e])}
+  const St=TEE.star,far=(p,k)=>(p[0]-St.at[0])*St.tips[k][0]+(p[1]-St.at[1])*St.tips[k][1]-St.r*Math.cos(.4*Math.PI)
+  const split=(T,k)=>{const d=T.map(p=>far(p,k)),m=[0,1,2].map(e=>{const a=T[e],b=T[(e+1)%3],da=d[e],db=d[(e+1)%3];if(da*db>=0||Math.min(Math.abs(da),Math.abs(db))<.02)return null;const u=da/(da-db),c=[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u];return hyp(c[0]-St.at[0],c[1]-St.at[1])<St.r+1?c:null}),n=m.filter(q=>q).length
+   if(!n)return [T];if(n===1){const e=m.findIndex(q=>q),a=T[e],b=T[(e+1)%3],c=T[(e+2)%3];return [[a,m[e],c],[m[e],b,c]]}
+   const e=m.findIndex((q,e)=>q&&m[(e+1)%3]),a=T[e],b=T[(e+1)%3],c=T[(e+2)%3],p=m[e],q=m[(e+1)%3];return [[p,b,q],[a,p,q],[a,q,c]]}
+  const tri=(P_,a,b,c)=>{if(!star||P_!==main||![a,b,c].some(p=>hyp(p[0]-St.at[0],p[1]-St.at[1])<St.r+14)){one(P_,a,b,c);return}
+   let L=[[a,b,c]];for(let k=0;k<5;k++)L=L.flatMap(T=>split(T,k));for(const T of L){const m=[0,1].map(q=>(T[0][q]+T[1][q]+T[2][q])/3);one([0,1,2,3,4].filter(k=>far(m,k)<0).length>=4?trim:main,...T)}}
+  const quad=(P_,a,b,c,d)=>{tri(P_,a,b,c);tri(P_,a,c,d)}
+  for(let r=0;r<rows.length-1+warp;r++)for(let c=0;c<cols.length-1;c++)quad(stripe.includes(r)?trim:main,p(r,c),p(r,c+1),p(r+1,c+1),p(r+1,c))
+  const S_=[0,.11,.22,.34,.46,.58,.7,.8,.88,.955,.99,1]
+  for(const d of [1,-1]){const g=(r,k)=>{const [x,y]=p(r,d>0?cols.length-1:0),u=(y-PIT)/(TEE.top(W)-PIT),a=Math.abs(x),e=[0,1].map(q=>TEE.cuff[0][q]+(TEE.cuff[1][q]-TEE.cuff[0][q])*u);return [d*(a+(e[0]-a)*S_[k]),y+(e[1]-y)*S_[k]]}
+   for(let r=first;r<rows.length-1+warp;r++)for(let k=0;k<S_.length-1;k++){const q=[g(r,k),g(r,k+1),g(r+1,k+1),g(r+1,k)];quad(k>=8?trim:main,...(d>0?q:[q[1],q[0],q[3],q[2]]))}}
+  // the inside of the back, seen through the neck: the same net as the back itself; a small label is a patch of it
+  if(s<0)for(let r=rows.length-1,R=r+warp;r<R;r++)for(let c=0;c<cols.length-1;c++){if(Math.max(Math.abs(cols[c]),Math.abs(cols[c+1]))>NX+.1)continue;const P_=r===R-2&&Math.abs(cols[c]+cols[c+1])<12?trim:dark,i=[p(r,c),p(r,c+1),p(r+1,c+1),p(r+1,c)].map(q=>P_.add(...q,1,fold));P_.i.push(i[0],i[1],i[2],i[0],i[2],i[3])}
+  // seams: a narrow darker line along a path, lying in the mesh's own triangles
+  const on=(x,y)=>{for(const [P_,i,[a,b,c]] of face_){if(x<Math.min(a[0],b[0],c[0])-.01||x>Math.max(a[0],b[0],c[0])+.01||y<Math.min(a[1],b[1],c[1])-.01||y>Math.max(a[1],b[1],c[1])+.01)continue
+    const w=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]),v=((x-a[0])*(c[1]-a[1])-(c[0]-a[0])*(y-a[1]))/w,q=((b[0]-a[0])*(y-a[1])-(x-a[0])*(b[1]-a[1]))/w;if(v>-1e-3&&q>-1e-3&&v+q<1.001)return [i.flatMap(k=>[P_===main?0:1,k]),[1-v-q,v,q]]}return null}
+  const line=(pts,w,dash)=>{for(let k=1;k<pts.length;k++){const [a,b]=[pts[k-1],pts[k]],l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(l/(dash||11))),nx=-(b[1]-a[1])/l*w/2,ny=(b[0]-a[0])/l*w/2
+    for(let q=0;q<n;q++){const e=[q/n,(q+(dash?.62:1))/n].map(u=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]);const i=[[e[0],-1],[e[1],-1],[e[1],1],[e[0],1]].map(([o,z])=>on(o[0]+nx*z,o[1]+ny*z));if(!i.includes(null)){const o=dark.ref.length/6;for(const r of i){dark.ref.push(...r[0]);dark.rw.push(...r[1])}dark.late.push(o,o+1,o+2,o,o+2,o+3)}}}}
+  line([[-162,HEM+15],[162,HEM+15]],1.5,8);line([[-162,HEM+18.5],[162,HEM+18.5]],1.5,8)
+  for(const d of [1,-1]){line(Array.from({length:12},(_,k)=>{const u=k/11;return [d*(W-9*Math.sin(Math.PI*Math.min(1,u*1.1))),PIT+4+(TEE.top(W-6)-PIT-7)*u]}),2.2)
+   line([0,1].map(k=>{const a=TEE.cuff[k],b=[W,k?TEE.top(W):PIT],u=.855;return [d*(b[0]+(a[0]-b[0])*u),b[1]+(a[1]-b[1])*u+(k?-3:3)]}),1.5,8)}
  }
- const o=new Float32Array(3*t.fine.src.length);t.fine.src.forEach((a,k)=>{let x=0,y=0,z=0;for(const [i,w] of a){const q=3*(t.a+i);x+=X[q]*w;y+=X[q+1]*w;z+=X[q+2]*w}o[3*k]=x;o[3*k+1]=y;o[3*k+2]=Math.max(z,1.5)});return {p:o,n:P3.normals(o,t.fine.I[0].concat(t.fine.I[1]))}
+ // the collar: a band round the neck in the cloth's own surface; its ribs and roundness are only in the shading
+ for(const [s,depth,base] of [[1,FRONT,1],[-1,BACK,-1],[1,BACK,0]]){
+  const N=base===1?120:64,B=4,pt=(k,b)=>{const u=Math.PI*k/N,q=1-b/B*1.06+.03;return [-Math.cos(u)*(NX-RIB+RIB*q),NY-Math.sin(u)*(depth-RIB+RIB*q)]},ids=[]
+  for(let k=0;k<=N;k++)for(let b=0;b<=B;b++){const [x,y]=pt(k,b),z=Math.sin(Math.PI*b/B),end=Math.min(1,Math.sin(Math.PI*k/N)*4+.25),tilt=[0,-.8,0,.8][k%4]*z,lift=base?s*(TH*end+.3):.3
+   const i=trim.add(x,y,s,(x,y)=>fold(x,y));trim.o[i]+=lift;const du=[Math.sin(Math.PI*k/N),-Math.cos(Math.PI*k/N)],dn=[-Math.cos(Math.PI*k/N),-Math.sin(Math.PI*k/N)],tb=s*Math.cos(Math.PI*b/B)*-.75;trim.gx[i]+=dn[0]*tb+du[0]*tilt*s;trim.gy[i]+=dn[1]*tb+du[1]*tilt*s;ids.push(i)}
+  for(let k=0;k<N;k++)for(let b=0;b<B;b++){const a=k*(B+1)+b;trim.i.push(a+ids[0],a+1+ids[0],a+B+2+ids[0],a+ids[0],a+B+2+ids[0],a+B+1+ids[0])}
+ }
+ for(const k of dark.late)dark.i.push(dark.n+k)
+ for(let k=0;k<dark.ref.length;k+=6){let x=0,y=0;for(let e=0;e<3;e++){const u=parts[dark.ref[k+2*e]].uv,i=dark.ref[k+2*e+1],w=dark.rw[k/2+e];x+=u[2*i]*w;y+=u[2*i+1]*w}dark.uv.push(x,y)}
+ for(const P_ of [...parts,nodes]){for(const k of ['at','q','nq','ref'])P_[k]=Int32Array.from(P_[k]);for(const k of ['w','wu','wv','o','gx','gy','s','nw','rw'])P_[k]=Float32Array.from(P_[k]);const n=P_.n+P_.ref.length/6;P_.p=new Float32Array(3*n);P_.d=new Float32Array(3*n)}
+ const n=nodes.n,near=new Int32Array(4*n);rest.forEach(([a,b],k)=>[[1,0],[0,1],[-1,0],[0,-1]].forEach(([c,d],e)=>{near[4*k+e]=ids_.get((a+c)*1000+b+d)??-1}))
+ Object.assign(nodes,{a:Int16Array.from(rest,r=>r[0]),b:Int16Array.from(rest,r=>r[1]),near,up:new Float32Array(n),raw:new Float32Array(n),nz:new Float32Array(n),pair:new Int16Array(n*n),PA:new Int16Array(LAYERS),PB:new Int16Array(LAYERS),gap:new Float32Array(LAYERS),need:new Float32Array(LAYERS),root:new Int32Array(LAYERS),sum:new Float32Array(LAYERS),side:new Int8Array(LAYERS),flip:new Int8Array(LAYERS),old:new Int8Array(LAYERS),np:0,la:[],lb:[],next:new Int32Array(n)})
+ parts.nodes=nodes;return parts
+}
+const LAYERS=16000,TILES=new Int32Array(64*64)
+/** Where the shirt is folded over itself its layers are drawn apart: whichever lies on top over a whole patch is lifted clear of the one below. Fills nodes.up. */
+function layers(t,N){
+ const {n,a,b,near,up,raw,nz,pair,PA,PB,gap,need,root,sum,side,old,flip,next}=N,G=5.4,R_=11,p=N.p,d=N.d
+ up.fill(0);carried(t,N,null);let x0=1e9,y0=1e9;for(let k=0;k<n;k++){if(p[3*k]<x0)x0=p[3*k];if(p[3*k+1]<y0)y0=p[3*k+1]}
+ TILES.fill(-1);let np=0
+ for(let i=0;i<n;i++){
+  const x=p[3*i],y=p[3*i+1],z=p[3*i+2],u=Math.floor((x-x0)/R_),v=Math.floor((y-y0)/R_),flat=nz[i]
+  if(Math.abs(flat)>.3){const sx=-d[3*i]/flat,sy=-d[3*i+1]/flat
+   for(let e=-1;e<=1;e++)for(let f=-1;f<=1;f++)for(let j=TILES[((v+f)&63)*64+((u+e)&63)];j>=0;j=next[j]){
+    const dx=x-p[3*j],dy=y-p[3*j+1];if(dx*dx+dy*dy>R_*R_)continue
+    const far=Math.max(Math.abs(a[i]-a[j]),Math.abs(b[i]-b[j]));if(far<3||np>=LAYERS)continue
+    const o=nz[j],h=z-p[3*j+2]-.5*((sx-d[3*j]/o)*dx+(sy-d[3*j+1]/o)*dy);if(h>24||h<-24)continue
+    PA[np]=i;PB[np]=j;gap[np]=h;need[np]=G*(far<4?.6:1)/Math.max(.55,Math.min(Math.abs(flat),Math.abs(o)));const w=pair[i*n+j];old[np]=w>0?side[w-1]:0;np++}
+   const c=(v&63)*64+(u&63);next[i]=TILES[c];TILES[c]=i}
+ }
+ // pairs that continue each other in the cloth form a patch, and a patch has one side on top
+ for(let k=0;k<N.np;k++)pair[N.la[k]*n+N.lb[k]]=pair[N.lb[k]*n+N.la[k]]=0
+ for(let k=0;k<np;k++){pair[PA[k]*n+PB[k]]=k+1;pair[PB[k]*n+PA[k]]=-k-1;root[k]=k;flip[k]=1;sum[k]=0}
+ N.np=np;N.la=PA.slice(0,np);N.lb=PB.slice(0,np)
+ let turned=1;const top=k=>{turned=1;while(root[k]!==k){const r=root[k];if(root[r]!==r){flip[k]*=flip[r];root[k]=root[r]}turned*=flip[k];k=root[k]}return k}      // turned: -1 where the pair is noted the other way round than its patch
+ const join=(k,i,j)=>{const w=pair[i*n+j];if(!w)return;const u=top(k),a=turned,v=top(Math.abs(w)-1),b=turned;if(u!==v){root[u]=v;flip[u]=a*b*(w>0?1:-1)}}
+ for(let k=0;k<np;k++){const i=PA[k],j=PB[k];for(let e=0;e<4;e++){const g=near[4*i+e],h=near[4*j+e];if(g>=0)join(k,g,j);if(h>=0)join(k,i,h);if(e<2&&g>=0)for(let f=0;f<4;f++){const q=near[4*j+f];if(q>=0)join(k,g,q)}}}
+ for(let k=0;k<np;k++){const r=top(k);sum[r]+=turned*(clamp(gap[k],-9,9)+3*old[k])}
+ for(let k=0;k<np;k++){const r=top(k);side[k]=sum[r]*turned<0?-1:1}
+ for(let it=0,on=np>0;it<12&&on;it++){on=false
+  for(let k=0;k<np;k++){const s=side[k],i=s>0?PA[k]:PB[k],j=s>0?PB[k]:PA[k],w=up[j]+need[k]-s*gap[k];if(w>up[i]+.05){up[i]=Math.min(w,45);on=true}}
+  for(let k=0;k<n;k++){let m=up[k];for(let e=0;e<4;e++){const j=near[4*k+e];if(j>=0&&up[j]-4>m)m=up[j]-4}up[k]=m}
+ }
+ for(let k=0;k<n;k++)up[k]+=p[3*k+2]-raw[k]
+}
+/** Where one piece of the shirt is now: its points and their directions. up: how far the nodes are lifted (none for the nodes themselves). */
+function carried(t,P_,up){
+ const {at,q,w,wu,wv,o,gx,gy,s,p,d,nq,nw}=P_,a0=3*t.a,hems=bags.filter(b=>b.s<.02&&t.hi[0]>b.c[0]-BR-40&&t.lo[0]<b.c[0]+BR+40&&t.hi[1]>b.c[1]-BR-40&&t.lo[1]<b.c[1]+BR+40),books=things.filter(b=>b.kind==='book'&&b.hi[2]<20&&b.hi[0]>t.lo[0]&&b.lo[0]<t.hi[0]&&b.hi[1]>t.lo[1]&&b.lo[1]<t.hi[1]).map(b=>[b.c,qrot(b.q,[1,0,0]),qrot(b.q,[0,1,0]),b.hi[2]])
+ for(let k=0;k<P_.n;k++){
+  let x=0,y=0,z=0,ux=0,uy=0,uz=0,vx=0,vy=0,vz=0
+  for(let e=at[k];e<at[k+1];e++){const i=a0+3*q[e],X0=X[i],X1=X[i+1],X2=X[i+2],a=w[e],b=wu[e],c=wv[e];x+=X0*a;y+=X1*a;z+=X2*a;ux+=X0*b;uy+=X1*b;uz+=X2*b;vx+=X0*c;vy+=X1*c;vz+=X2*c}
+  let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.sqrt(nx*nx+ny*ny+nz*nz);if(l<1e-4){nx=ny=0;nz=l=1}nx/=l;ny/=l;nz/=l
+  let under=x>RUG.x0-4&&x<RUG.x1+4&&y>RUG.y0-4&&y<RUG.y1+4?RUG.h:0;for(const b of hems){const e=(hyp(x-b.c[0],y-b.c[1])-BR)/16;if(e>-1&&e<1)under=Math.max(under,11*Math.sqrt(1-e*e))}      // the thick hem of a bag
+  for(const [c,u,v,h] of books){const e=x-c[0],f=y-c[1],g=Math.max(Math.abs(e*u[0]+f*u[1])-100,Math.abs(e*v[0]+f*v[1])-77);if(g<14)under=Math.max(under,h*(1-Math.max(0,g)/14))}      // a book lying flat
+  const g=o[k];p[3*k]=x+nx*g;p[3*k+1]=y+ny*g;z+=nz*g
+  if(up){const e=4*k;p[3*k+2]=Math.max(z+up[nq[e]]*nw[e]+up[nq[e+1]]*nw[e+1]+up[nq[e+2]]*nw[e+2]+up[nq[e+3]]*nw[e+3],under+1)}
+  else{P_.raw[k]=z;P_.nz[k]=nz;p[3*k+2]=Math.max(z,under+3.2);d[3*k]=nx;d[3*k+1]=ny;d[3*k+2]=nz;continue}
+  let dx=nx-gx[k]*ux-gy[k]*vx,dy=ny-gx[k]*uy-gy[k]*vy,dz=nz-gx[k]*uz-gy[k]*vz;l=(Math.sqrt(dx*dx+dy*dy+dz*dz)||1)*s[k];d[3*k]=dx/l;d[3*k+1]=dy/l;d[3*k+2]=dz/l
+ }
+}
+/** The whole shirt as it lies now: per piece its points and directions. */
+function teeNow(t){
+ const T=t.tee,N=T.nodes;layers(t,N);for(const c of T)carried(t,c,N.up)
+ for(const c of T){const {ref,rw,p,d}=c;for(let k=0,o=3*c.n;k<ref.length;k+=6,o+=3){let l=0;for(let q=0;q<3;q++){let x=0,y=0;for(let e=0;e<3;e++){const P_=T[ref[k+2*e]],i=3*ref[k+2*e+1]+q,w=rw[k/2+e];x+=P_.p[i]*w;y+=P_.d[i]*w}p[o+q]=x+y*.3;d[o+q]=y;l+=y*y}l=Math.sqrt(l)||1;for(let q=0;q<3;q++)d[o+q]/=l}}
+ return T.map(c=>({p:c.p,n:c.d}))
 }
 const tint=(c,k)=>'#'+[1,3,5].map(j=>Math.round(clamp(parseInt(c.slice(j,j+2),16)*k,0,255)).toString(16).padStart(2,'0')).join('')
 function build(t){
+ if(!live){look.things.set(t,{o:[],kind:'none',key:NaN});return}
  const o=[],q=(g,c,x={})=>o.push(put(g,{color:c,shine:.05,...x}));let kind='rigid'
- if(t.kind==='sock'){kind='sock';const m=sockRings(t);SOCKI.forEach((i,k)=>q({...m,i},k?t.trim:t.color,{dynamic:true,shine:0,grain:[.5,.5,.5]}))}
- else if(t.kind==='shirt'){kind='shirt';const m=shirtMesh(t);t.fine.I.forEach((i,k)=>q({...m,i},k?t.trim:t.color,{dynamic:true,shine:0,grain:[.35,.35,.35]}))}
- else if(t.kind==='block'){q(roundBox([-14,-14,-14],[14,14,14],2.6,3),t.color,{shine:.2});const f=[];for(let k=0;k<3;k++)for(const s of [-1,1]){const lo=[-6,-6,-6],hi=[6,6,6];lo[k]=s>0?13.9:-14.25;hi[k]=s>0?14.25:-13.9;f.push(box(lo,hi))}q(merge(f),tint(t.color,1.28),{cast:false})}
- else if(t.kind==='car'){const z=-1.8;q(merge([roundBox([-35,-13,z-6],[35,13,z+7],5,3),roundBox([-19,-11.5,z+4],[14,11.5,z+17],5,3)]),t.color,{shine:.35});q(merge([roundBox([-17,-12,z+7],[12,12,z+14],3,2),roundBox([-19.6,-9,z+7],[14.6,9,z+14],3,2)]),'#bcd6e0',{shine:.5});q(merge([[-21,1],[-21,-1],[21,1],[21,-1]].map(([x,s])=>cylinder([x,s*9,z],[x,s*14.2,z],7.6,18))),'#26292c');q(merge([[-21,1],[-21,-1],[21,1],[21,-1]].map(([x,s])=>cylinder([x,s*14,z],[x,s*14.8,z],3.6,12))),'#e8e6df',{cast:false})}
- else if(t.kind==='ball'){q(cushion([0,0,0],[15,15,15],1,1,12),t.color,{shine:.4});q(merge([ring([0,0,0],14.6,1.5,[0,0,1],30),ring([0,0,0],14.6,1.5,[1,0,0],30)]),'#fbf6ea',{cast:false})}
- else if(t.kind==='teddy'){
-  const m=[0,1,2].map(k=>BEAR.reduce((s,b)=>s+b[k],0)/BEAR.length),at_=(b,s=1,d=[0,0,0])=>cushion([0,1,2].map(k=>b[k]-m[k]+d[k]),(Array.isArray(s)?s:[s,s,s]).map(k=>b[3]*k),1,1,12),fur={shine:0,grain:[.45,.45,.45]},pale=tint(t.color,1.38)
-  q(merge([at_(BEAR[0],[1.06,1.05,.98]),at_(BEAR[1],[1.02,1.05,.95]),at_(BEAR[2],[1.04,.96,.96]),...BEAR.slice(3).map(b=>at_(b,1.06))]),t.color,fur)
-  q(merge([cushion([0-m[0],62-m[1],28-m[2]],[15,12,10],1,1,10),cushion([0-m[0],-8-m[1],20-m[2]],[25,33,17],1,1,10),...[3,4].map(k=>cushion([BEAR[k][0]-m[0],BEAR[k][1]-m[1],8-m[2]],[7.5,7.5,8],1,1,8)),...[10,12].map(k=>cushion([BEAR[k][0]-m[0],BEAR[k][1]-m[1]-13,12-m[2]],[10,8,10],1,1,8))]),pale,fur)
-  q(merge([cushion([-11-m[0],78-m[1],30-m[2]],[3.6,3.6,3.2],1,1,8),cushion([11-m[0],78-m[1],30-m[2]],[3.6,3.6,3.2],1,1,8),cushion([0-m[0],66-m[1],38-m[2]],[5,3.6,3.2],1,1,8)]),'#2a2320',{shine:.5,cast:false})
-  q(merge([cushion([-13-m[0],44-m[1],32-m[2]],[12,8,5],.8,1,8),cushion([13-m[0],44-m[1],32-m[2]],[12,8,5],.8,1,8),cushion([0-m[0],44-m[1],33-m[2]],[5,5,5],1,1,8)]),'#c4473c',{shine:.05})
- }
- else{q(merge([roundBox([-100,-77,-5],[100,77,-3.4],.8,2),roundBox([-100,-77,3.4],[100,77,5],.8,2),box([-100,-77,-5],[-96.5,77,5])]),t.color,{shine:.25});q(box([-97,-74,-3.4],[97,74,3.4]),'#f4efe2');q(merge([cylinder([20,14,4.9],[20,14,5.3],40,26)]),'#e8c15a',{cast:false});q(box([-70,-58,4.9],[74,-44,5.3]),'#f6f0e0',{cast:false})}
+ if(t.kind==='sock'){kind='sock';const m=sockRings(t);SOCKI.forEach((i,k)=>q({...m,uv:SOCKUV,i},k?t.trim:t.color,{dynamic:true,mat:'knit',scale:.8}))}
+ else if(t.kind==='shirt'){kind='shirt';t.tee=cutTee(t);teeNow(t).forEach((g,k)=>{const c=t.tee[k];q({...g,uv:c.uv,i:c.i},c.color,{dynamic:true,mat:c.mat})})}
+ else{const sh=(l,d)=>l.map(([m,g])=>[m,P3.moved(g,move(...d))]),l=t.kind==='block'?DB.blockParts(14,t.color):t.kind==='car'?sh(DB.carParts(35,14.4,24.6,t.color,{wheel:7.6}),[0,0,-9.4]):t.kind==='ball'?DB.ballParts(15,[t.color,'#fbf6ea'])
+   :t.kind==='teddy'?sh(DB.bearParts(t.color,{cell:5}),[0,1,2].map(k=>-BEAR.reduce((s,b)=>s+b[k],0)/BEAR.length)):sh(DB.bookParts({w:200,h:154,t:10,color:t.color,mark:'star',ink:'#e8c15a'}),[0,0,-5]);o.push(...DB.putParts(l))}
  look.things.set(t,{o,kind,key:NaN})
 }
 function forget(){for(const {o} of look.things.values())for(const x of o){const i=scene.objects.indexOf(x);if(i>=0)scene.objects.splice(i,1);if(live){const m=x.mesh;for(const b of [m.pb,m.nb,m.ub,m.ib])if(b)gl.deleteBuffer(b);gl.deleteVertexArray(m.vao)}}look.things.clear();for(const t of things)build(t)}
@@ -904,18 +1015,18 @@ function drawThings_(){
   const hot=t===look.hot||t===S.first?.22:0;for(const o of l.o)o.glow=hot
   const e=3*(t.a+t.n-1),key=X[3*t.a]+X[3*t.a+1]*3.1+X[3*t.a+2]*7.3+X[e]*1.7+X[e+1]*5.3+X[e+2]*9.1;if(key===l.key)continue      // it has not moved since the last picture
   l.key=key
-  if(l.kind==='rigid'){const m=qmat(t.q,t.c);for(const o of l.o)o.model=m}else{const g=l.kind==='sock'?sockRings(t):shirtMesh(t);for(const o of l.o)refresh(o.mesh,g)}
+  if(l.kind==='rigid'){const m=qmat(t.q,t.c);for(const o of l.o)o.model=m}else if(l.kind==='shirt'){const g=teeNow(t);l.o.forEach((o,k)=>refresh(o.mesh,g[k]))}else{const g=sockRings(t);for(const o of l.o)refresh(o.mesh,g)}
  }
 }
 // ---- the parts added to the robot: the tipping tray, its handle, the clip and its cord. None of them has been built.
 function buildTools(){
  const T='#d9ddd6',DARK='#2b2f33',OR='#ff6a00',g=(a,h)=>({p:a,i:h})
  const side=(x)=>{const P_=[],w=2;for(const u of [x,x+w])P_.push(u,0,0,u,104,0,u,104,18,u,62,18,u,46,28,u,0,28);const I=[];for(const o of [0,6])I.push(o,o+1,o+2,o,o+2,o+3,o,o+3,o+4,o,o+4,o+5);for(let k=0;k<6;k++){const n=(k+1)%6;I.push(k,n,n+6,k,n+6,k+6)}return g(P_,I)}
- tray.parts.push(put(merge([box([-58,0,0],[53,104,2]),box([-58,102,2],[53,104,18]),side(51),side(-58)]),{color:T,shine:.25}));tray.parts.push(put(merge([cylinder([-60,0,0],[55,0,0],2.6,10),box([53,81,5],[57,91,15])]),{color:DARK,shine:.2}))
- look.gate=put(box([-56,-2,-26],[51,0,0]),{color:'#f0b48a',shine:.2});look.handle=put(merge([tube([[0,0,0],[0,0,42]],2.4,8),cylinder([-7,0,43],[7,0,43],4.6,12)]),{color:OR,shine:.25})
- look.fixed=put(merge([box([-60,-55,57],[55,-51,60]),cylinder([62,-20,62],[62,-20,92],2.6,10),cylinder([62,-20,62],[62,-20,66],8,12),roundBox([94,-6,10],[104,6,20],2,2)]),{color:DARK,shine:.2})
- look.clip=put(merge([roundBox([-11,-7,-5],[13,7,-1],1.5,2),roundBox([-11,-7,1],[13,7,5],1.5,2),cylinder([-7,-8,0],[-7,8,0],3.4,10)]),{color:OR,shine:.25})
- look.cord=put(tube(Array.from({length:13},(_,k)=>[k*10,0,0]),1.6,6),{color:'#e9e4d6',dynamic:true,shine:.05})
+ tray.parts.push(put(merge([box([-58,0,0],[53,104,2]),box([-58,102,2],[53,104,18]),side(51),side(-58)]),{color:T,mat:'plastic'}));tray.parts.push(put(merge([cylinder([-60,0,0],[55,0,0],2.6,10),box([53,81,5],[57,91,15])]),{color:DARK,mat:'plastic'}))
+ look.gate=put(box([-56,-2,-26],[51,0,0]),{color:'#f0b48a',shine:.2});look.handle=put(merge([tube([[0,0,0],[0,0,42]],2.4,8),cylinder([-7,0,43],[7,0,43],4.6,12)]),{color:OR,mat:'plastic'})
+ look.fixed=put(merge([box([-60,-55,57],[55,-51,60]),cylinder([62,-20,62],[62,-20,92],2.6,10),cylinder([62,-20,62],[62,-20,66],8,12),roundBox([94,-6,10],[104,6,20],2,2)]),{color:DARK,mat:'plastic'})
+ look.clip=put(merge([roundBox([-11,-7,-5],[13,7,-1],1.5,2),roundBox([-11,-7,1],[13,7,5],1.5,2),cylinder([-7,-8,0],[-7,8,0],3.4,14),...[2,5,8].map(x=>box([x,-7.4,-5.6],[x+1.4,7.4,-4.8])),...[2,5,8].map(x=>box([x,-7.4,4.8],[x+1.4,7.4,5.6]))]),{color:OR,mat:'plastic'})
+ look.cord=put(tube(Array.from({length:13},(_,k)=>[k*10,0,0]),1.6,6),{color:'#e9e4d6',dynamic:true,mat:'cotton'})
 }
 function drawTools(){
  const b=P3.robotBase(),m=mul(mul(b,move(...HINGE)),turnX(tray.tip));for(const o of tray.parts)o.model=m
@@ -932,7 +1043,7 @@ function drawTools(){
 }
 
 // ---- the page
-const VIEWS={Room:{az:-84,el:33,dist:4900,at:[40,-150,120]},'Under the bed':{az:-82,el:7,dist:2500,at:[-420,250,130]},'The two bags':{az:-140,el:34,dist:2700,at:[980,0,60]},'Close up':{az:-60,el:24,dist:900,at:[0,0,60]},'From above':{az:-90,el:86,dist:5200,at:[20,-50,0]}}
+const VIEWS={Room:{az:-77,el:28,dist:4550,at:[70,-90,300]},'Under the bed':{az:-82,el:7,dist:2500,at:[-420,250,130]},'The two bags':{az:-140,el:34,dist:2700,at:[980,0,60]},'Close up':{az:-60,el:24,dist:900,at:[0,0,60]},'From above':{az:-90,el:86,dist:5200,at:[20,-50,0]}}
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 function marks(){
  $('#pause').textContent=app.paused?'Play':'Pause';$('#follow').setAttribute('aria-pressed',cam.follow);$('#labels').setAttribute('aria-pressed',scene.showLabels)
@@ -999,7 +1110,7 @@ app.overlay=fg=>{                                          // the trip it has pl
  for(const [c,w] of [['#ffffffb0',5],['#1d6b4a',2.5]]){fg.strokeStyle=c;fg.lineWidth=w;fg.setLineDash([2,8]);fg.lineCap='round';fg.beginPath();pts.forEach((p,k)=>k?fg.lineTo(p[0],p[1]):fg.moveTo(p[0],p[1]));fg.stroke()}
  fg.setLineDash([]);left.forEach((p,k)=>{if(!p.kind)return;const s=P3.project([p.c[0],p.c[1],p.c[2]+30]);if(!s)return;fg.fillStyle='#1d6b4a';fg.beginPath();fg.arc(s[0],s[1]-10,9,0,7);fg.fill();fg.fillStyle='#fff';fg.font='600 12px system-ui';fg.textAlign='center';fg.textBaseline='middle';fg.fillText(k+1,s[0],s[1]-9.5);fg.textAlign='start'})
 }
-room();buildBags();buildTools();newLooks.push(forget)
+if(live)room();buildBags();buildTools();newLooks.push(forget)
 Object.assign(view,VIEWS.Room,{at:VIEWS.Room.at.slice(),min:350,max:9000})
 if(live){mess();page();P3.start()}
 return {S,things,bags,solids,mess,job,halt,shut,report,audit,where,load,tray,clip,cord,X,V,covered,standFor,profile,drops,flood,stands,trips,plan_,physics_,parts}

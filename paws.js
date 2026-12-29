@@ -94,7 +94,7 @@ const flatGap=(x,y)=>{let d=Math.min(690-y,x+1490,boxGap(BENCH,x,y),hyp(x-POT[0]
 
 // ================= the mud =================
 // mud: how thick (mm); dry: 0 wet to 1 dried on; wat: a film of water from the damp pad (mm)
-const CELL=3,GX0=-1500,GY0=-800,NI=1120,NJ=500,NC=NI*NJ,mud=new Float32Array(NC),dry=new Float32Array(NC),wat=new Float32Array(NC),mine=new Uint8Array(NC),SEEN=.004,RHO=.0015    // g per mm3
+const CELL=3,GX0=-1500,GY0=-800,NI=1120,NJ=500,NC=NI*NJ,mud=new Float32Array(NC),dry=new Float32Array(NC),wat=new Float32Array(NC),mine=new Uint8Array(NC),seam=new Uint8Array(NC),SEEN=.004,RHO=.0015    // g per mm3
 let cells=[],prints=[],paintAll=true;const hurt={i0:NI,i1:-1,j0:NJ,j1:-1},soil=(i,j)=>{if(i<hurt.i0)hurt.i0=i;if(i>hurt.i1)hurt.i1=i;if(j<hurt.j0)hurt.j0=j;if(j>hurt.j1)hurt.j1=j}
 const cellAt=(x,y)=>{const i=Math.floor((x-GX0)/CELL),j=Math.floor((y-GY0)/CELL);return i<0||j<0||i>=NI||j>=NJ?-1:j*NI+i}
 const note_=k=>{if(!mine[k]){mine[k]=1;cells.push(k)}}
@@ -104,9 +104,12 @@ const nz=(x,y)=>{const f=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5;retur
 /** One paw comes down. load: how thick the mud is on it; slide: how far it slips as it does. */
 function stamp(x,y,a,size,load,slide=0){
  const c=cs(a),P={x,y,a,cells:[],m0:0},R=52*size+slide,j0=nz(x,y)*40;for(let u=x-R;u<=x+R;u+=CELL)for(let v=y-R;v<=y+R;v+=CELL){
-  const dx=u-x,dy=v-y,X=(c[0]*dx+c[1]*dy)/size,Y=(-c[1]*dx+c[0]*dy)/size;let f=0
+  const dx=u-x,dy=v-y,X=(c[0]*dx+c[1]*dy)/size,Y=(-c[1]*dx+c[0]*dy)/size;let f=0,near=[9,9,9,9,9]
   for(const [px,py,l,w,t] of PAW){const e=cs(t),n=slide?3:1;for(let s=0;s<n;s++){const qx=X-px+s*slide/2/size,qy=Y-py,r=Math.hypot((e[0]*qx+e[1]*qy)/l,(-e[1]*qx+e[0]*qy)/w);if(r<1.12){const h=(r<.8?.75:r<1?1.15:.4)*(s?.55:1);if(h>f)f=h}}}
-  if(!f)continue;const k=cellAt(u,v);if(k<0)continue;const n=nz(u*.11+j0,v*.11),h=load*f*(.45+1.1*n)*(n>.5-load*4?1:.25);if(h<SEEN*.5)continue
+  if(!f)continue;const k=cellAt(u,v);if(k<0)continue
+  // the bare lines between the big pad and the toes: only for the picture
+  if(!slide){PAW.forEach(([px,py,l,w,t],q)=>{if(q>6)return;const e=cs(t),r=Math.hypot((e[0]*(X-px)+e[1]*(Y-py))/l,(-e[1]*(X-px)+e[0]*(Y-py))/w),g=q<3?0:q-2;if(r<near[g])near[g]=r});near.sort((a,b)=>a-b);seam[k]=near[1]<1.75&&near[1]-near[0]<.58?1:0}
+  const n=nz(u*.11+j0,v*.11),h=load*f*(.45+1.1*n)*(n>.5-load*4?1:.25);if(h<SEEN*.5)continue
   mud[k]+=h;dry[k]=0;note_(k);P.cells.push(k);P.m0+=h}
  if(P.cells.length>12){P.cells=[...new Set(P.cells)];prints.push(P)}
 }
@@ -359,53 +362,69 @@ const report=()=>{const [f,r]=mudOn();return {what:st.what,busy:st.busy,ended:st
 // ================= drawing =================
 const hideN=e=>e[1]>680,hideW=e=>e[0]<-1480
 function lathe(x,y,prof,N=30){const P=[],I=[];for(const [r,z] of prof)for(let j=0;j<=N;j++){const t=j/N*2*Math.PI;P.push(x+Math.cos(t)*r,y+Math.sin(t)*r,z)}for(let k=0;k<prof.length-1;k++)for(let j=0;j<N;j++){const a=k*(N+1)+j,b=a+N+1;I.push(a,a+1,b,a+1,b+1,b)}const g={p:P,i:I};g.n=P3.normals(P,I,true);return g}
-const FLOOR='#ddd5c6',RUG='#8fa3a8'
+const FLOOR='#bdb199',RUG='#bfc6bd'
 const hex=c=>[1,3,5].map(k=>parseInt(c.slice(k,k+2),16)),blend=(a,b,t)=>{const p=hex(a),q=hex(b);return '#'+p.map((v,k)=>Math.round(v+(q[k]-v)*t).toString(16).padStart(2,'0')).join('')}
 // mud in six looks (thin, middle, thick; wet or dry) on the floor and on the rug, and water
 const LOOKS=[]
-for(const base of [FLOOR,RUG])for(const wet of [1,0])for(const t of [.38,.68,.95])LOOKS.push({color:blend(base,wet?'#4a2f1c':'#94714c',t),shine:wet&&base===FLOOR?.3:0})
-LOOKS.push({color:blend(FLOOR,'#9fb0b4',.45),shine:.7})
+for(const base of [FLOOR,RUG])for(const wet of [1,0])for(const t of [.38,.68,.95])LOOKS.push({color:blend(base,wet?'#3d2516':'#8a6540',t),mat:base===RUG?'carpet':wet?'gloss':'paper',rough:base===RUG?1:wet?.32:.97})
+LOOKS.push({color:blend(FLOOR,'#8f9a96',.5),mat:'glass',rough:.08})
+const EASTX=2140
 function room(){
- const W=2500,north={cast:false,hide:hideN},west={cast:false,hide:hideW},s0=seed;seed=9
- {const tones=[FLOOR,blend(FLOOR,'#cfc4b1',.35),blend(FLOOR,'#efe9dd',.35)],G=tones.map(()=>[]);for(let i=-4;i<7;i++)for(let j=-7;j<2;j++)G[Math.floor(rnd()*3)].push(box([i*400-300+1.5,j*400-110+1.5,-9],[(i+1)*400-300-1.5,Math.min(690,(j+1)*400-110-1.5),0]));G.forEach((l,k)=>put(merge(l),{color:tones[k],grain:[.01,.01,.01],cast:false,shine:.16}));put(box([-1500,-2900,-12],[2500,690,-1.6]),{color:'#b3a996',cast:false,shine:0})}
- put(box([-1500,690,0],[2500,706,W]),{...north,color:'#dfe5da',shine:0});put(box([-1500,676,0],[2500,690,95]),{...north,color:'#f6f2e9'})
- // the garden door in the west wall, with glass, a handle and a doormat outside of the robot's way
- put(box([-1506,-2900,0],[-1490,-480,W]),{...west,color:'#dfe5da',shine:0});put(box([-1506,480,0],[-1490,690,W]),{...west,color:'#dfe5da',shine:0});put(box([-1506,-480,2080],[-1490,480,W]),{...west,color:'#dfe5da',shine:0})
- put(merge([box([-1512,-480,0],[-1484,-430,2080]),box([-1512,430,0],[-1484,480,2080]),box([-1512,-430,2030],[-1484,430,2080]),box([-1506,-430,6],[-1492,430,300]),box([-1506,-430,300],[-1492,-350,2030]),box([-1506,350,300],[-1492,430,2030]),box([-1506,-350,1100],[-1492,350,1160])]),{...west,color:'#5f8068',shine:.2});put(box([-1501,-350,300],[-1498,350,2030]),{...west,color:'#cfe3df',shine:.8,emit:.12});put(merge([cylinder([-1492,390,1010],[-1440,390,1010],9,14),cylinder([-1446,392,1010],[-1446,290,1010],9,14)]),{...west,color:'#c9b27a',shine:.6});put(box([-1512,-430,0],[-1480,430,6]),{color:'#a2875c'})
- // bench with boots under it and coats above
- {const [x0,y0,x1,y1]=BENCH,l=[box([x0,y0,400],[x1,y1,432]),box([x0+6,y0+10,0],[x0+34,y1-6,400]),box([x1-34,y0+10,0],[x1-6,y1-6,400]),box([x0+34,y0+30,110],[x1-34,y1-10,128])];put(merge(l),{color:'#c79a63',grain:[.004,.04,.04],shine:.12});put(cushion([(x0+x1)/2,(y0+y1)/2,445],[310,112,26],.5,.7,18),{color:'#c4684f',grain:[.12,.12,.12],shine:0})
-  const boot=(x,y,c)=>{put(merge([lathe(x,y,[[0,128],[40,128],[42,170],[44,340],[50,372],[44,372],[36,330],[0,330]],20),cushion([x,y-52,158],[42,70,30],.8,.8,12)]),{color:c,shine:.35})};boot(-880,600,'#3f6b56');boot(-770,600,'#3f6b56');boot(-540,604,'#c79a2e');boot(-440,604,'#c79a2e')
-  put(box([-960,672,1500],[-370,690,1580]),{...north,color:'#c79a63',grain:[.004,.04,.04]});for(const [x,c,w,h] of [[-840,'#d8a63a',150,640],[-640,'#5d7387',165,720],[-460,'#a9573f',120,520]])put(cushion([x,640,1540-h/2],[w/2,30,h/2],.6,.7,16),{...north,color:c,grain:[.1,.1,.1],shine:0})}
- // a narrow table on four legs: the robot can walk under it
- {const [x0,y0,x1,y1]=TABLE;put(merge([roundBox([x0,y0,760],[x1,y1,788],6,2),box([x0+22,y0+20,690],[x1-22,y1-14,760]),...tableLegs.map(([x,y])=>cylinder([x,y,0],[x,y,700],20,14))]),{color:'#a97b4b',grain:[.004,.04,.04],shine:.15});put(lathe(920,560,[[0,788],[46,788],[70,850],[60,920],[34,960],[40,985],[0,985]],28),{color:'#5f8f8b',shine:.4});const l=[],f=[];for(let k=0;k<9;k++){const a=k*2.4,r=40+(k*31%60),h=1130+(k*47%110),e=[920+Math.cos(a)*r,560+Math.sin(a)*r*.7,h];l.push(tube([[920,560,970],[920+Math.cos(a)*r*.4,560+Math.sin(a)*r*.3,1060],e],2.6,5));f.push(cushion(e,[20,20,16],1,1,8))}put(merge(l),{color:'#5c8a55'});put(merge(f),{color:'#e9b44c',shine:0});put(roundBox([1130,500,788],[1290,610,812],5,2),{color:'#e7dcc6'});put(P3.ring([1080,686,1420],230,16,[0,1,0],48),{...north,color:'#c79a63'});put(cylinder([1080,689,1420],[1080,682,1420],224,48),{...north,color:'#c9d8dc',shine:.8})}
- {const [x,y,r]=POT;put(lathe(x,y,[[0,0],[78,0],[r-4,190],[r-12,190],[r-18,170],[0,170]],32),{color:'#c9765a',shine:.1});const l=[];for(let k=0;k<13;k++){const a=k*2.4,q=60+(k*37%130),h=420+(k*53%330);l.push(tube([[x,y,165],[x+Math.cos(a)*q*.35,y+Math.sin(a)*q*.3,h*.7],[x+Math.cos(a)*q,Math.min(672,y+Math.sin(a)*q),h]],4,5),cushion([x+Math.cos(a)*q,Math.min(640,y+Math.sin(a)*q),h],[52,40,16],1,1,9))}put(merge(l),{color:'#4f7d52',shine:.12})}
+ const Q=DECOR,H=DECOR_HALL,M=Q.M,s0=seed,UP='#efe4cb',LOW='#7f95a0',WD='#b07f50',hideE=e=>e[0]>EASTX-20;seed=9
+ H.batch(()=>{
+ // stone slabs, 40 cm
+ {const tones=[FLOOR,blend(FLOOR,'#c4b79f',.45),blend(FLOOR,'#efe8d9',.45),blend(FLOOR,'#c9c3b8',.6)],G=tones.map(()=>[]);for(let i=-4;i<7;i++)for(let j=-7;j<2;j++)G[Math.floor(rnd()*4)].push(roundBox([i*400-300+1.5,j*400-110+1.5,-9],[Math.min(EASTX,(i+1)*400-300)-1.5,Math.min(690,(j+1)*400-110)-1.5,0],1.2,2));G.forEach((l,k)=>l.length&&put(merge(l),{color:tones[k],mat:'paint',scale:.8,rough:.5,cast:false}));put(box([-1500,-2900,-12],[EASTX,690,-1.6]),{color:'#a89d88',mat:'concrete',cast:false})}
+ // walls: painted boards below, plaster above
+ Q.wall({from:[EASTX,690],to:[-1500,690],color:UP,hide:hideN,skirt:false,openings:[{a:EASTX-1480,b:EASTX-680,z0:1120,z1:2020}]});Q.wall({from:[-1500,690],to:[-1500,-2900],color:UP,hide:hideW,skirt:false,openings:[{a:250,b:1130,z0:0,z1:2062}]});Q.wall({from:[EASTX,-2900],to:[EASTX,690],color:UP,hide:hideE,skirt:false,openings:[{a:2560,b:3440,z0:0,z1:2062}]})
+ H.boards({at:[-1500,690,0],w:EASTX+1500,color:LOW,hide:hideN});H.boards({at:[-1500,-2900,0],turn:90,w:3590,color:LOW,holes:[[2374,3426]],hide:hideW});H.boards({at:[EASTX,690,0],turn:-90,w:3590,color:LOW,holes:[[64,1116]],hide:hideE})
+ // the garden door, half glass, and what lies behind it
+ Q.piece({at:[-1500,0,0],turn:90,cast:false,hide:hideW},to=>{H.casing(to,880,2062,{sill:5});H.leafParts(to,{w:864,h:2040,color:'#4f7259',top:'glazed',view:'garden',metal:'iron',kick:false,seed:4})})
+ // the way on into the house
+ Q.piece({at:[EASTX,100,0],turn:-90,cast:false,hide:hideE},to=>H.casing(to,880,2062));Q.planks({x0:EASTX,y0:-1300,x1:3500,y1:1500,w:130,color:'#b98d60',dir:'x',seed:3});Q.piece({cast:false,hide:hideE},to=>{to({color:'#dcc9a2',mat:'paint'},box([3500,-1300,0],[3520,1500,2500]),box([EASTX+90,1500,0],[3500,1520,2500]));to(M.trim,box([3486,-1300,0],[3500,1500,92]))});Q.picture({at:[3500,90,1450],turn:-90,w:460,h:560,art:'hills',hide:hideE})
+ // the bench with rubber boots under it, coats, a hat and the dog's lead above
+ {const [x0,y0,x1,y1]=BENCH,cx=(x0+x1)/2;H.bench({at:[cx,(y0+y1)/2,0],w:x1-x0,d:y1-y0,h:432,shelf:128,side:28,color:WD,cushion:'#b9583f',padT:34});for(const [k,x,c,h] of [[0,-900,'#48705a',240],[1,-795,'#48705a',240],[0,-560,'#d9a53a',200],[1,-468,'#d9a53a',200]])H.rubberBoot({at:[x,566,128],turn:-90,len:h===240?235:185,side:k,color:c,look:{h}})
+  const R={at:[-660,677,1590],w:760,hooks:[-.40,-.12,.16,.40],color:WD,hide:hideN};H.coatRack({...R,metal:'iron'});H.coat({at:H.hook(R,0),style:'coat',color:'#66704a',k:.86,seed:3,hide:hideN});H.coat({at:H.hook(R,1),style:'rain',color:'#d9a53a',k:.62,len:480,seed:5,hide:hideN});H.lead({at:H.hook(R,3),color:'#b9583f',len:560,hide:hideN});H.scarf({at:H.hook(R,2),color:'#8f4a3a',stripe:'#efe4cb',len:600,w:86,hide:hideN})}
+ H.shelf({at:[-660,690,1830],w:760,d:190,color:WD,metal:'iron',hide:hideN});Q.basket({at:[-900,592,1830],r:92,h:150,hide:hideN});Q.piece({at:[-600,590,1830],hide:hideN},to=>{const c={color:'#dcc089',mat:'wicker'};to(c,Q.lathe(0,0,[[0,4],[96,4],[168,10],[172,14],[166,16],[98,12],[92,60],[78,92],[40,104],[0,106]],48));to({color:'#5f7f8a',mat:'cotton'},Q.lathe(0,0,[[99,12],[97,14],[95,38],[93,40]],48))});Q.piece({at:[-380,600,1830],hide:hideN},to=>{to({color:'#b9674a',mat:'terracotta'},...[0,1].map(k=>Q.lathe(0,0,[[0,k*26],[38,k*26],[50,k*26+74],[56,k*26+74],[58,k*26+94],[52,k*26+94],[46,k*26+80],[0,k*26+80]],30)))})
+ // a narrow table on four legs: the robot can walk under it. A jug with flowers, a bowl, garden gloves; a window over it
+ {const [x0,y0,x1,y1]=TABLE,V=Q.wood('#9c6d43',Q.Z);Q.piece({},to=>{to(Q.wood('#a97b4b',Q.X),roundBox([x0,y0,760],[x1,y1,788],7,2),roundBox([x0+22,y0+20,690],[x1-22,y0+36,762],3,1),roundBox([x0+22,y1-30,690],[x1-22,y1-14,762],3,1));to(Q.wood('#a97b4b',Q.Y),roundBox([x0+22,y0+20,690],[x0+38,y1-14,762],3,1),roundBox([x1-38,y0+20,690],[x1-22,y1-14,762],3,1));to(V,...tableLegs.map(([x,y])=>Q.taper(x,y,0,762,14,20)));to(M.brass,...[(x0+x1)/2].map(x=>P3.moved(Q.lathe(0,0,[[0,0],[7,0],[6,12],[13,16],[13,23],[8,28],[0,29]],16),mul(move(x,y0+20,726),turnX(90)))));to(Q.wood('#b28454',Q.X),roundBox([(x0+x1)/2-150,y0+16,700],[(x0+x1)/2+150,y0+26,752],3,1))})
+  Q.flowers({at:[900,570,788],h:420,color:'#e9e4d6',c:['#e0a93f','#f3efe2','#7f95a0'],n:14,seed:4});Q.bowl({at:[1240,560,788],r:105,h:60,color:'#7f95a0'});Q.piece({at:[1070,520,788]},to=>{for(const [x,y,a] of [[0,0,18],[34,26,46]]){const T=mul(move(x,y,0),turnZ(a)),p=g=>P3.moved(g,T);to({color:'#c98a4b',mat:'leather',scale:.5},p(cushion([0,0,13],[36,46,12],.6,.8,16)),...[-24,-8,8,24].map((q,k)=>p(tube([[q,30,13],[q*1.15,72+(k%3?10:0),11],[q*1.2,92+(k%3?14:0),7]],9.5,8))),p(tube([[30,-6,13],[56,16,11],[62,40,8]],9.5,8)));to({color:'#efe4cb',mat:'knit'},p(cushion([0,-52,13],[34,22,13],.5,.8,14)))}})}
+ Q.window({at:[1080,690,1120],w:800,h:900,bars:[2,2],view:'garden',curtains:'#dcb55e',closed:.02,drop:-60,hide:hideN});Q.picture({at:[260,690,1560],w:430,h:330,art:'hills',frame:WD,seed:5,hide:hideN});Q.clock({at:[1830,690,1640],r:130,hide:hideN});Q.socket({at:[-1240,690,1250],kind:'switch',hide:hideN});Q.piece({at:[1690,677,1290],cast:false,hide:hideN},to=>{to(Q.wood(WD,Q.X),roundBox([-110,-16,-24],[110,0,24],6,2));for(const x of [-70,0,70])to(M.brass,tube([[x,-14,4],[x,-34,-2],[x,-36,12]],3.4,6));H.keyShape(to,mul(move(-70,-34,-22),mul(turnX(90),turnZ(-86))));H.keyShape(to,mul(move(4,-34,-22),mul(turnX(90),turnZ(-96))),'steel')})
+ {const [x,y,r]=POT;Q.plant({at:[x,y,0],kind:'fig',h:1050,r:r*.95,potH:190,color:'#c0714f',seed:5})}
+ })
  seed=s0
- // the rug, drawn at size 1 and stretched to its size in each start
- look.rug=[put(roundBox([-.5,-.5,0],[.5,.5,7.8],.004,2),{color:RUG,grain:[90,90,.1],shine:0}),...[[.478,.47],[.44,.41]].map(([a,b],k)=>put(merge([box([-a,-b,7],[a,-b+.012,8.05]),box([-a,b-.012,7],[a,b,8.05]),box([-a,-b,7],[-a+.009,b,8.05]),box([a-.009,-b,7],[a,b,8.05])]),{color:k?'#d9b36a':'#f0e8d6',shine:0,cast:false})),put(merge([-1,1].flatMap(s=>Array.from({length:30},(_,k)=>box([s*.5-(s<0?.022:0),-.49+k*.0335,1],[s*.5+(s>0?.022:0),-.482+k*.0335,3])))),{color:'#efe7d6',shine:0,cast:false})]
- look.mud=LOOKS.map(o=>put({p:new Float32Array(12),i:[0,1,2]},{...o,dynamic:true,cast:false}))
+ look.rug=[];look.mud=LOOKS.map(o=>put({p:new Float32Array(12),i:[0,1,2]},{...o,dynamic:true,cast:false}))
 }
-function placeRug(){const m=mul(move((rug.x0+rug.x1)/2,(rug.y0+rug.y1)/2,0),new Float32Array([rug.x1-rug.x0,0,0,0,0,rug.y1-rug.y0,0,0,0,0,1,0,0,0,0,1]));for(const o of look.rug){o.visible=rug.on;o.model=m}}
+/** The rug has another size in each start: it is made new. */
+function placeRug(){DECOR_HALL.drop(look.rug);if(rug.on)look.rug=DECOR.rug({x0:rug.x0,y0:rug.y0,x1:rug.x1,y1:rug.y1,z:rug.z,t:rug.z-1,style:'stripes',c:[RUG,'#7f95a0','#e6ddc6','#b9583f'],fringe:true,cast:false})}
 let painted=0
-/** The film as flat strips: neighbouring squares that look the same become one strip. */
+/** The film as smooth patches: for each of three thicknesses the outline is followed between the cells, so that a paw has round toes and not steps; whole cells next to each other become one strip. */
+const seenAt=new Int32Array(NC);let look_=0;const STEPS_=[SEEN,.02,.055]
 function showMud(){
- const now=performance.now();if(!(paintAll||hurt.i1>=0)||now-painted<110)return;painted=now;paintAll=false;hurt.i0=NI;hurt.i1=-1;hurt.j0=NJ;hurt.j1=-1
- const kind=k=>{const h=mud[k],i=k%NI,cloth=onRug(GX0+(i+.5)*CELL,GY0+((k-i)/NI+.5)*CELL);if(h>=SEEN)return (cloth?6:0)+(dry[k]>.55&&wat[k]<.002?3:0)+(h<.02?0:h<.055?1:2);return wat[k]>.0015&&!cloth?12:-1}
- const P=LOOKS.map(()=>[]),I=LOOKS.map(()=>[]);cells.sort((a,b)=>a-b)
- for(let n=0;n<cells.length;n++){const k=cells[n],q=kind(k);if(q<0)continue;let m=k;while(n+1<cells.length&&cells[n+1]===m+1&&(m+1)%NI&&kind(m+1)===q){m++;n++}
-  const p=P[q],v=p.length/3;if(v>65000)continue;const i=k%NI,j=(k-i)/NI,x0=GX0+i*CELL,x1=x0+(m-k+1)*CELL,y0=GY0+j*CELL,z=q<6?.45:q<12?8.5:.3;p.push(x0,y0,z,x1,y0,z,x1,y0+CELL,z,x0,y0+CELL,z);I[q].push(v,v+1,v+2,v,v+2,v+3)}
+ const now=performance.now();if(!(paintAll||hurt.i1>=0)||now-painted<110)return;painted=now;paintAll=false;hurt.i0=NI;hurt.i1=-1;hurt.j0=NJ;hurt.j1=-1;look_++
+ const P=LOOKS.map(()=>[]),I=LOOKS.map(()=>[]),squares=[];for(const k of cells)if(mud[k]>=SEEN*.4||wat[k]>.0006)for(const q of [k,k-1,k-NI,k-NI-1])if(q>=0&&q%NI<NI-1&&q<NC-NI&&seenAt[q]!==look_){seenAt[q]=look_;squares.push(q)}
+ squares.sort((a,b)=>a-b)
+ /** Draws where f, known at the middles of the cells, is over the limit t. */
+ const layer=(f,t,z,want)=>{let run=null;const val=want===12?k=>f[k]:k=>seam[k]&&f[k]<.12?0:f[k];const flush=()=>{if(!run)return;const p=P[run.q],v=p.length/3;if(v<65000){p.push(run.x0,run.y,run.z,run.x1,run.y,run.z,run.x1,run.y+CELL,run.z,run.x0,run.y+CELL,run.z);I[run.q].push(v,v+1,v+2,v,v+2,v+3)}run=null}
+  for(const k of squares){const a=val(k),b=val(k+1),c=val(k+NI+1),d=val(k+NI),n=(a>=t)+(b>=t)+(c>=t)+(d>=t);if(!n)continue;const i=k%NI,j=(k-i)/NI,x=GX0+(i+.5)*CELL,y=GY0+(j+.5)*CELL,cloth=onRug(x+CELL/2,y+CELL/2);if(want===12&&cloth)continue
+   const q=want===12?12:(cloth?6:0)+(()=>{const e=a>=b&&a>=c&&a>=d?k:b>=c&&b>=d?k+1:c>=d?k+NI+1:k+NI;return dry[e]>.55&&wat[e]<.002?3:0})()+want,zz=(cloth&&want!==12?8.45:0)+z
+   if(n===4){if(run&&run.q===q&&run.j===j&&run.i+1===i){run.i=i;run.x1=x+CELL}else{flush();run={q,i,j,x0:x,x1:x+CELL,y,z:zz}}continue}
+   flush();const V=[[x,y,a],[x+CELL,y,b],[x+CELL,y+CELL,c],[x,y+CELL,d]],O=[];for(let e=0;e<4;e++){const u=V[e],w=V[(e+1)&3];if(u[2]>=t)O.push(u[0],u[1],zz);if(u[2]>=t!==w[2]>=t){const s=(t-u[2])/(w[2]-u[2]);O.push(u[0]+(w[0]-u[0])*s,u[1]+(w[1]-u[1])*s,zz)}}
+   const p=P[q],v=p.length/3;if(v>65000)continue;for(const e of O)p.push(e);for(let e=2;e<O.length/3;e++)I[q].push(v,v+e-1,v+e)}
+  flush()}
+ layer(wat,.0015,.22,12);STEPS_.forEach((t,k)=>layer(mud,t,.36+k*.12,k))
  look.mud.forEach((o,q)=>{o.visible=I[q].length>0;if(o.visible)refresh(o.mesh,{p:P[q],i:I[q]})})
 }
 const CLEAN='#f4f3ec',DIRT='#6b4a30',tint=(o,g)=>{const c=blend(CLEAN,DIRT,Math.min(.95,Math.sqrt(g/CAPG)*.95));if(o.color!==c)o.paint(c)}
 function tools(){
  const grip={color:'#ff6a00',shine:.2},dark={color:'#2b2f33',shine:.2},padShape=()=>roundBox([-PADR,-PADW,-2.2],[PADR,PADW,2.2],2,2)
- look.wiper=[0,1].map(i=>({arm:put(tube([[50,0,7.4],[74,0,7.4],[79,0,2],[78,0,-38]],3.7,10),i?{color:'#3f7f8a',shine:.2}:grip),head:put(roundBox([-PADR+2,-PADW+2,-4],[PADR-2,PADW-2,2],2.5,2),dark),pad:put(padShape(),{color:CLEAN,grain:[.3,.3,.3],shine:0})}))
+ look.wiper=[0,1].map(i=>({arm:put(tube([[50,0,7.4],[74,0,7.4],[79,0,2],[78,0,-38]],3.7,10),i?{color:'#3f7f8a',shine:.2}:grip),head:put(roundBox([-PADR+2,-PADW+2,-4],[PADR-2,PADW-2,2],2.5,2),dark),pad:put(padShape(),{color:CLEAN,mat:'cotton'})}))
  look.fix=[0,1].map(i=>{const f=frames(i,CRADLE)[2],p=x=>at(f,[x,0,7.4]),s=SG(i),post=q=>box([q[0]-3,q[1]-3,44],[q[0]+3,q[1]+3,Math.max(46,q[2]-3.6)]);return put(merge([post(p(50)),post(p(72))]),dark)})
  // the mat with the clean pads and the box for used ones
- const w=KIT.used.w;put(roundBox([KS[0]-120,KS[1]-175,0],[KS[0]+120,KS[1]-85,1.6],1,2),{color:'#39545b',shine:0,cast:false})
- put(merge([box([w[0]-38,w[1]-30,1.6],[w[0]+38,w[1]+30,3]),...[-1,1].flatMap(s=>[box([w[0]-38,w[1]+s*30-1,1.6],[w[0]+38,w[1]+s*30+1,16]),box([w[0]+s*38-1,w[1]-30,1.6],[w[0]+s*38+1,w[1]+30,16])])]),{color:'#7d9fb0',shine:.3})
+ const w=KIT.used.w;put(roundBox([KS[0]-120,KS[1]-175,0],[KS[0]+120,KS[1]-85,1.6],.8,2),{color:'#4a626a',mat:'rubber',cast:false})
+ put(merge([box([w[0]-38,w[1]-30,1.6],[w[0]+38,w[1]+30,3]),...[-1,1].flatMap(s=>[roundBox([w[0]-38,w[1]+s*30-1,1.6],[w[0]+38,w[1]+s*30+1,16],.9,2),roundBox([w[0]+s*38-1,w[1]-30,1.6],[w[0]+s*38+1,w[1]+30,16],.9,2)])]),{color:'#7d9fb0',shine:.3})
  const yaw=s=>{const a=toWorld([0,0,KS[2]],s.p),h=toWorld([0,0,KS[2]],HIP);return Math.atan2(a[1]-h[1],a[0]-h[0])/D}
- look.fresh=Array.from({length:FRESH},(_,k)=>{const s=k<4?KIT.freshA:KIT.freshB;return put(padShape(),{color:CLEAN,grain:[.3,.3,.3],shine:0,model:mul(move(s.w[0],s.w[1],4+(k%4)*4.4),turnZ(yaw(s)))})})
- look.used=Array.from({length:FRESH+1},(_,k)=>put(padShape(),{color:CLEAN,grain:[.3,.3,.3],shine:0,model:mul(move(w[0]+(k%3-1)*2,w[1]+(k*7%5-2),5.4+k*3.4),turnZ(yaw(KIT.used)+(k*37%17-8)))}))
+ look.fresh=Array.from({length:FRESH},(_,k)=>{const s=k<4?KIT.freshA:KIT.freshB;return put(padShape(),{color:CLEAN,mat:'cotton',model:mul(move(s.w[0],s.w[1],4+(k%4)*4.4),turnZ(yaw(s)))})})
+ look.used=Array.from({length:FRESH+1},(_,k)=>put(padShape(),{color:CLEAN,mat:'cotton',model:mul(move(w[0]+(k%3-1)*2,w[1]+(k*7%5-2),5.4+k*3.4),turnZ(yaw(KIT.used)+(k*37%17-8)))}))
 }
 function showTools(){
  const base=P3.robotBase();look.fix.forEach(o=>{o.model=base})
@@ -413,7 +432,7 @@ function showTools(){
   const p=at(m,P_),h=used?mul(move(p[0],p[1],p[2]+4.4),turnZ(Math.atan2(m[1],m[0])/D)):mul(m,move(P_[0],0,P_[2]+4.4));w.head.model=mul(h,move(0,0,2));w.pad.model=mul(h,move(0,0,-2.2));const P=i?pads.dryer:pads.on;w.pad.visible=!!P;if(P)tint(w.pad,P.g)})
  look.fresh.forEach((o,k)=>{o.visible=k<pads.fresh});look.used.forEach((o,k)=>{o.visible=k<pads.used.length;if(o.visible)tint(o,pads.used[k].g)})
 }
-const VIEWS={Hall:()=>({az:-101,el:35,dist:3900,at:[260,-110,40]}),'At the door':()=>({az:-62,el:27,dist:1900,at:[-1010,-10,30]}),'Low down':()=>({az:-20,el:10,dist:2100,at:[250,-60,70]}),'Clean pads':()=>({az:-128,el:32,dist:900,at:[KS[0],KS[1]-60,40]}),'From above':()=>({az:-90,el:86,dist:3900,at:[180,-60,0]})}
+const VIEWS={Hall:()=>({az:-104,el:23,dist:4500,at:[330,-20,380]}),'At the door':()=>({az:-58,el:15,dist:3500,at:[-960,60,560]}),'Low down':()=>({az:-24,el:11,dist:2500,at:[560,-90,130]}),'Clean pads':()=>({az:-128,el:32,dist:900,at:[KS[0],KS[1]-60,40]}),'From above':()=>({az:-90,el:86,dist:4900,at:[180,-60,0]})}
 const cam={follow:false,shown:0,path:false}
 function setView(n){Object.assign(view,VIEWS[n]());cam.follow=false;if(stage.clientWidth<560)view.dist*=1.3;marks()}
 function marks(){

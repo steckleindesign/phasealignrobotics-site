@@ -6,7 +6,7 @@ const EDGES=(()=>{
 const {box,roundBox,tube,cylinder,cushion,merge,view,scene,bot,app,TICK,mix,wrap}=P3
 const live=!!gl
 const put=live?P3.put:(g,o={})=>({model:P3.ONE,visible:true,mesh:{},...o,paint(c){this.color=c}})
-const refresh=live?P3.refresh:()=>{}
+const refresh=live?P3.refresh:()=>{},Q=live?DECOR:null,YD=live?DECOR_YARD:null
 let seed=1
 const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}
 const R=(a,b)=>a+(b-a)*rnd(),pick=a=>a[Math.floor(rnd()*a.length)],hyp=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),DIR=a=>[Math.cos(a),Math.sin(a)]
@@ -31,14 +31,15 @@ function layEdges(){
 }
 // ---- grass: one blade is a bent strip with five points. The picture shows one blade where a real lawn has two or three.
 const blades=[],meshes=[],cells=new Map(),key=(x,y)=>(Math.floor(x/30)+500)*2000+Math.floor(y/30)+500
-const SHADES=['#6d9a3f','#7fae4b','#5c8a38']
+const SHADES=['#6f9d42','#84b04f','#5c8a38'],NP=7,UC=[0,.5,1,1]                 // a cut blade ends flat
 function write(b){
- const m=meshes[b.m],p=m.p,o=b.o*15,h=b.h,H=Math.max(b.H,h),t=h/H,l1=b.lean*(t*.5)**2*H,l2=b.lean*t*t*H,w=b.w/2,wt=b.cut?w*(1-.55*t):0,c=b.dx,s=b.dy,z=b.z
- p[o]=b.x-s*w;p[o+1]=b.y+c*w;p[o+2]=z;p[o+3]=b.x+s*w;p[o+4]=b.y-c*w;p[o+5]=z
- const wm=w*(1-.35*t);p[o+6]=b.x+c*l1-s*wm;p[o+7]=b.y+s*l1+c*wm;p[o+8]=z+h*.5;p[o+9]=b.x+c*l1+s*wm;p[o+10]=b.y+s*l1-c*wm;p[o+11]=z+h*.5
- p[o+12]=b.x+c*l2-s*wt;p[o+13]=b.y+s*l2+c*wt;p[o+14]=z+h*(b.flat&&!b.cut?.8:1);m.dirty=true
+ const m=meshes[b.m],p=m.p,o=b.o*NP*3,h=b.h,H=Math.max(b.H,h),w=b.w/2,c=b.dx,s=b.dy,top=h*(b.flat&&!b.cut?.8:1)
+ for(let k=0;k<4;k++){const u=b.cut?UC[k]:k/3,v=u*h/H,l=b.lean*v*v*H,z=b.z+top*(u-(b.cut?0:.10*b.lean*u*u)),q=k===3?0:w*(b.cut?1-.35*v:[1,.95,.72][k]),e=o+k*6;p[e]=b.x+c*l-s*q;p[e+1]=b.y+s*l+c*q;p[e+2]=z;if(k<3){p[e+3]=b.x+c*l+s*q;p[e+4]=b.y+s*l-c*q;p[e+5]=z}}
+ m.dirty=true
 }
-const FACES=[0,1,2,1,3,2,2,3,4]
+const FACES=[0,1,2,1,3,2,2,3,4,3,5,4,4,5,6]
+/** Which way the parts of a blade seem to face: its foot out of the sun, so that it is dark down there, its tip towards the sky. */
+function shine(list){const s=scene.sun,l=Math.hypot(s[0],s[1])||1,x=-s[1]/l*.9,y=s[0]/l*.9,N=new Float32Array(list.length*NP*3);list.forEach((b,k)=>{const u=b.dx*.2,v=b.dy*.2;[[x*.22,y*.22,.9],[x*.22,y*.22,.9],[x*.1+u,y*.1+v,.95],[x*.1+u,y*.1+v,.95],[u,v,1],[u,v,1],[u,v,1]].forEach((n,j)=>N.set(n,(k*NP+j)*3))});return N}
 function sow(){
  blades.length=0;cells.clear();meshes.length=0
  for(const e of edges){
@@ -52,13 +53,13 @@ function sow(){
    b.H=b.h;const m=meshes[b.m];b.o=m.list.length;m.list.push(b);blades.push(b);e.blades.push(b);const c=key(b.x,b.y);if(!cells.has(c))cells.set(c,[]);cells.get(c).push(b)
   }
  }
- for(const m of meshes){const I=[];m.p=new Float32Array(m.list.length*15);m.list.forEach((b,k)=>{write(b);for(const f of FACES)I.push(f+k*5)});m.obj=put({p:m.p,i:I},{color:m.col,cast:false,shine:0,dynamic:true});perLot.push(m.obj)}
+ for(const m of meshes){const I=[];m.p=new Float32Array(m.list.length*NP*3);m.list.forEach((b,k)=>{write(b);for(const f of FACES)I.push(f+k*NP)});m.obj=put({p:m.p,n:live?shine(m.list):null,i:I},{color:m.col,mat:'blade',cast:false,dynamic:true});perLot.push(m.obj)}
  tally()
 }
 // clippings: little pieces that fall where they were cut and stay there as mulch
-const CLIPS=420,clips=[],clip={p:new Float32Array(CLIPS*9),n:0,obj:null,dirty:true}
+const CLIPS=900,clips=[],clip={p:new Float32Array(CLIPS*15),n:0,obj:null,dirty:true}
 function drop(b,l){const k=clip.n++%CLIPS;clips[k]={x:b.x+b.dx*4,y:b.y+b.dy*4,z:b.z+TRIM+l/2,v:0,a:R(0,6.3),l:Math.min(l,34)/2,w:b.w/2,tip:R(.6,1.5),d:[R(-14,14),R(-14,14)]}}
-function fallClips(dt){for(let k=0;k<clips.length;k++){const c=clips[k];if(!c||c.v===null)continue;const g=ground0(c.x,c.y)+16;c.v+=dt*1800;c.z-=c.v*dt;c.x+=c.d[0]*dt;c.y+=c.d[1]*dt;c.tip*=1-dt*4;if(c.z<g){c.z=g;c.v=null}const d=DIR(c.a),u=Math.cos(c.tip),h=Math.sin(c.tip),o=k*9,p=clip.p;p[o]=c.x-d[0]*c.l*u;p[o+1]=c.y-d[1]*c.l*u;p[o+2]=c.z-c.l*h;p[o+3]=c.x+d[0]*c.l*u;p[o+4]=c.y+d[1]*c.l*u;p[o+5]=c.z+c.l*h;p[o+6]=c.x-d[1]*c.w*1.6;p[o+7]=c.y+d[0]*c.w*1.6;p[o+8]=c.z;clip.dirty=true}}
+function fallClips(dt){for(let k=0;k<clips.length;k++){const c=clips[k];if(!c||c.v===null)continue;const g=ground0(c.x,c.y)+16;c.v+=dt*1800;c.z-=c.v*dt;c.x+=c.d[0]*dt;c.y+=c.d[1]*dt;c.tip*=1-dt*4;if(c.z<g){c.z=g;c.v=null}const d=DIR(c.a),u=Math.cos(c.tip),h=Math.sin(c.tip),o=k*15,p=clip.p,w=c.w*.9,y=c.l*.22;for(const [j,a,q,r] of [[0,-1,w,-y],[1,-1,-w,-y],[2,.05,w,y],[3,.05,-w,y],[4,1,0,-y]]){const e=o+j*3;p[e]=c.x+d[0]*c.l*a*u-d[1]*q;p[e+1]=c.y+d[1]*c.l*a*u+d[0]*q;p[e+2]=c.z+c.l*h*a+r}clip.dirty=true}}
 
 // ---- how good it is
 const score={m:0,even:0,left:0,total:0,cut:0}
@@ -70,35 +71,49 @@ function tally(){
 
 // ---- the garden around it
 const perLot=[]
-function petal(a,l,w,up,z0,r0=0){const d=DIR(a),s=[-d[1],d[0]],P=[];for(const [t,q] of [[0,.3],[.5,1],[1,.15]]){const rr=r0+l*t*Math.cos(up),z=z0+l*(t*Math.sin(up)-.25*t*t);P.push(d[0]*rr-s[0]*w*q,d[1]*rr-s[1]*w*q,z,d[0]*rr+s[0]*w*q,d[1]*rr+s[1]*w*q,z)}return {p:P,i:[0,1,2,1,3,2,2,3,4,3,5,4]}}
-const shift=(g,x,y,z)=>{const p=g.p.slice();for(let k=0;k<p.length;k+=3){p[k]+=x;p[k+1]+=y;p[k+2]+=z}return {p,i:g.i,n:g.n}}
+// what stays when there is a new garden: the house, the path, the borders and what is far away
+function yard(){
+ const first=scene.objects.length,north=e=>e[1]>Y1-15,south=e=>e[1]<-1640,west=e=>e[0]<-2700,east=e=>e[0]>2960
+ YD.daylight({sun:[-.5,-.52,.86],sky:'#cfe0e4'});YD.backdrop({c:[100,-200],seed:6,clouds:8})
+ YD.paving({x0:-2700,y0:-1600,x1:3000,y1:Y0-4,z:-3,w:115,l:230,pattern:'basket',colors:['#b3a48e','#a89884','#beb09b','#9d8f7e'],joint:'#6b6449',moss:.6,seed:4})
+ YD.paving({x0:-2480,y0:Y0-4,x1:-1560,y1:170,z:-3,w:306,l:460,pattern:'grid',dir:'y',colors:['#beb5a4','#b1a897','#c8bfae'],moss:.7,seed:5})
+ // the house: a high foot of bricks, boards above it, a door at the side path
+ YD.house({at:[0,Y1+28,0],x0:-2700,x1:3000,h:2700,color:'#dfe3dc',plinth:668,seed:5,hide:north,pipe:2820,brick:{colors:['#a4604a','#b0705a','#955242','#b98069','#8b5648']},openings:[{kind:'door',x:-2020,z:302,w:900,h:2060,color:'#b88a3e'},{x:-260,z:1010,w:980,h:1200,shutters:'#55707c'},{x:1540,z:1010,w:980,h:1200,shutters:'#55707c'}]})
+ YD.steps({at:[-2020,Y1+6,-3],w:1000,n:2,d:270,h:152,hide:north,cast:false});YD.lantern({at:[-1440,Y1+8,1760],hide:north,on:true});YD.hoseReel({at:[2420,Y1-8,820],drop:820,hide:north})
+ YD.bench({at:[2380,430,0],turn:0,w:1100,hide:north});Q.plant({at:[-1440,560,-3],h:820,r:125,kind:'olive',color:'#b9b2a4',potMat:'ceramic',seed:5});Q.plant({at:[-2580,60,-3],h:420,r:110,kind:'fern',seed:3});YD.wateringCan({at:[-1480,250,-3],turn:-35,color:'#8a9a7a'})
+ // beyond the path: a strip of lawn, lavender, a white fence and the neighbours' trees
+ YD.turf({x0:-2700,y0:-2650,x1:3000,y1:-1600,z:()=>-2,step:190,color:'#546f37'});YD.grass({x0:-2700,y0:-2620,x1:3000,y1:-1602,n:15000,h:[20,38],w:[3,4.6],seed:6})
+ YD.flora([...Array(15)].map((_,k)=>[['lavender','fescue','lavender','salvia'][k%4],-2350+k*350,-1760+20*Math.sin(k*3),-2,{h:[280,210,250,340][k%4]}]),{seed:3,hide:south,cast:false})
+ YD.fence({from:[-2700,-2640],to:[3000,-2640],style:'picket',paint:true,color:'#f3efe4',h:780,hide:south,cast:false});YD.fence({from:[3010,-2640],to:[3010,Y1],h:1080,color:'#a18a70',seed:3,hide:east})
+ YD.hedge({x0:-3160,y0:-2650,x1:-2720,y1:1300,h:1000,s:56,seed:7,hide:west,cast:false})
+ YD.farTrees({list:[[-1900,-4600,3000,1000],[300,-5200,3400,1150],[2400,-4500,2800,900],[4300,-1500,3200,1050],[4600,500,3500,1150],[-4500,-1400,3300,1100],[-4700,900,3000,1000]],seed:4,hide:e=>e[1]<-2700||e[0]>3300||e[0]<-3300})
+ YD.pack(first)
+}
+/** What is laid out anew with each garden: the lawn, the flower bed, the tree and the post. */
 function build(){
- const add=(g,o)=>{const x=put(g,o);perLot.push(x);return x},{tree:T,post:P,bed:B}=lot
- // lawn: a gently uneven sheet, and short mown blades on it
- {const Pn=[],I=[],nx=56,ny=30;for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const x=-1900+i*80,y=j===0?Y0:Y0+(j/ny)*2100;Pn.push(x,y,ground0(x,y)-1.5)}for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i;I.push(a,a+1,a+nx+1,a+1,a+nx+2,a+nx+1)}add({p:Pn,n:P3.normals(Pn,I),i:I},{color:'#5f7f3a',grain:[.03,.03,.03],cast:false,shine:0})}
- {const Pn=[],I=[];for(let i=0;i<=56;i++){const x=-1900+i*80;Pn.push(x,Y0,ground0(x,Y0+.01)-1.4,x,Y0-5,-30);if(i){const o=2*i-2;I.push(o,o+1,o+2,o+1,o+3,o+2)}}add({p:Pn,i:I},{color:'#6b5338',cast:false,shine:0})}
- const clear=(x,y)=>y>Y0+58&&y<Y1-58&&hyp([x,y],T.c)>T.r+56&&hyp([x,y],P.c)>P.r+56&&hyp([x,y],B.c)>B.r+56
- for(const [col,n] of [['#6f9d42',5200],['#83b04f',4200],['#5e8a3a',3600]]){const Pn=[],I=[];for(let k=0;k<n;k++){const x=R(-1500,X1),y=R(Y0+20,Y1);if(!clear(x,y)&&!(x<lot.wx-20&&y>Y1-70)&&!(x>lot.wx+lot.wl+20&&y>Y1-70&&hyp([x,y],B.c)>B.r+56)&&!(y<Y0+70&&(x<lot.px-20||x>lot.px+lot.pl+20)&&hyp([x,y],B.c)>B.r+56))continue;const d=DIR(R(0,6.3)),h=R(25,42),t=R(0,.5)*h,z=ground0(x,y)-1,o=Pn.length/3;Pn.push(x-d[1]*2.2,y+d[0]*2.2,z,x+d[1]*2.2,y-d[0]*2.2,z,x+d[0]*t,y+d[1]*t,z+h);I.push(o,o+1,o+2)}add({p:Pn,i:I},{color:col,cast:false,shine:0})}
- // path
- const slabs=[[],[]];for(let x=-1900,k=0;x<2300;x+=300,k++)for(let y=Y0-900,j=0;y<Y0-10;y+=300,j++)slabs[(k*3+j*5)%7%2].push(roundBox([x+3,y+3,-26],[x+297,Math.min(y+297,Y0-4),-3],3,1));slabs.forEach((g,k)=>add(merge(g),{color:['#b9b3a6','#a9a497'][k],grain:[.03,.03,.03],cast:false,shine:.03}));add(box([-1900,Y0-900,-30],[2300,Y0-1,-9]),{color:'#77725f',cast:false,shine:0})
- // brick wall
- const br=[[],[],[]];for(let r=0,z=-8;z<620;z+=72,r++)for(let x=-1900+(r%2)*110;x<2300;x+=220)br[Math.floor(rnd()*3)].push(box([x,Y1+2,z],[Math.min(x+210,2300),Y1+100,z+63]));br.forEach((g,k)=>add(merge(g),{color:['#a5583f','#b4674a','#944c38'][k],grain:[.04,.04,.04],shine:.02}));add(box([-1900,Y1+5,-20],[2300,Y1+96,634]),{color:'#b9b2a3',shine:0});add(box([-1900,Y1-8,634],[2300,Y1+112,668]),{color:'#c6bda9',grain:[.02,.02,.02],shine:.02})
- // flower bed with a low brick edging
- const E=[],F=[[],[],[],[]],n=Math.round(2*Math.PI*(B.r-28)/112);for(let k=0;k<n;k++){const a=k/n*2*Math.PI,c=Math.cos(a),s=Math.sin(a),q=[B.c[0]+c*(B.r-27),B.c[1]+s*(B.r-27)];if(q[1]<Y0+20||q[1]>Y1-20)continue;E.push(P3.moved(roundBox([-26,-53,-12],[25,53,34],4,1),mul(move(q[0],q[1],0),turnZ(a/D))))}
- add(merge(E),{color:'#b07a5c',grain:[.05,.05,.05],shine:.03});{const Pn=[B.c[0],B.c[1],26],I=[];for(let k=0;k<48;k++){const a=k/48*2*Math.PI;Pn.push(B.c[0]+Math.cos(a)*(B.r-48),clamp(B.c[1]+Math.sin(a)*(B.r-48),Y0+2,Y1-2),18);I.push(0,1+k,1+(k+1)%48)}add({p:Pn,i:I},{color:'#5d4331',grain:[.08,.08,.08],cast:false,shine:0})}
- for(let k=0;k<54;k++){const a=R(2.2,4.1),r=B.r-R(95,520),x=B.c[0]+Math.cos(a)*r,y=clamp(B.c[1]+Math.sin(a)*r,Y0+90,Y1-90),h=R(60,230),kind=1+Math.floor(rnd()*3),q=[];F[0].push(shift(tube([[0,0,15],[R(-8,8),R(-8,8),15+h]],2.2,4),x,y,0));for(let j=0;j<8;j++)F[0].push(shift(petal(R(0,6.3),R(40,75),R(7,12),R(.4,1.2),18+R(0,h*.5)),x,y,0));for(let j=0;j<9;j++)F[kind].push(shift(petal(j*.7,R(18,26),6.5,.45,15+h),x,y,0))}
- F.forEach((g,k)=>g.length&&add(merge(g),{color:['#4f8042','#d8567a','#f0b53a','#8a6fc4'][k],shine:.04}))
- // tree and post
- const tr=[];for(let k=0;k<26;k++){const z=k*46-12,sw=1+.55*Math.exp(-(z+12)/70)*.45;for(let j=0;j<20;j++){const a=j/20*2*Math.PI,w=T.r*(1-k*.006)*sw*(1+.035*Math.sin(a*5+k*.3)+.03*Math.sin(a*9-k*.5));tr.push(T.c[0]+Math.cos(a)*Math.min(w,z<60?T.r*1.0:w),T.c[1]+Math.sin(a)*Math.min(w,z<60?T.r:w),z)}}
- {const I=[];for(let k=0;k<25;k++)for(let j=0;j<20;j++){const a=k*20+j,b=k*20+(j+1)%20;I.push(a,b,a+20,b,b+20,a+20)}add({p:tr,i:I,n:P3.normals(tr,I)},{color:'#7b6350',grain:[.09,.09,.012],shine:0})}
- {const z=25*46-14,I=[],Pn=[T.c[0],T.c[1],z];for(let j=0;j<20;j++)Pn.push(tr[1500+j*3],tr[1501+j*3],tr[1502+j*3]);for(let j=0;j<20;j++)I.push(0,1+j,1+(j+1)%20);add({p:Pn,i:I},{color:'#c9a877',shine:0})}
- add(cylinder([...P.c,-10],[...P.c,720],P.r,18),{color:'#94795a',grain:[.08,.08,.01],shine:0});add(merge([box([P.c[0]-70,P.c[1]-62,720],[P.c[0]+70,P.c[1]+62,850]),{p:[P.c[0]-85,P.c[1]-78,850,P.c[0]+85,P.c[1]-78,850,P.c[0]+85,P.c[1]+78,850,P.c[0]-85,P.c[1]+78,850,P.c[0],P.c[1]-78,930,P.c[0],P.c[1]+78,930],i:[0,1,4,2,3,5,0,4,3,3,4,5,1,2,4,2,5,4]}]),{color:'#6f8f9a',shine:.05});add(cylinder([P.c[0]-71,P.c[1],790],[P.c[0]-70,P.c[1],790],17,14),{color:'#23282a'})
+ if(!live)return
+ const first=scene.objects.length,{tree:T,post:P,bed:B}=lot,sd=lot.seed%9973+1,q=Q.randoms(sd),far=(x,y,c,r)=>hyp([x,y],c)>r
+ const half=lot.bl/2/B.r+.03,offBed=(x,y)=>{const d=hyp([x,y],B.c);return d>B.r+56||(d>B.r+3&&Math.abs(Math.PI-Math.abs(Math.atan2(y-B.c[1],x-B.c[0])))>half)},clear=(x,y)=>far(x,y,T.c,T.r+56)&&far(x,y,P.c,P.r+56)&&offBed(x,y)&&(y>Y0+58||x<lot.px-20||x>lot.px+lot.pl+20)&&(y<Y1-58||x<lot.wx-20||x>lot.wx+lot.wl+20)
+ // the lawn: soil and thatch, its cut edge along the path, short mown blades
+ YD.turf({x0:-1560,y0:Y0,x1:3000,y1:Y1+10,z:(x,y)=>ground0(x,Math.max(y,Y0))-.5,step:70,color:'#546f37'});YD.turf({x0:-2700,y0:Y0-4,x1:-2480,y1:Y1+10,z:()=>-2,step:200,color:'#546f37'});YD.turf({x0:-2480,y0:160,x1:-1560,y1:Y1+10,z:()=>-2,step:200,color:'#546f37'})
+ {const p=[],i=[];for(let k=0;k<=64;k++){const x=-1560+k*71.25;p.push(x,Y0,ground0(x,Y0)-1.4,x,Y0-5,-30);if(k){const o=2*k-2;i.push(o,o+1,o+2,o+1,o+3,o+2)}}put({p,i},{color:'#6b5338',mat:'earth',cast:false})}
+ YD.grass({x0:-1560,y0:Y0+2,x1:3000,y1:Y1-3,n:40000,z:ground0,where:(x,y)=>clear(x,y)?(x>1900?.6:1):0,h:[24,42],w:[2.8,4.4],seed:sd,patch:300});YD.grass({x0:-2700,y0:190,x1:-1560,y1:Y1-3,n:3500,h:[24,42],w:[3,4.6],where:(x,y)=>Math.abs(x+2020)<520?0:1,seed:sd+1})
+ YD.fineGrass({x0:-1300,y0:Y0+2,x1:1300,y1:Y1-3,n:26000,z:ground0,where:(x,y)=>clear(x,y)?1:0,h:[20,38],w:[2.4,3.6],bent:.15,tile:1300,near:4400,seed:sd+2});YD.lawnFlowers({x0:-1500,y0:Y0+80,x1:2900,y1:Y1-80,z:(x,y)=>ground0(x,y)+8,where:(x,y)=>clear(x,y)?1:0,clover:7,daisies:46,seed:sd+3})
+ // the flower bed: a ring of bricks on edge, soil, low plants outside and high ones in the middle
+ {const E=[[],[],[]],n=Math.round(2*Math.PI*(B.r-28)/112);for(let k=0;k<n;k++){const a=k/n*2*Math.PI,x=B.c[0]+Math.cos(a)*(B.r-27),y=B.c[1]+Math.sin(a)*(B.r-27);if(y<Y0+20||y>Y1-20)continue;E[Math.floor(q()*3)].push(P3.moved(roundBox([-26,-53,-12],[25,53,34-q()*2],5,2),mul(move(x,y,0),turnZ(a/D+(q()-.5)*1.6))))}E.forEach((g,k)=>g.length&&put(merge(g),{color:['#b98e72','#a87a60','#c49d82'][k],mat:'brick'}))
+  put(Q.sheet(56,10,(u,v)=>{const a=u*2*Math.PI,r=(B.r-48)*(1-v),x=B.c[0]+Math.cos(a)*r,y=clamp(B.c[1]+Math.sin(a)*r,Y0+2,Y1-2);return [x,y,17+26*Math.min(1,v*3)+(v<.99&&v>.01?9*(YD.noise(x/55,y/55)-.5):0)]}),{color:'#5d4433',mat:'earth',cast:false});YD.clods({x0:B.c[0]-B.r,y0:Y0+10,x1:B.c[0]+B.r,y1:Y1-10,z:(x,y)=>17+26*Math.min(1,Math.max(0,1-hyp([x,y],B.c)/(B.r-48))*3),n:700,r:[3,9],color:'#584030',where:(x,y)=>!far(x,y,B.c,B.r-60)})
+  const L=[],ring_=(r,step,kinds,z)=>{const n=Math.round(6.283*r/step);for(let k=0;k<n;k++){const a=(k+.3*q())/n*6.283,x=B.c[0]+Math.cos(a)*r,y=B.c[1]+Math.sin(a)*r;if(y<Y0+90||y>Y1-90)continue;const [f,o]=kinds[k%kinds.length];L.push([f,x+(q()-.5)*24,y+(q()-.5)*24,z,o])}}
+  ring_(B.r-128,165,[['lavender',{h:185}],['hosta',{h:120}],['daisy',{h:170}],['fescue',{h:150}],['marigold',{r:52}]],24);ring_(B.r-275,185,[['tulip',{h:250,color:'#d8506a'}],['daisy',{h:240}],['salvia',{h:270}],['tulip',{h:260,color:'#eeb23c'}]],36);ring_(B.r-430,240,[['rose',{h:380,color:'#dd7f8e'}],['salvia',{h:360,color:'#7f62b4'}],['rose',{h:360,color:'#f0d2b4'}]],42);YD.flora(L,{seed:sd+4})}
+ // the tree and the post, no wider at the ground than the robot's plan has them
+ YD.tree({at:T.c,r:T.r*.86,flare:1.16,h:1500,R:850,H:1050,leaves:5200,s:80,top:1240,seed:sd%50+1,color:'#7b6551'})
+ Q.piece({at:[...P.c,0]},to=>{const w=Q.wood('#9a8062',Q.Z,'board');to(w,Q.lathe(0,0,[[P.r,-10],[P.r,700],[P.r-3,714],[P.r-12,720],[0,720]],26));to(Q.M.steel,...[250,268].map(z=>P3.ring([0,0,z],P.r+.4,1.5,[0,0,1],26)),...[-1,1].map(s=>Q.disc(s*48,-34,721,5,10)));to(Q.wood('#8a7054',Q.X,'board'),roundBox([-68,-60,718],[68,60,726],2,1));YD.nestBox(to,0,0,726,{h:122})})
+ YD.pack(first);perLot.push(...scene.objects.slice(first))
 }
 function newLot(s){
  seed=s??Math.floor(Math.random()*2**31);lot.seed=seed;remove(perLot);clips.length=0;clip.n=0;clip.p.fill(0)
  lot.a=[R(0,6.3),R(0,6.3)];lot.tree={c:[R(-640,-470),R(-60,140)],r:R(82,112)};lot.post={c:[R(140,290),R(-20,170)],r:R(34,46)};lot.bed={c:[R(1330,1400),R(-90,90)],r:R(600,660)}
  lot.pl=Math.round(R(70,95))*10;lot.px=R(-860,-560);lot.wl=Math.round(R(70,95))*10;lot.wx=R(-860,-480);lot.bl=Math.round(R(70,90))*10
- layEdges();build();clip.obj=put({p:clip.p,i:[...Array(CLIPS*3).keys()]},{color:'#8fb757',cast:false,shine:0,dynamic:true});perLot.push(clip.obj);sow();spots()
+ layEdges();build();clip.obj=put({p:clip.p,n:live?new Float32Array(CLIPS*15).map((_,k)=>[.25,.1,1][k%3]):null,i:[...Array(CLIPS).keys()].flatMap(k=>[0,1,2,1,3,2,2,3,4].map(f=>f+k*5))},{color:'#a3c566',mat:'blade',cast:false,dynamic:true});perLot.push(clip.obj);sow();spots()
 }
 function growWeek(){for(const b of blades){const g=WEEK*R(.6,1.35);b.h+=g;b.H=Math.max(b.H,b.h);b.cut=b.cut&&b.h<TRIM+4;if(b.cut===false&&b.lean<.1)b.lean=R(.05,.4);b.flat=b.flat||rnd()<.02;b.seen=0;write(b)}for(const s of stances)s.done=false;tally()}
 
@@ -107,11 +122,11 @@ const E=125,TIP=[E,0,4],LEVEL=-40,TILT=11,QCR=[40,112,-72,15],QCO=[40,112,-72,42
 const LF=mul(move(...TIP),lift(-LEVEL)),kit={on:false,held:false,phase:0,spin:0,parts:[]}
 function tools(){
  const add=(g,o,m=LF)=>{const x=put(g,o);x.local=m;kit.parts.push(x);return x},f=[];for(let k=0;k<13;k++){const a=(k-6)*.262,d=DIR(a);f.push(tube([[d[0]*11,d[1]*11,3],[d[0]*(GUARD-1),d[1]*(GUARD-1),2.2],[d[0]*(GUARD-1),d[1]*(GUARD-1),-2.2],[d[0]*11,d[1]*11,-3]],.75,5))}
- add(merge([cylinder([0,0,3],[0,0,13],14,22),cylinder([0,0,-6],[0,0,-3],12,18),...f]),{color:'#e8892f',shine:.25})
+ add(merge([cylinder([0,0,3],[0,0,13],14,22),cylinder([0,0,-6],[0,0,-3],12,18),...f]),{color:'#e8892f',mat:'gloss',rough:.42})
  const t=[];for(let k=0;k<15;k++){const a=(k-7)*.24,d=DIR(a),s=[-d[1],d[0]];t.push({p:[d[0]*8-s[0]*3,d[1]*8-s[1]*3,.6,d[0]*8+s[0]*3,d[1]*8+s[1]*3,.6,d[0]*HEAD,d[1]*HEAD,.6,d[0]*8-s[0]*3,d[1]*8-s[1]*3,-.6,d[0]*8+s[0]*3,d[1]*8+s[1]*3,-.6,d[0]*HEAD,d[1]*HEAD,-.6],i:[0,1,2,3,5,4]})}
- kit.blade=add(merge([cylinder([0,0,-1],[0,0,1],9,16),...t]),{color:'#dfe4e6',shine:.9})
- add(merge([tube([[48,0,5],[88,0,7],[E-14,0,9]],6.5,10),roundBox([72,-10,-3],[104,10,17],5,2)]),{color:'#33383b',shine:.2},P3.ONE);kit.lamp=add(cushion([88,0,19],[4,4,3],1,1,7),{color:'#4ad07f',emit:.9,cast:false},P3.ONE)
- const q=at(frames(0,QCR)[2],[86,0,5]);kit.fork=put(merge([box([q[0]-5,q[1]-5,45],[q[0]+5,q[1]+5,q[2]-7])]),{color:'#33383b'});kit.cradle=frames(0,QCR)[2]
+ kit.blade=add(merge([cylinder([0,0,-1],[0,0,1],9,16),...t]),{color:'#cfd4d6',mat:'steel'})
+ add(merge([tube([[48,0,5],[88,0,7],[E-14,0,9]],6.5,10),roundBox([72,-10,-3],[104,10,17],5,2)]),{color:'#33383b',mat:'plastic'},P3.ONE);kit.lamp=add(cushion([88,0,19],[4,4,3],1,1,7),{color:'#4ad07f',emit:.9,cast:false},P3.ONE)
+ const q=at(frames(0,QCR)[2],[86,0,5]);kit.fork=put(merge([box([q[0]-5,q[1]-5,45],[q[0]+5,q[1]+5,q[2]-7])]),{color:'#33383b',mat:'plastic'});kit.cradle=frames(0,QCR)[2]
 }
 function showKit(dt){
  const B=P3.robotBase(),W=mul(B,kit.held?frames(0,sim.q[0])[2]:kit.cradle);kit.fork.model=B
@@ -167,10 +182,19 @@ const guest={kind:null,x:0,y:0,vx:0,vy:0,r:0,objs:{},t:0,dist:1e9}
 const KINDS={ball:{r:52,name:'a toy ball'},hand:{r:46,name:'a hand'},hedgehog:{r:62,name:'a hedgehog'}}
 function guests(){
  const hide=o=>{o.visible=false;return o}
- guest.objs.ball=[hide(put(cushion([0,0,52],[52,52,52],1,1,16),{color:'#d8412f',shine:.35})),hide(put(P3.ring([0,0,52],51.2,3.2,[.3,.2,1],36),{color:'#f6e7c4',shine:.3}))]
- const fin=(x,l)=>tube([[34,x,22],[34+l*.55,x*1.08,20],[34+l,x*1.1,11]],8,9);guest.objs.hand=[hide(put(merge([cushion([0,0,24],[42,38,15],.7,.9,14),fin(-26,46),fin(-9,56),fin(9,54),fin(26,40),tube([[-14,-30,22],[14,-52,18],[34,-58,12]],9,9),tube([[-32,0,28],[-90,0,60],[-210,0,170]],26,14)]),{color:'#d9a07c',shine:.1})),hide(put(tube([[-150,0,112],[-320,0,272]],37,14),{color:'#4a6d8f',shine:0}))]
- const sp=[];for(let k=0;k<230;k++){const u=rnd(),a=R(0,6.283),t=Math.acos(1-u*.98),n=[Math.sin(t)*Math.cos(a),Math.sin(t)*Math.sin(a),Math.cos(t)];if(n[0]>.72)continue;const b=[n[0]*56,n[1]*43,12+n[2]*42],d=P3.norm([n[0]-.35,n[1],n[2]+.1]),s=P3.norm(P3.cross(d,[0,0,1]));sp.push({p:[b[0]-s[0]*1.8,b[1]-s[1]*1.8,b[2],b[0]+s[0]*1.8,b[1]+s[1]*1.8,b[2],b[0]+d[0]*17,b[1]+d[1]*17,b[2]+d[2]*17],i:[0,1,2]})}
- guest.objs.hedgehog=[hide(put(cushion([0,0,14],[56,43,40],1,1,14),{color:'#5b4634',shine:0})),hide(put(merge(sp),{color:'#a08a6c',shine:0})),hide(put(merge([cushion([56,0,17],[26,20,18],1,1,10),cushion([80,0,16],[8,8,7],1,1,8)]),{color:'#b59574',shine:0})),hide(put(merge([cushion([83,0,18],[4,4,4],1,1,7),cushion([66,12,26],[3,3,3],1,1,6),cushion([66,-12,26],[3,3,3],1,1,6)]),{color:'#1d1a18',shine:.6}))]
+ if(!live){guest.objs.ball=[put(null)];guest.objs.hand=[put(null)];guest.objs.hedgehog=[put(null)];for(const k in guest.objs)guest.objs[k].forEach(hide);return}
+ const add=(k,g,o)=>(guest.objs[k]=guest.objs[k]||[]).push(hide(put(g,o)))
+ /** A round body along a line of points; r: [half width, half height] at each. */
+ const loft=(L,r,seg=16)=>{const p=[],i=[],n=[];L.forEach((c,k)=>{const d=P3.norm(P3.sub(L[Math.min(k+1,L.length-1)],L[Math.max(k-1,0)])),s=P3.norm(P3.cross([0,0,1],d)),u=P3.cross(d,s);for(let j=0;j<seg;j++){const a=j/seg*6.2832,x=Math.cos(a)*r[k][0],y=Math.sin(a)*r[k][1];for(let e=0;e<3;e++)p.push(c[e]+s[e]*x+u[e]*y)}if(k)for(let j=0;j<seg;j++){const a=(k-1)*seg+j,b=(k-1)*seg+(j+1)%seg;i.push(a,b,b+seg,a,b+seg,a+seg)}});return {p,i,n:P3.normals(p,i)}}
+ // a toy ball of six coloured panels, 104 across
+ {const wedge=k=>{const p=[],n=[],i=[],m=8,h=20;for(let a=0;a<=m;a++)for(let b=0;b<=h;b++){const u=(k+a/m)*Math.PI/3,v=b/h*Math.PI,s=52-.7*Math.exp(-((Math.min(a,m-a)*1.6)**2)),d=[Math.sin(v)*Math.cos(u),Math.sin(v)*Math.sin(u),Math.cos(v)];p.push(d[0]*s,d[1]*s,52+d[2]*s);n.push(...d);if(a&&b){const o=(a-1)*(h+1)+b-1;i.push(o,o+1,o+h+2,o,o+h+2,o+h+1)}}return {p,n,i}},O={mat:'gloss',rough:.32};add('ball',merge([wedge(0),wedge(3)]),{color:'#d2473a',...O});add('ball',merge([wedge(1),wedge(4)]),{color:'#f5ead0',...O});add('ball',merge([wedge(2),wedge(5)]),{color:'#3f7f9c',...O});add('ball',merge([Q.lathe(0,0,[[0,103.8],[8,103.4],[9,102.4]],18),Q.lathe(0,0,[[9,1.6],[8,.6],[0,.2]],18)]),{color:'#f5ead0',...O})}
+ // a hand that reaches in, palm down, with a sleeve
+ {const f=(y,l,w,z)=>loft([[22,y*.86,z],[34,y,z+3],[34+l*.40,y*1.10,z+4],[34+l*.70,y*1.15,z-3],[34+l*.93,y*1.17,z-11],[34+l*.995,y*1.175,z-13],[34+l*1.02,y*1.175,z-13.6]],[[w*1.1,w*.9],[w*1.1,w],[w*.98,w*.92],[w*.95,w*.86],[w*.80,w*.70],[w*.46,w*.42],[.4,.4]],12),nail=(y,l,w,z)=>P3.moved(cushion([0,0,0],[w*.62,w*.5,1.2],.8,.9,7),mul(move(34+l*.86,y*1.165,z-7.6+w*.70),lift(34)))
+  const F=[[-27,47,8.6,23],[-9.5,58,9.2,24.5],[9,55,9,24],[26,41,7.8,22]];add('hand',merge([loft([[-120,0,81],[-80,0,55],[-52,0,36],[-34,0,28],[-14,0,25],[8,0,24],[26,0,23],[36,0,22],[41,0,21]],[[25,21],[24,19],[25,17],[30,16.5],[37,16],[40,15.5],[39,13],[33,9],[14,4]],22),...F.map(a=>f(...a)),loft([[-34,-18,25],[-16,-34,23],[2,-46,19],[18,-54,15],[30,-58,12],[35,-60,11]],[[13,12],[12.5,11.5],[10.5,10],[9.5,8.6],[6.5,6],[.4,.4]],12)]),{color:'#cf9a7a',mat:'skin'})
+  add('hand',merge(F.map(a=>nail(...a))),{color:'#e8bfa8',mat:'gloss',rough:.4});const n=16,L=[],r=[];for(let k=0;k<=n;k++){const u=k/n,w=1+.045*Math.sin(k*2.3)+.03*Math.sin(k*4.1);L.push([-112-220*u,0,80+200*u]);r.push([(33+7*u)*w,(30+8*u)*w])}add('hand',loft(L,r,22),{color:'#4c6c86',mat:'linen'});add('hand',loft([[-106,0,74.5],[-108,0,76],[-126,0,92],[-130,0,96],[-131,0,97]],[[30,27],[34.5,31.5],[35.5,32.5],[34.5,31.5],[31,28]],22),{color:'#40596f',mat:'linen'})}
+ // a hedgehog: 124 long, a coat of spines, a pointed face
+ {const sp=[[],[]];for(let k=0;k<620;k++){const a=k*2.39996,t=Math.acos(1-(k+.5)/620*1.02),n=[Math.sin(t)*Math.cos(a),Math.sin(t)*Math.sin(a),Math.cos(t)];if(n[0]>.66+.1*Math.sin(k))continue;const b=[n[0]*54,n[1]*42,13+n[2]*41],d=P3.norm([n[0]-.42+.3*(rnd()-.5),n[1]+.3*(rnd()-.5),n[2]+.12]),s=P3.norm(P3.cross(d,[0,0,1])),u=P3.cross(s,d),w=1.5,l=15+4*rnd(),p=[];for(let j=0;j<3;j++){const q=j*2.094,x=Math.cos(q)*w,y=Math.sin(q)*w;p.push(b[0]+s[0]*x+u[0]*y,b[1]+s[1]*x+u[1]*y,b[2]+s[2]*x+u[2]*y)}p.push(b[0]+d[0]*l,b[1]+d[1]*l,b[2]+d[2]*l);sp[k%2].push({p,i:[0,1,3,1,2,3,2,0,3]})}
+  add('hedgehog',cushion([0,0,14],[55,43,40],1,1,16),{color:'#54402f',mat:'fur'});sp.forEach((g,k)=>add('hedgehog',merge(g),{color:['#a48d6d','#7a6449'][k],mat:'flat'}));add('hedgehog',merge([loft([[34,0,20],[48,0,19.5],[60,0,18],[70,0,16.5],[79,0,16],[84,0,16.4],[86,0,16.6]],[[30,24],[27,21],[20,17],[12.5,11.5],[7,7],[4,4],[.3,.3]],16),...[-1,1].map(s=>cushion([50,s*20,35],[3.5,6.5,7],.9,1,7)),...[[38,24],[38,-24],[-30,24],[-30,-24]].map(([x,y])=>cushion([x,y,2.5],[10,6,4],.9,.9,6))]),{color:'#b89a7c',mat:'fur'});add('hedgehog',merge([cushion([86,0,17.5],[4,4.2,3.6],1,1,8),...[-1,1].map(s=>cushion([66,s*12.5,25],[2.9,2.9,2.9],1,1,8))]),{color:'#1b1715',mat:'gloss',rough:.15})}
 }
 function invite(kind,x,y){
  for(const k in guest.objs)for(const o of guest.objs[k])o.visible=k===kind
@@ -335,7 +359,7 @@ const report=()=>({seed:lot.seed,time:Math.round(state.time),what:state.what,bus
 
 // ---- the page
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
-const VIEWS={Lawn:{az:-112,el:34,dist:3700,at:[60,-20,40]},Path:{az:-60,el:18,dist:1500,at:[-300,-640,40]},Tree:{az:-70,el:20,dist:1500,at:[-540,40,60]},'Flower bed':{az:-150,el:22,dist:1800,at:[720,0,50]},'From above':{az:-90,el:87,dist:3700,at:[60,0,0]}}
+const VIEWS={Lawn:{az:-108,el:17,dist:2500,at:[-500,-230,180]},Path:{az:-60,el:18,dist:1500,at:[-300,-640,40]},Tree:{az:-70,el:20,dist:1500,at:[-540,40,60]},'Flower bed':{az:-150,el:22,dist:1800,at:[720,0,50]},'From above':{az:-90,el:87,dist:3700,at:[60,0,0]}}
 const cam={follow:false,auto:true,shown:0,night:0}
 function marks(){
  $('#pause').textContent=app.paused?'Play':'Pause';$('#follow').setAttribute('aria-pressed',cam.follow);$('#labels').setAttribute('aria-pressed',scene.showLabels);$('#dark').textContent=state.dark?'Make it day':'Let it get dark'
@@ -384,8 +408,8 @@ app.overlay=fg=>{
  const W=stage.clientWidth,h=stage.clientHeight;if(cam.night>.01){fg.fillStyle='rgba(8,14,42,'+(.62*cam.night)+')';fg.fillRect(0,0,W,h)}
  if(kit.held&&(kit.on||state.alarm)){const c=headAt(),P=[];for(let k=0;k<=40;k++){const d=DIR(k/40*2*Math.PI),p=P3.project([c[0]+d[0]*(NEAR+GUARD),c[1]+d[1]*(NEAR+GUARD),c[2]-TRIM+8]);if(p)P.push(p)}fg.beginPath();P.forEach((p,k)=>k?fg.lineTo(p[0],p[1]):fg.moveTo(p[0],p[1]));fg.lineWidth=state.alarm?3:1.5;fg.strokeStyle=state.alarm?'#ff4a36':'#ffffffb0';fg.setLineDash(state.alarm?[]:[6,6]);fg.stroke();fg.setLineDash([])}
 }
-tools();guests();newLot(live?undefined:1);P3.teleport(...BASE);labels()
-scene.sky='#cfe0e4';scene.centre=[100,0,60];scene.radius=1500;scene.sun=P3.norm([-.45,-.5,.95])
+if(live)yard();tools();guests();newLot(live?undefined:1);P3.teleport(...BASE);labels()
+scene.centre=[250,-60,120];scene.radius=1750
 Object.assign(view,VIEWS.Lawn,{at:VIEWS.Lawn.at.slice(),min:260,max:7000})
 if(live){page();P3.start()}
 return {edges,blades,stances,state,kit,guest,score,lot,report,job,halt,begin,fresh,newLot,growWeek,invite,missed,cam,view:VIEWS,audit,_:{leans,swath,hold,go,wayTo,work,headAt}}

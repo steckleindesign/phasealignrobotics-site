@@ -6,11 +6,11 @@
 <title>Nanobot ties your shoe · Phase Align Robotics</title>
 <link rel="stylesheet" href="play3d.css">
 <main>
-<a href="index.html#rev-f">← The next Nanobot</a>
+<a href="index.html#capabilities">← Capabilities</a>
 <header><h1>Nanobot ties your shoe</h1><div class="bar" id="colors"></div></header>
 <nav class="pages" data-pages aria-label="Playground pages"></nav>
 <script src="pages.js"></script>
-<p id="intro">x</p>
+<p id="intro">You sit down, put a shoe on and hold the foot still. Nanobot walks up and lies down on its own shell in front of the shoe. Now no leg has to carry it: the two rear legs brace, and both front claws can work together. It crosses the laces, pulls the shoe closed and asks “tight enough?”. Then it presses a small lace lock shut on the crossing. The lock does what your finger does when somebody ties a parcel: nothing can slip while the bow is made. Above the lock Nanobot pulls a loop through and tightens the bow, and the long end goes into a slit of the lock. Every start is different, and it does not always work the first time. This is how it could work; no real robot has done it yet.</p>
 <div class="layout">
 <section>
 <div id="views" class="bar"></div>
@@ -23,12 +23,21 @@
 <div class="grid2"><button id="go" class="go wide">Tie my shoe</button><button id="stop">Stop</button><button id="foot">Move my foot</button><button id="again" class="wide">New start: laces lie differently</button></div>
 <p id="task" role="status"></p>
 <ol class="steps" id="steps"></ol>
+<div class="sec"><div class="tag">WHAT COUNTS AS A BOW?</div>
+<p>This bow has one loop, not the usual two. Pull its short end and it opens.</p>
+<p>The page follows the simulated laces and checks two things: the loop has really gone through the crossing, and its end has not slipped through after it. It checks when the bow is tight, when the claws have let go, and again after you have wiggled your foot. If one check fails, it was not a bow. Nanobot has three tries; after that it pushes both ends into the lock.</p></div>
 </aside>
 </div>
+<p id="note">This is a simulation of an idea, not a recording of a robot. The robot is the current design’s 3D model, moving as commanded: its legs and claws are solved from where they have to be, and every pose is kept inside the design’s joint limits. The two lace ends really are simulated: each is a chain of 45 points with thickness and stiffness that touches and rubs against itself, the other lace, the claws, the lock, the shoe, the shin and the floor. A claw holds one point of a lace. Whether a loop goes through, slips out or comes open is a result of that, not a script.</p>
+<p><b style="display:inline;font:inherit;color:#eef5f2">What is simplified.</b> The lace lock is a rule: once a claw has pressed it shut, it holds both laces at the crossing, and it holds an end that is pushed into its slit. While the claw presses the lid, it does not push the laces about. So the lock carries the pull of the shoe; the bow above it only keeps the laces tidy and, most of the time, off the floor. How far the shoe closes is a rule too: above 1.2 N the lace starts to slide through the holes, and at 8 N the shoe would be fully closed. With 3 to 5 N in each claw it ends up about a quarter to just under half closed, which is enough for a light shoe but not for a walking boot. Where laces have been pressed together hard, they keep up to 0.8 N of extra grip while they still touch, because woven laces flatten and bite. And the laces have roughly 45 times the mass of real ones, because light ones make the calculation unstable. To make up for part of that, gravity pulls on them with only a fifth of its strength, so they weigh about nine times too much. Real laces would jump and flutter more. If the calculation still breaks down, the page goes back to the last good moment; that happened in 1 of 62 test runs.</p>
+<p>Not simulated: the strength of the legs, the grip of the claws, how the shell slides on the floor. The claws, the slim tips and the laces come very close; when a lace is handed over, the two claws overlap by up to about 5 mm at times, so real ones would need more room. The lace lock, the slim tips on the claws and lying down to work have not been built or tried.</p>
+<p>Assumed, not measured: a claw can pull about 4 N, up to 5 N for a moment, and a lace slips out of it above 6 N. The friction between the laces (0.35) is a guess. The laces are round and 4 mm thick, and 26 cm hang out of each side. The robot is told where the shoe, the shin and every part of the laces are. With one low camera at the front, seeing two thin laces behind its own claws would probably be the hardest part.</p>
+<p>What it must not do: put a lace round your ankle or leg, pull on when it hurts, or hold on when you move. Press Move my foot at any time and it lets go at once. A lace that hangs loose is something to trip over, so it says so when an end is still hanging. Look for the robot before you stand up, and check the shoe yourself.</p>
 </main>
 <script src="img/revf/poses/geometry.js"></script>
 <script src="rev-f-walk.js"></script>
 <script src="play3d.js"></script>
-<script src="play3d-person.js"></script>
+<script src="play3d-decor.js"></script>
+<script src="play3d-figure.js"></script>
 <script src="tie.js"></script>
 </html>

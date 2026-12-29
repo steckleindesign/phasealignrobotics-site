@@ -4,7 +4,7 @@
 // Everything the robot does here goes through the same kinematics as the other pages: the gait places the feet, the claw's
 // joints are solved from where the duster has to be, and every pose is checked against the design's limits and against the room.
 const BASEBOARD=(()=>{
-const {box,roundBox,tube,cylinder,cushion,merge,view,scene,bot,app,TICK,mix,wrap}=P3
+const {box,roundBox,tube,cylinder,cushion,merge,moved,view,scene,bot,app,TICK,mix,wrap}=P3
 const live=!!gl
 const put=live?P3.put:(g,o={})=>({model:P3.ONE,visible:true,...o,paint(){}})
 const refresh=live?P3.refresh:()=>{}
@@ -35,54 +35,72 @@ const RUG=[880,-1680,XE-T-300,-T-215]
 const solids=[]
 function solid(name,lo,hi,kind='thing'){const a=lo.map((v,k)=>Math.min(v,hi[k])),b=lo.map((v,k)=>Math.max(v,hi[k])),s={name,kind,lo:a,hi:b,c:a.map((v,k)=>(v+b[k])/2),e:a.map((v,k)=>(b[k]-v)/2),u:I3};solids.push(s);return s}
 const rbox=(r,s,d,z)=>{const a=wp(r,s[0],d[0]),b=wp(r,s[1],d[1]);return [[Math.min(a[0],b[0]),Math.min(a[1],b[1]),z[0]],[Math.max(a[0],b[0]),Math.max(a[1],b[1]),z[1]]]}
+/** The board as it is drawn: the same outline as PROFILE with a bead and a hollow cut into it. */
+const FACE=[[T,0],[T,83],[14.6,85],[14.6,87],[T,89],[T,95.5],[15.2,98],[14,101],[12.4,105.5],[11.3,111],[10.4,115.5],[LEDGE+.4,118],[LEDGE,BH],[0,BH]]
 function extrude(r){
  const P=[],I=[]
- PROFILE.forEach(([dd,z])=>{const [a,b]=mitre(r,dd);P.push(...wp(r,a,dd-T,z),...wp(r,b,dd-T,z))})
- for(let k=0;k<PROFILE.length-1;k++){const q=2*k;I.push(q,q+1,q+2,q+1,q+3,q+2)}
- for(const e of [0,1])if(r[e?'end':'start']==='flat'){const o=P.length/3;P.push(...wp(r,e?r.L:0,-T,0));PROFILE.forEach(([dd,z])=>P.push(...wp(r,e?r.L:0,dd-T,z)));for(let k=1;k<PROFILE.length;k++)I.push(o,o+k,o+k+1)}
+ FACE.forEach(([dd,z])=>{const [a,b]=mitre(r,dd);P.push(...wp(r,a,dd-T,z),...wp(r,b,dd-T,z))})
+ for(let k=0;k<FACE.length-1;k++){const q=2*k;I.push(q,q+1,q+2,q+1,q+3,q+2)}
+ for(const e of [0,1])if(r[e?'end':'start']==='flat'){const o=P.length/3;P.push(...wp(r,e?r.L:0,-T,0));FACE.forEach(([dd,z])=>P.push(...wp(r,e?r.L:0,dd-T,z)));for(let k=1;k<FACE.length;k++)I.push(o,o+k,o+k+1)}
  return {p:P,i:I}
 }
+/** What the robot has to keep clear of. Looks are made in furnish(). */
 function room(){
- const WALL='#e9e5db',TRIM='#f7f5ef',WOOD='#8a633f',COPPER='#b9764a'
- const wall=(lo,hi,hide)=>{put(box(lo,hi),{color:WALL,cast:false,shine:0,hide});solid('wall',lo,hi,'wall')}
- // floor: planks along x on a darker base that shows in the gaps
- const tones=['#c8a574','#c19c69','#cdad7f','#ba9562'],planks=tones.map(()=>[]),x0=-870,x1=XE+R3+300,y0=-3050,y1=1250
- for(let y=y0;y<y1;y+=128){let x=x0-rnd()*900;while(x<x1){const l=700+rnd()*900,a=Math.max(x,x0),b=Math.min(x+l,x1);if(b>a+2)planks[Math.floor(rnd()*4)].push(box([a+.7,y+.7,-14],[b-.7,Math.min(y+128,y1)-.7,0]));x+=l}}
- put(box([x0,y0,-16],[x1,y1,-1.2]),{color:'#5f4a31',cast:false})
- planks.forEach((g,k)=>put(merge(g),{color:tones[k],grain:[.0018,.03,.5],cast:false,shine:.1}))
- put(roundBox([RUG[0],RUG[1],0],[RUG[2],RUG[3],7],3,2),{color:'#7c8c88',grain:[.3,.3,.3],shine:0})
- put(roundBox([RUG[0]+70,RUG[1]+70,0],[RUG[2]-70,RUG[3]-70,7.5],3,2),{color:'#b3b9a8',grain:[.3,.3,.3],shine:0,cast:false})
- // walls: north with a doorway at its west end, east, and the return that makes the outside corner and ends at a second doorway
- wall([0,0,0],[XE+WT,WT,2400],e=>e[1]>0);wall([-870,0,2040],[0,WT,2400],e=>e[1]>0);wall([-870,0,0],[-800,WT,2040],e=>e[1]>0)
- wall([XE,-YS,0],[XE+WT,0,2400],e=>e[0]>XE);wall([XE,-YS,0],[XE+R3+70,-YS+WT,2400],e=>e[1]>-YS)
- put(box([x0,y1,0],[XE+WT,y1+40,2400]),{color:'#d9d5cb',cast:false,shine:0,hide:e=>e[1]>y1})
- const trim=[]
- for(const [lo,hi] of [[[0,-20,0],[70,0,2110]],[[-870,-20,0],[-800,0,2110]],[[-800,-20,2040],[0,0,2110]],[[XE+R3,-YS-20,0],[XE+R3+70,-YS,2110]],[[-10,0,0],[0,WT,2040]],[[-800,0,0],[-790,WT,2040]],[[-800,0,2030],[0,WT,2040]],[[XE+R3+70,-YS,0],[XE+R3+78,-YS+WT,2400]]]){trim.push(box(lo,hi));solid('door casing',lo,hi,'wall')}
- for(const r of runs){trim.push(extrude(r));solid('baseboard',...rbox(r,mitre(r,0),[-T,0],[0,BH]),'wall')}
- put(merge(trim),{color:TRIM,shine:.12})
- // radiator on the north wall; its valve pipe comes up through the floor in front of the baseboard
- const px=runs[0].o[0]+PIPE.s,py=-T-PIPE.d,fl=[];for(let x=618;x<1480;x+=30)fl.push(box([x,-113,276],[x+15,-109,684]))
- put(merge([roundBox([600,-110,260],[1500,-40,700],7,2),...fl,box([700,-40,580],[730,0,620]),box([1370,-40,580],[1400,0,620])]),{color:'#f1efe9',shine:.18})
- put(merge([cylinder([px,py,0],[px,py,292],PIPE.r,14),cylinder([575,py,292],[575,0,292],PIPE.r,14)]),{color:COPPER,shine:.5})
- put(merge([cylinder([1498,py,292],[px+9,py,292],8.5,14),cylinder([px,py,286],[px,py,332],11.5,16),cylinder([px,py,0],[px,py,5],17,18),cylinder([575,py,292],[602,py,292],8.5,14)]),{color:'#f4f3ee',shine:.3})
+ const wall=(lo,hi)=>solid('wall',lo,hi,'wall')
+ wall([0,0,0],[XE+WT,WT,2400]);wall([-870,0,2040],[0,WT,2400]);wall([-870,0,0],[-800,WT,2040]);wall([XE,-YS,0],[XE+WT,0,2400]);wall([XE,-YS,0],[XE+R3+70,-YS+WT,2400])
+ for(const [lo,hi] of [[[0,-20,0],[70,0,2110]],[[-870,-20,0],[-800,0,2110]],[[-800,-20,2040],[0,0,2110]],[[XE+R3,-YS-20,0],[XE+R3+70,-YS,2110]],[[-10,0,0],[0,WT,2040]],[[-800,0,0],[-790,WT,2040]],[[-800,0,2030],[0,WT,2040]],[[XE+R3+70,-YS,0],[XE+R3+78,-YS+WT,2400]]])solid('door casing',lo,hi,'wall')
+ for(const r of runs)solid('baseboard',...rbox(r,mitre(r,0),[-T,0],[0,BH]),'wall')
+ const px=runs[0].o[0]+PIPE.s,py=-T-PIPE.d
  solid('radiator',[575,-114,260],[1500,-40,700]);solid('radiator pipe',[px-PIPE.r,py-PIPE.r,0],[px+PIPE.r,py+PIPE.r,286]);solid('radiator valve',[1498,py-12,280],[px+12,py+12,332])
- // desk on the east wall, standing a little off the baseboard as furniture does
- const R=runs[1],wood=[],dk=(s,d,z)=>{const b=rbox(R,s,d,z);solid('desk',...b);return box(...b)}
- for(const s of DESK.legs)for(const d of [DESK.back,DESK.front])wood.push(dk(s,d,[0,DESK.top[0]]))
- wood.push(dk([DESK.legs[0][1],DESK.legs[1][0]],[32,46],[640,DESK.top[0]]),dk([DESK.legs[0][1],DESK.legs[1][0]],[489,503],[640,DESK.top[0]]))
- for(const s of DESK.legs)wood.push(dk([s[0]+8,s[1]-8],[DESK.back[1],DESK.front[0]],[640,DESK.top[0]]))
- put(merge(wood),{color:WOOD,grain:[.25,.25,.004]})
- {const b=rbox(R,DESK.s,[15,525],DESK.top);solid('desk',...b);put(roundBox(...b,5,2),{color:'#946942',grain:[.03,.0018,.5],shine:.14})}
- const lamp=wp(R,560,130,DESK.top[1]),sock=wp(R,700,-T,300)
- put(merge([cylinder(lamp,[lamp[0],lamp[1],lamp[2]+14],62,24),tube([[lamp[0],lamp[1],lamp[2]+14],[lamp[0],lamp[1],lamp[2]+250],[lamp[0]-40,lamp[1],lamp[2]+330],[lamp[0]-120,lamp[1],lamp[2]+350]],6)]),{color:'#2b2f33',shine:.3})
- put(cylinder([lamp[0]-150,lamp[1],lamp[2]+270],[lamp[0]-150,lamp[1],lamp[2]+360],78,24),{color:'#e9dfc4',emit:.25,shine:0})
- put(merge([roundBox([sock[0]-9,sock[1]-41,259],[sock[0],sock[1]+41,341],3,2),roundBox([230,-9,259],[312,0,341],3,2)]),{color:'#fbfaf6',shine:.2})
- put(merge([box([sock[0]-36,sock[1]-17,283],[sock[0]-9,sock[1]+17,317]),tube([[sock[0]-36,sock[1],300],[sock[0]-44,sock[1],262],[sock[0]-30,sock[1]+50,236],[sock[0]-12,sock[1]+110,420],[sock[0]-10,lamp[1],DESK.top[1]+4],[lamp[0]+50,lamp[1],DESK.top[1]+3]],2.4,6)]),{color:'#33363a'})
- const bk=wp(R,1160,150,DESK.top[1])
- put(box([bk[0]-200,bk[1]-70,bk[2]],[bk[0],bk[1]+70,bk[2]+28]),{color:'#4f6f8f'});put(box([bk[0]-185,bk[1]-62,bk[2]+28],[bk[0]-10,bk[1]+58,bk[2]+50]),{color:'#b6583c'})
- put(cylinder([bk[0]-80,bk[1]+170,bk[2]],[bk[0]-80,bk[1]+170,bk[2]+92],40,20),{color:'#eceae2',shine:.3})
- put(merge([box([880,-22,1230],[1320,0,1790])]),{color:'#3a332c'});put(box([915,-24,1265],[1285,-22,1755]),{color:'#c9d2c4',cast:false,shine:0})
- scene.centre=[1350,-800,200];scene.radius=2500;scene.sky='#e9e5db'
+ const R=runs[1],dk=(s,d,z)=>solid('desk',...rbox(R,s,d,z))
+ for(const s of DESK.legs)for(const d of [DESK.back,DESK.front])dk(s,d,[0,DESK.top[0]])
+ dk([DESK.legs[0][1],DESK.legs[1][0]],[32,46],[640,DESK.top[0]]);dk([DESK.legs[0][1],DESK.legs[1][0]],[489,503],[640,DESK.top[0]])
+ for(const s of DESK.legs)dk([s[0]+8,s[1]-8],[DESK.back[1],DESK.front[0]],[640,DESK.top[0]])
+ dk(DESK.s,[15,525],DESK.top)
+ scene.centre=[1350,-800,200];scene.radius=2500
+ if(live)furnish()
+}
+/** The dining room of an old house. */
+function furnish(){
+ const Q=DECOR,K=DECOR_STUDY,M=Q.M,low=e=>e[2]<1500,WALL='#8fa39a',PANEL='#ece6d8',OAK='#a87a4e',NUT='#7d5335'
+ scene.sky='#e6e0d3';scene.sun=P3.norm([-.5,-.62,.86])
+ K.herringbone({x0:-870,y0:-3700,x1:4300,y1:1250,color:OAK})
+ // walls: north with a doorway at its west end, east, and the return that makes the outside corner and ends at a second door
+ const N={from:[XE,0],to:[-870,0]},E_={from:[XE,-YS+1],to:[XE,0]},S_={from:[4300,-YS],to:[XE,-YS]},w={color:WALL,h:2400,t:WT,skirt:false,paper:'stripe',panel:0}
+ Q.wall({...N,...w,openings:[{a:XE,b:XE+800,z0:0,z1:2040}]});Q.wall({...E_,...w});Q.wall({...S_,...w})
+ Q.wall({from:[4300,-3700],to:[4300,-YS],h:2400,color:WALL});K.wainscot({...N,color:PANEL,runs:[[0,XE-70]]});K.wainscot({...E_,color:PANEL});K.wainscot({...S_,color:PANEL,runs:[[4300-XE-R3,4300-XE]],pw:560})
+ K.casing({at:[0,0,0],x0:-800,x1:0,hide:e=>e[1]>0});Q.door({at:[3542,-YS,0],color:'#5f7a72'})
+ put(merge(runs.map(extrude)),{color:'#f6f3ea',mat:'gloss',rough:.4})
+ // the hall behind the doorway
+ const north=e=>e[1]>1240
+ Q.wall({from:[1500,1250],to:[-1700,1250],h:2400,color:'#d9b994'});Q.cabinet({at:[-420,1080,0],w:760,d:300,h:800,color:NUT,mat:'walnut',rows:[['d','d']],legs:480,hide:north});Q.plant({at:[-640,1080,800],h:420,r:70,kind:'trailing',color:'#e9e3d4',potMat:'ceramic',hide:north});Q.tableLamp({at:[-250,1080,800],h:400,on:true,color:'#b5654a',hide:north});Q.picture({at:[-430,1250,1640],w:420,h:540,art:'hills',hide:north});Q.rug({x0:-760,y0:180,x1:-60,y1:900,style:'stripes',c:['#d8cbb0','#8f4a3a','#54706c','#c79a4a']})
+ // window over the radiator, the old radiator itself with its valve pipe coming up through the floor in front of the board
+ const px=runs[0].o[0]+PIPE.s,py=-T-PIPE.d,iron='#5f5d57',nh=e=>e[1]>0
+ K.curtained({at:[1050,0,985],w:940,h:1010,view:'street',curtains:'#e9dfc8',drop:-70,closed:.12,rod:'#6b4a31',hide:nh})
+ K.columnRadiator({at:[1050,0,0],w:900,z0:260,z1:700,y0:-110,y1:-40,color:iron})
+ put(merge([cylinder([px,py,0],[px,py,292],PIPE.r,16),cylinder([575,py,292],[575,0,292],PIPE.r,14),cylinder([1498,py,286],[px+4,py,286],PIPE.r,14)]),{color:'#d08a5c',mat:'gloss',rough:.3})
+ put(merge([cylinder([1496,py,286],[1508,py,286],11,6),cylinder([px,py,277],[px,py,299],11,6),cylinder([575,py,286],[600,py,286],9,14)]),{...M.brass});put(Q.lathe(px,py,[[0,298],[8,298],[8,304],[11.8,308],[11,318],[11.8,330],[7,332],[0,332]],20),{color:'#efe9da',mat:'porcelain'});put(Q.lathe(px,py,[[0,0],[17,0],[16,3],[9,5],[0,5]],24),{...M.brass})
+ // the writing table on the east wall, a little off the board as furniture does
+ const R=runs[1],top=[],apX=[],apY=[],legs_=[],cap=[],bb=(s,d,z,r=2)=>roundBox(...rbox(R,s,d,z),r,1)
+ for(const s of DESK.legs)for(const d of [DESK.back,DESK.front]){legs_.push(bb(s,d,[34,DESK.top[0]],3));cap.push(bb(s,d,[0,34],3))}
+ apY.push(bb([DESK.legs[0][1],DESK.legs[1][0]],[32,46],[640,DESK.top[0]]),bb([DESK.legs[0][1],DESK.legs[1][0]],[489,503],[640,DESK.top[0]]));for(const s of DESK.legs)apX.push(bb([s[0]+8,s[1]-8],[DESK.back[1],DESK.front[0]],[640,DESK.top[0]]))
+ const dr=[],kn=[];for(let k=0;k<3;k++){const a=DESK.legs[0][1]+12+k*266,p=wp(R,a+127,510,672);dr.push(bb([a,a+254],[502,508],[649,697]));kn.push(moved(Q.lathe(0,0,[[0,0],[7,0],[5,6],[10,10],[9,14],[0,15]],16),mul(move(p[0]+2,p[1],p[2]),Q.turnY(-90))))}
+ put(merge(legs_),{...Q.wood(NUT,Q.Z,'walnut')});put(merge(apY),{...Q.wood(NUT,Q.Y,'walnut')});put(merge(apX),{...Q.wood(NUT,Q.X,'walnut')});put(merge(dr),{...Q.wood(Q.shade(NUT,.07),Q.Y,'walnut')});put(merge([...cap,...kn]),{...M.brass})
+ put(roundBox(...rbox(R,DESK.s,[15,525],DESK.top),7,2),{...Q.wood(Q.shade(NUT,.05),Q.Y,'walnut')})
+ {const b=rbox(R,[DESK.s[0]+330,DESK.s[1]-250],[250,500],[DESK.top[1],DESK.top[1]+1.2]);put(roundBox(...b,1,1),{color:'#46594f',mat:'leather'})}
+ const H=DESK.top[1],lamp=wp(R,560,130,H),sock=wp(R,700,-T,300),d_=(s,d,z=0)=>wp(R,s,d,H+z)
+ Q.tableLamp({at:lamp,h:440,on:true,color:'#c9a25a',mat:'brass'});scene.lamps.push({p:[lamp[0]-60,lamp[1],H+330],color:'#ffd49a',power:.75,reach:1500})
+ Q.bookStack({at:d_(1190,130),turn:82,n:4});Q.flowers({at:d_(1020,120),h:330,color:'#e6ded0',c:['#e9b5a0','#f3efe2','#c9785a']});Q.mug({at:d_(1010,330),r:36,h:80,color:'#5f8088',drink:'#4a2f1f',turn:40})
+ put(merge([0,1,2].map(k=>moved(box([-74,-105,k*.7],[74,105,k*.7+.6]),mul(move(...d_(870,350,1.3)),turnZ(84+k*7))))),{...M.paper});put(moved(merge([cylinder([0,-66,4],[0,58,4],4,12),cylinder([0,58,4],[0,72,4],2,8)]),mul(move(...d_(985,400,1)),turnZ(60))),{...M.black})
+ Q.picture({at:[XE,-860,1560],turn:-90,w:600,h:720,art:'abstract',colors:['#c9785a','#d9b872','#6f8f8a','#32455a'],seed:4,hide:e=>e[0]>XE});for(const [y,a,h] of [[-380,'leaf',420],[-1330,'fruit',420]])Q.picture({at:[XE,y,1560],turn:-90,w:310,h,art:a,frame:'brass',hide:e=>e[0]>XE})
+ Q.socket({at:sock,turn:-90,hide:e=>e[0]>XE});K.plug({at:[sock[0],sock[1],322],turn:-90,path:[[-20,-26,-86],[60,-20,-50],[118,-14,120],[130,-12,H-316],[120,-60,H-319]].map(p=>[p[0]*(lamp[1]-sock[1]<0?1:-1),p[1],p[2]])})
+ Q.socket({at:[271,0,300],hide:nh});Q.socket({at:[150,0,1150],kind:'switch',hide:nh});Q.picture({at:[2010,0,1560],w:400,h:520,art:'hills',frame:'brass',hide:nh});Q.picture({at:[310,0,1560],w:300,h:400,art:'leaf',hide:nh});Q.clock({at:[2725,-YS,1640],r:170,color:'#6b4a31'})
+ // the rug (flat: the robot walks over it) and the dining table on its free half. The table is left out when the camera looks from low down
+ Q.rug({x0:RUG[0],y0:RUG[1],x1:RUG[2],y1:RUG[3],t:6.4,style:'persian',c:['#d8c6a4','#8f3d33','#2f4658','#d9b872'],fringe:false})
+ const tx=1210,ty=-1290,z=7;K.roundTable({at:[tx,ty,z],r:400,h:733,color:NUT,hide:low});for(const [a,e] of [[-90,40],[178,30],[-140+180+45,0]].slice(0,2)){const c=Math.cos(a*D),q=Math.sin(a*D);Q.chair({at:[tx+c*(330+e),ty+q*(330+e),z],turn:a-90+180+180,color:NUT,mat:'walnut',pad:'#b0563c',hide:low})}
+ Q.bowl({at:[tx,ty,740],r:120,h:64,color:'#e6ded0',hide:low});K.setting({at:[tx,ty-265,740],hide:low});K.setting({at:[tx-265,ty,740],turn:-90,hide:low});K.candlestick({at:[tx+170,ty+150,740],hide:low});K.candlestick({at:[tx+235,ty+95,740],h:190,hide:low})
+ K.floorVent({at:[420,-1900,0],w:340,d:110});Q.sunbeam({at:[1350,-800],u:-250,z:620,w:1500,h:1500,far:2300,k:.55})
+ Q.plant({at:[3960,-1760,0],h:1500,kind:'fig',r:150,color:'#e8e2d5',potMat:'ceramic'})
 }
 bot.ground=(x,y)=>x>RUG[0]&&x<RUG[2]&&y>RUG[1]&&y<RUG[3]?7:0
 
@@ -113,12 +131,14 @@ function strip(r,c,pts,P,I){
 function film(color,opt,fill){const P=[],list=[];fill((arr,n,th,shape)=>{const I=[];shape(P,I);list.push({arr,n,th,I})});const f={p:new Float32Array(P),list,obj:put({p:P,i:[0,0,0]},{color,cast:false,shine:0,dynamic:true,...opt})};films.push(f)}
 function dustMeshes(){
  const each=fn=>{for(const r of runs)for(let c=0;c<r.cols;c++)fn(r,c)}
- film('#8b857a',{grain:[.07,.07,.07]},add=>each((r,c)=>add(dust[r.i],c*5,.001,(P,I)=>strip(r,c,[[.5,BH+.5],[LEDGE,BH+.5]],P,I))))
- film('#a8a296',{grain:[.07,.07,.07]},add=>each((r,c)=>add(dust[r.i],c*5+1,.001,(P,I)=>strip(r,c,[[LEDGE+.2,BH+.3],[10.9,116.3],[14.5,101.3],[T+.5,96],[T+.5,90]],P,I))))
- film('#cfc9bc',{grain:[.05,.05,.05]},add=>each((r,c)=>{for(const k of [2,3,4])add(dust[r.i],c*5+k,.001,(P,I)=>strip(r,c,[[T+.5,BANDS[k][1]],[T+.5,Math.max(BANDS[k][0],.6)]],P,I))}))
+ const soft_=(s,k)=>1+.9*Math.sin(s*.31+k*2)+.7*Math.sin(s*.127+k)+.5*Math.sin(s*.73),HILL=[.4,1.1,1,.4]
+ film('#8f897d',{mat:'wool'},add=>each((r,c)=>add(dust[r.i],c*5,.001,(P,I)=>{                          // a soft uneven layer
+  const o=P.length/3,D3=[.5,3.4,6.6,LEDGE+.3];D3.forEach((dd,k)=>{const [lo,hi]=mitre(r,dd);for(const u of [0,5,10]){const s=clamp(u===10&&c===r.cols-1?1e9:u===0&&c===0?-1e9:c*10+u,lo,hi);P.push(...wp(r,s,dd-T,BH+.4+HILL[k]*Math.max(.1,soft_(c*10+u,k))))}});for(let k=0;k<3;k++)for(let j=0;j<2;j++){const q=o+3*k+j;I.push(q,q+1,q+4,q,q+4,q+3)}})))
+ film('#a8a296',{mat:'paint',rough:1},add=>each((r,c)=>add(dust[r.i],c*5+1,.001,(P,I)=>strip(r,c,[[LEDGE+.2,BH+.3],[10.9,116.3],[14.5,101.3],[T+.5,96],[T+.5,90]],P,I))))
+ film('#cfc9bc',{mat:'paint',rough:1},add=>each((r,c)=>{for(const k of [2,3,4])add(dust[r.i],c*5+k,.001,(P,I)=>strip(r,c,[[T+.5,BANDS[k][1]],[T+.5,Math.max(BANDS[k][0],.6)]],P,I))}))
  const speck=(p,sz,P,I)=>{const o=P.length/3,a=rnd()*3,ux=Math.cos(a)*sz,uy=Math.sin(a)*sz,k=.5+rnd()*.7;for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]])P.push(p[0]+u*ux-v*uy*k,p[1]+u*uy+v*ux*k,p[2]);I.push(o,o+1,o+2,o,o+2,o+3)}
- film('#6c675e',{},add=>each((r,c)=>{if(c*10+10<r.L&&rnd()<.45)add(dust[r.i],c*5,.001,(P,I)=>{const g=box([0,0,0],[2+rnd()*4,1.5+rnd()*3,1.2+rnd()*2]),o=P.length/3,q=wp(r,c*10+rnd()*6,-T+1.5+rnd()*3,BH);for(let k=0;k<g.p.length;k+=3)P.push(q[0]+g.p[k],q[1]+g.p[k+1],q[2]+g.p[k+2]);for(const v of g.i)I.push(o+v)})}))
- film('#8d877b',{},add=>each((r,c)=>{for(const th of [.08,.3,.55,.8])add(fallen[r.i],c,th,(P,I)=>{const s=c*10+rnd()*10;if(s<r.L-2)speck(wp(r,s,3+rnd()*rnd()*60,.8),.8+rnd()*1.2,P,I)})}))
+ film('#8a8478',{mat:'wool'},add=>each((r,c)=>{if(c*10+10<r.L&&rnd()<.45)add(dust[r.i],c*5,.001,(P,I)=>{const e=[2+rnd()*4,1.5+rnd()*3,1.2+rnd()*2],g=cushion([e[0]/2,e[1]/2,e[2]*.6],[e[0]*.72,e[1]*.6,e[2]*.8],1,1,3),o=P.length/3,q=wp(r,c*10+rnd()*6,-T+1.5+rnd()*3,BH+.6);for(let k=0;k<g.p.length;k+=3)P.push(q[0]+g.p[k],q[1]+g.p[k+1],q[2]+g.p[k+2]);for(const v of g.i)I.push(o+v)})}))
+ film('#a59f92',{mat:'wool'},add=>each((r,c)=>{for(const th of [.08,.3,.55,.8])add(fallen[r.i],c,th,(P,I)=>{const s=c*10+rnd()*10;if(s<r.L-2)speck(wp(r,s,3+rnd()*rnd()*60,.8),.8+rnd()*1.2,P,I)})}))
 }
 function showDust(){dirty=false;for(const f of films){const I=[];for(const e of f.list)if(e.arr[e.n]>e.th)for(const v of e.I)I.push(v);if(live)refresh(f.obj.mesh,{p:f.p,i:I})}}
 
@@ -133,9 +153,9 @@ function tools(){
  const DARK='#2b2f33',fc=frames(0,Q_CRADLE)[2],posts=[58,70+E-18].map(x=>{const p=at(fc,[x,0,5]);return box([p[0]-3.5,p[1]-3.5,58.8],[p[0]+3.5,p[1]+3.5,p[2]-3])})
  wand.fixed=put(merge([roundBox([-50,42,58.8],[50,64,66],3,2),tube([[-40,56,62],[-40,128,62]],3.4),tube([[40,56,62],[40,128,62]],3.4),...posts]),{color:DARK,shine:.2})
  pad.parts.push(put(merge([roundBox([-58,PADMAX-13,50],[58,PADMAX-8,74],2,2),tube([[-40,PADMAX-50,62],[-40,PADMAX-10,62]],2.6),tube([[40,PADMAX-50,62],[40,PADMAX-10,62]],2.6)]),{color:DARK,shine:.2}))
- pad.cloth=put(merge([roundBox([-PADX,PADMAX-9,-29],[PADX,PADMAX,86.4],4,3),roundBox([-PADX,PADMAX-9,86.6],[PADX,PADMAX+T,96],3.5,3)]),{color:CLOTH,grain:[.6,.6,.6],shine:0});pad.parts.push(pad.cloth)
+ pad.cloth=put(merge([roundBox([-PADX,PADMAX-9,-29],[PADX,PADMAX,86.4],4,3),roundBox([-PADX,PADMAX-9,86.6],[PADX,PADMAX+T,96],3.5,3)]),{color:CLOTH,mat:'towel',scale:3});pad.parts.push(pad.cloth)
  wand.parts.push(put(merge([cylinder([50,0,5],[70+E-8,0,5],3,10),cylinder([64,-12,5],[64,12,5],3.6,10)]),{color:'#ff6a00',shine:.2}))
- wand.cloth=put(cushion(WP,[HEAD+1,HEAD,HEAD],1,1,10),{color:CLOTH,grain:[.6,.6,.6],shine:0});wand.parts.push(wand.cloth);wand.cradle=fc
+ wand.cloth=put(cushion(WP,[HEAD+1,HEAD,HEAD],1,1,10),{color:CLOTH,mat:'towel',scale:3});wand.parts.push(wand.cloth);wand.cradle=fc
 }
 const CLOTH='#79bccb',DIRTY='#8f8873'
 const blend=(a,b,t)=>'#'+[1,3,5].map(k=>Math.round(parseInt(a.slice(k,k+2),16)*(1-t)+parseInt(b.slice(k,k+2),16)*t).toString(16).padStart(2,'0')).join('')
@@ -449,7 +469,7 @@ function step(sec){for(let t=0;t<sec;t+=TICK){if(app.job){const r=app.job.next()
 const report=()=>({time:Math.round(state.time),share:Math.round(share()*1000)/10,done:Math.round(doneLength()),total,what:state.what,busy:state.busy,pose:sim.pose.map(Math.round),strokes:state.strokes,skipped:state.skipped,forced:state.forced,hits:audit.count,joints:audit.joints,pad:audit.pad})
 
 // ---- the page
-const VIEWS={Room:{az:-126,el:22,dist:6000,at:[1560,-700,360]},'Long wall':{az:-100,el:13,dist:3300,at:[1250,-80,170]},Corner:{az:-133,el:22,dist:2100,at:[2230,-190,110]},'Under the desk':{az:-176,el:9,dist:2500,at:[2200,-900,230]},'From above':{az:-90,el:86,dist:6000,at:[1400,-800,0]}}
+const VIEWS={Room:{az:-126,el:20,dist:5350,at:[1430,-640,470]},'Long wall':{az:-108,el:13,dist:3900,at:[1130,-80,520]},Corner:{az:-133,el:21,dist:2500,at:[2180,-240,260]},'Under the desk':{az:-168,el:10,dist:2900,at:[2200,-900,380]},'From above':{az:-90,el:86,dist:6000,at:[1400,-800,0]}}
 const cam={follow:false,auto:true,shown:0}
 function marks(){
  $('#pause').textContent=app.paused?'Play':'Pause';$('#follow').setAttribute('aria-pressed',cam.follow);$('#labels').setAttribute('aria-pressed',scene.showLabels)
@@ -510,9 +530,9 @@ app.frame=dt=>{
 app.overlay=fg=>{
  if(!state.spot)return
  const r=runs[state.spot[0]],p=P3.project(wp(r,state.spot[1],0,BH/2));if(!p)return
- fg.strokeStyle='#10261c';fg.lineWidth=4;fg.beginPath();fg.arc(p[0],p[1],13,0,7);fg.stroke();fg.strokeStyle='#94edbd';fg.lineWidth=2;fg.beginPath();fg.arc(p[0],p[1],13,0,7);fg.stroke()
+ fg.strokeStyle='#10261c';fg.lineWidth=4;fg.beginPath();fg.arc(p[0],p[1],13,0,7);fg.stroke();fg.strokeStyle='#9ad3b4';fg.lineWidth=2;fg.beginPath();fg.arc(p[0],p[1],13,0,7);fg.stroke()
 }
-room();dustMeshes();addDust();tools()
+room();seed=-1301552829;dustMeshes();seed=429950324;addDust();tools()
 P3.teleport(420,-760,0)
 Object.assign(view,VIEWS.Room,{at:VIEWS.Room.at.slice(),min:350,max:9000})
 if(live){page();P3.start();const more=()=>{if(!planSome(10))setTimeout(more,16)};setTimeout(more,200)}

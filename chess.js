@@ -3,7 +3,7 @@
 // quaternion helpers are used) and play3d.js. Table top z=0, board centre at the origin, the visitor sits at the south (-y), x east. mm, g, s.
 // The rules, the opponent, the pieces' physics and the planner that decides where to stand are all in this file.
 const CHESS=(()=>{
-const {box,roundBox,tube,cylinder,merge,view,scene,bot,app,TICK,wrap}=P3
+const {box,roundBox,tube,cylinder,cushion,moved,merge,view,scene,bot,app,TICK,wrap}=P3
 const {turn:turnQ,unturn,qmul,unit}=physics
 const live=!!gl
 const put=live?P3.put:(g,o={})=>({model:P3.ONE,visible:true,...o,paint(){}})
@@ -492,7 +492,7 @@ function* tidy(){
 }
 /** A piece the tongs cannot get at: say so and wait for the visitor's hand. */
 function* ask(p){
- st.help=p;phase(4);st.what='Asking for a hand';say((p.sq<0?'The taken ':'The ')+p.k.n+(p.gone?' has rolled off the table.':' has fallen where the tongs cannot get at it.')+' It asks you to put it back: click it, or press Give it a hand.')
+ st.help=p;phase(4);st.what='Asking for a hand';say((p.sq<0?'The taken ':'The ')+p.k.n+(p.gone?' has rolled off the table.':upright(p)?' stands where the tongs cannot get at it.':' has fallen where the tongs cannot get at it.')+' It asks you to put it in its place: click it, or press Give it a hand.')
  for(let t=0;t<(game.auto?4:1e9)&&st.help;t+=TICK)yield
  if(st.help)giveHand();while(!settled())yield
 }
@@ -550,7 +550,7 @@ function* halt(){
 }
 
 // ---- the room and the shapes
-const WHITE='#efe2c4',BLACK='#3b5148'
+const WHITE='#eccf98',BLACK='#33271f'
 /** A shape turned on a lathe. outline: [radius, height] from the foot up. */
 function lathe(o,seg=22,z0=0){
  const P=[],N=[],I=[]
@@ -562,56 +562,68 @@ function lathe(o,seg=22,z0=0){
  return {p:P,n:N,i:I}
 }
 const ballLine=(r,z,from=-1,to=1,n=7)=>Array.from({length:n+1},(_,k)=>{const t=(from+(to-from)*k/n)*Math.PI/2;return [Math.max(.01,r*Math.cos(t)),z+r*Math.sin(t)]})
-function pieceShape(type){
- const k=KIND[type],b=k.rb,foot_=[[.01,0],[b,0],[b,1.6],[b*.93,2.4],[b*.7,3.4]],c=k.c,L=(o,s)=>lathe(o,s,c)
- if(type===1)return L([...foot_,[2.1,8.4],[3,8.9],[2.2,9.6],...ballLine(3.2,11.9,-.75,1)])
- if(type===2)return merge([L([...foot_,[2.9,5.4],[2.6,6.4],[.01,6.6]]),P3.moved(merge([tube([[-.6,0,5],[-1.5,0,8.5],[-.7,0,12],[1,0,14.6]],2.9,12),tube([[.2,0,14.4],[3.2,0,13.2],[6,0,11.2]],2.25,12),tube([[-3.6,0,8],[-3.9,0,11.5],[-2.6,0,15.2],[-.6,0,17.2]],1.1,8),tube([[-.2,1.3,16],[-.7,1.7,18.8]],.75,7),tube([[-.2,-1.3,16],[-.7,-1.7,18.8]],.75,7)]),move(0,0,-c))])
- if(type===3)return L([...foot_,[2,10.6],[3.3,11.4],[2.1,12.2],[3.1,14],[3.4,15.6],[2.9,17.6],[1.5,19.3],[.9,19.6],...ballLine(1.1,20.5,-.7,1,5)])
- if(type===4){const t=[];for(let j=0;j<5;j++){const a=j*72*D,x=Math.cos(a)*3.45,y=Math.sin(a)*3.45;t.push(P3.moved(roundBox([-.95,-1.35,14.6],[.95,1.35,17],.4,2),mul(move(x,y,-c),turnZ(j*72))))}return merge([L([...foot_,[3.4,9],[3.5,11],[4.5,11.8],[4.5,15],[2.7,15],[2.7,13.8],[.01,13.8]]),...t])}
- if(type===5)return L([...foot_,[2.3,13.4],[3.5,14.2],[2.5,15.2],[3.4,18.4],[4.4,21.4],[3.6,21.3],[1.4,22.2],...ballLine(1.45,23.2,-.6,1,5)])
- return merge([L([...foot_,[2.5,13.4],[3.6,14.2],[2.7,15.2],[3.5,18.4],[4,21.2],[3.1,22.4],[.01,23]]),P3.moved(merge([roundBox([-.75,-.75,22],[.75,.75,27.6],.3,2),roundBox([-.75,-2.1,24.2],[.75,2.1,25.7],.3,2)]),move(0,0,-c))])
-}
-const shapes=[null];let felt
+/** A turned piece of the usual kind; its origin is its centre of mass. */
+const pieceShape=type=>typeof DECOR_TABLE==='undefined'?{}:P3.moved(DECOR_TABLE.chessman(type,KIND[type].rb),move(0,0,-KIND[type].c))
+const shapes=[null],feltAt={}
 function dress(p){if(p.obj)p.obj.visible=false;p.obj=pool(p.type,p.side)}
 const stock=[]
-function pool(type,side){let s=stock.find(o=>o.type===type&&o.side===side&&!o.used);if(!s){s={type,side,obj:put(shapes[type]||(shapes[type]=pieceShape(type)),{color:side>0?WHITE:BLACK,shine:.3})};stock.push(s)}s.used=true;s.obj.visible=true;s.obj.free=()=>{s.used=false;s.obj.visible=false};return s.obj}
+function pool(type,side){let s=stock.find(o=>o.type===type&&o.side===side&&!o.used);if(!s){s={type,side,obj:put(shapes[type]||(shapes[type]=pieceShape(type)),{color:side>0?WHITE:BLACK,mat:side>0?'oak':'walnut',rough:.26,scale:.16,grain:[.04,.04,.002]})};stock.push(s)}s.used=true;s.obj.visible=true;s.obj.free=()=>{s.used=false;s.obj.visible=false};return s.obj}
 const parts={inner:[],outer:[]},marksOn=[]
 const beam=(a,b,w,r=.5)=>{const d=P3.sub(b,a),l=hyp(...d),n=P3.norm(d),v=P3.norm(cr(n,[0,1,0])),u=cr(v,n);return P3.moved(roundBox([0,-w/2,-BAR],[l,w/2,BAR],r,2),[...n,0,...u,0,...v,0,...a,1])}
 const fork=n=>[-1,1].map(y=>tube([[PRONGS[n][0][0],0,PRONGS[n][0][2]+3],[PRONGS[n][0][0],y*PRONG,PRONGS[n][0][2]-1],[PRONGS[n][1][0],y*PRONG,PRONGS[n][1][2]]],PR,7))
+/** Green felt under every piece: seen when one lies on its side. One mesh for all of them. */
+function felts(){
+ if(!feltAt.o){const n=33,I=[];for(let k=0;k<n;k++)for(let j=0;j<12;j++)I.push(13*k,13*k+1+(j+1)%12,13*k+1+j);feltAt.p=new Float32Array(n*39);feltAt.n=new Float32Array(n*39);feltAt.o=put({p:feltAt.p,n:feltAt.n,i:I},{color:'#3f7a55',mat:'wool',cast:false,dynamic:true});feltAt.was=''}
+ let key='';const l=pieces.filter(p=>!p.gone).slice(0,33);for(const p of l)key+=p.x[0].toFixed(2)+p.x[2].toFixed(2)+p.q[0].toFixed(3)+p.q[1].toFixed(3);if(key===feltAt.was)return;feltAt.was=key;feltAt.p.fill(0)
+ l.forEach((p,k)=>{const m=physics.toMatrix(p.x,p.q),r=p.k.rb-.45;for(let j=-1;j<12;j++){const a=j*30*D,q=at(m,[j<0?0:r*Math.cos(a),j<0?0:r*Math.sin(a),-p.k.c-.12]),o=39*k+3*(j+1);for(let i=0;i<3;i++){feltAt.p[o+i]=q[i];feltAt.n[o+i]=-m[8+i]}}});P3.refresh(feltAt.o.mesh,{p:feltAt.p,n:feltAt.n})
+}
 function room(){
- const wood='#a9794c'
- put(box([-3200,-3200,FLOOR-12],[3200,3200,FLOOR]),{color:'#6e5038',grain:[.0016,.02,.5],cast:false,shine:.06})
- put(box([-3200,1150,FLOOR],[3200,1190,1700]),{color:'#cfd3c8',cast:false,shine:0,hide:e=>e[1]>1150})
- put(box([-3200,1136,FLOOR],[3200,1150,FLOOR+100]),{color:'#eeeae0',cast:false,hide:e=>e[1]>1150})
- // a window with evening sky, a shelf with books and a plant
- put(box([-560,1140,240],[160,1150,1180]),{color:'#f3efe6',cast:false,hide:e=>e[1]>1150});for(const [x0,x1] of [[-530,-212],[-188,130]])for(const [z0,z1] of [[270,690],[714,1150]])put(box([x0,1136,z0],[x1,1141,z1]),{color:z0>300?'#a9c3d6':'#e6c9a8',emit:.35,cast:false,shine:0,hide:e=>e[1]>1150})
- put(merge([roundBox([420,1010,330],[1240,1150,352],4,2)]),{color:wood,grain:[.003,.03,.03],hide:e=>e[1]>1150})
- {let x=450;for(const [w,h,c] of [[34,210,'#8c4a3a'],[26,190,'#d8b45a'],[42,225,'#3e5a6a'],[30,200,'#5e7a56'],[24,180,'#c9c0ae'],[38,215,'#7a4f6a']]){put(roundBox([x,1030,352],[x+w,1140,352+h],3,2),{color:c,shine:.05,hide:e=>e[1]>1150});x+=w+3}
-  put(P3.moved(lathe([[.01,0],[48,0],[62,88],[56,88],[50,70],[.01,70]],24),move(1080,1080,352)),{color:'#e8e1d3',hide:e=>e[1]>1150});const g=[];for(let j=0;j<13;j++){const a=j*2.4,r=40+j*7,h=130+((j*37)%90);g.push(tube([[1080,1080,420],[1080+Math.cos(a)*r*.4,1080+Math.sin(a)*r*.35,420+h*.6],[1080+Math.cos(a)*r,1080+Math.sin(a)*r*.6,420+h]],5.5-j*.15,6))}put(merge(g),{color:'#5b7f4f',shine:.05,hide:e=>e[1]>1150})}
- // the table
- put(roundBox([TABLE.x[0],TABLE.y[0],-28],[TABLE.x[1],TABLE.y[1],0],7,3),{color:wood,grain:[.004,.045,.05],shine:.12})
- put(merge([[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>{const x=a*430,y=b<0?-292:432;return cylinder([x,y,FLOOR],[x,y,-28],22,14)})),{color:'#7e5836'})
- // the board: a box with a frame, the squares let into its top
- put(roundBox([-HALF,-HALF,0],[HALF,HALF,HB-.25],2.2,3),{color:'#6b4527',grain:[.05,.012,.05],shine:.2})
- const a=[],b=[];for(let k=0;k<64;k++){const f=k&7,r=k>>3,x=(f-4)*SQ,y=(r-4)*SQ;((f+r)&1?a:b).push(box([x+.12,y+.12,HB-1],[x+SQ-.12,y+SQ-.12,HB]))}
- put(merge(a),{color:'#dcbf8e',grain:[.06,.35,.1],shine:.12,cast:false});put(merge(b),{color:'#8a5a34',grain:[.06,.35,.1],shine:.12,cast:false})
- put(merge([box([-HALF-.3,-1.2,8],[-HALF+.6,1.2,14]),box([HALF-.6,-1.2,8],[HALF+.3,1.2,14])]),{color:'#c9a24a',shine:.5})
- for(let k=0;k<2;k++){const o=put(box([-SQ/2+.3,-SQ/2+.3,HB],[SQ/2-.3,SQ/2-.3,HB+.22]),{color:k?'#e2b13c':'#cfa95a',cast:false,shine:0,emit:.12});o.visible=false;marksOn.push(o)}
- for(const d of DISH)put(P3.moved(lathe([[.01,.6],[12,.6],[DR+1.6,5],[DR+3,DH-1.4],[DR+2,DH],[DR+.7,DH-1],[DR,6],[11,2],[.01,2]],30),move(d[0],d[1],0)),{color:'#4f7f93',shine:.35})
- // the visitor's things: a cup, and a phone on a stand that brings the friend's moves
- put(P3.moved(merge([lathe([[.01,0],[27,0],[36,6],[40,78],[37.5,78],[33,8],[.01,8]],30),tube([[38,0,64],[58,0,62],[62,0,40],[52,0,22],[36,0,20]],4,9)]),mul(move(-345,-285,0),turnZ(200))),{color:'#d9d4c8',shine:.35});put(cylinder([-345,-285,8],[-345,-285,66],36,26),{color:'#5a3520',shine:.4,cast:false})
- {const m=mul(mul(move(196,-300,11),turnZ(100)),turnX(0)),t=mul(m,mul(move(0,0,0),lift(68)));put(P3.moved(merge([roundBox([-34,-26,-11],[52,26,-4],3,2),tube([[44,0,-6],[31,0,56]],4,8)]),m),{color:'#8c8f92',shine:.3});put(P3.moved(roundBox([0,-36,-4],[146,36,4],6,3),t),{color:'#22262a',shine:.4});parts.screen=put(P3.moved(roundBox([5,-32,3.4],[141,32,4.6],3,2),t),{color:'#7fb8a4',emit:.55,cast:false,shine:0});parts.phone=at(t,[150,0,0])}
+ if(typeof DECOR_TABLE==='undefined')return                    // without a screen: nothing to draw
+ const T=DECOR_TABLE,K=DECOR,{X,Y,Z,wood,shade}=K,WALL='#648481',E=1900,N=1350,S_=-2000
+ // an evening in the living room
+ K.planks({x0:-E,x1:E,y0:S_,y1:N,z:FLOOR,color:'#8a6242',w:96,pattern:'herringbone',l:576,vary:.12});K.rug({x0:-1050,x1:1050,y0:-900,y1:1000,z:FLOOR,t:7,style:'border',c:['#c9b796','#a8553f','#38555a','#d9a94f']})
+ const w=(from,to,o={})=>K.wall({from,to,z:FLOOR,h:2500,color:WALL,...o});w([E,N],[-E,N]);w([-E,N],[-E,S_]);w([-E,S_],[E,S_]);w([E,S_],[E,N])
+ const north={hide:e=>e[1]>N-6},west={hide:e=>e[0]<-E+6},east={hide:e=>e[0]>E-6},south={hide:e=>e[1]<S_+6}
+ K.window({at:[-330,N,FLOOR+520],w:1500,h:1450,bars:[3,2],view:'night',curtains:'#c98f4a',closed:.15,drop:-500,...north})
+ K.bookshelf({at:[1130,N-160,FLOOR],w:900,h:1900,d:290,n:6,color:'#7a5236',mat:'walnut',seed:7,...north});T.armchair({at:[-1330,820,FLOOR],turn:-38,fabric:'#c08a4a',legs:'#3b281c',pillow:'#e6dcc4'});K.floorLamp({at:[-1560,300,FLOOR],on:true,h:1500})
+ K.plant({at:[-1560,1080,FLOOR],kind:'fig',h:1500,r:150,color:'#c9b48e',hide:e=>e[0]<-900&&e[1]>300});K.picture({at:[-E,-250,FLOOR+1350],turn:90,w:620,h:460,art:'hills',frame:'#3b281c',...west});K.picture({at:[E,150,FLOOR+1400],turn:-90,w:460,h:600,art:'leaf',seed:3,...east});K.cabinet({at:[E-215,150,FLOOR],turn:-90,w:1200,h:760,d:400,color:'#8a5c3a',mat:'walnut',rows:[['c','c','c']],...east})
+ K.tableLamp({at:[E-215,520,FLOOR+760],on:true,color:'#d9cfb8',...east});K.bookStack({at:[E-215,-120,FLOOR+760],turn:20,...east});K.door({at:[-900,S_,FLOOR],turn:180,color:'#e5dcc8',...south})
+ K.chair({at:[0,850,FLOOR],turn:0,color:'#7a5236',pad:'#a8553f',mat:'walnut'});K.chair({at:[0,-790,FLOOR],turn:180,color:'#7a5236',pad:'#a8553f',mat:'walnut',hide:e=>e[1]<-150})
+ K.cabinet({at:[-E+215,-560,FLOOR],turn:90,w:1300,h:640,d:380,color:'#8a5c3a',mat:'walnut',rows:[['o','o'],['c','c']],...west});K.tableLamp({at:[-E+215,-980,FLOOR+640],on:true,color:'#e6dcc4',...west});K.bookStack({at:[-E+215,-560,FLOOR+640],turn:80,...west});K.plant({at:[-E+215,-160,FLOOR+640],kind:'succulent',h:170,r:70,color:'#e0c48c',...west})
+ // the table: a bevelled top on a frame with tapered legs
+ T.together({},()=>{T.piece({},to=>{const [x0,x1]=TABLE.x,[y0,y1]=TABLE.y,c='#c4ad8b',cy=(y0+y1)/2,b=(y1-y0)/5;for(let k=0;k<5;k++)to(wood(shade(c,[.02,-.05,.05,-.02,.03][k]),X),box([x0+16,y0+16+k*(y1-y0-32)/5,-24],[x1-16,y0+16+(k+1)*(y1-y0-32)/5,0]))
+  const l=s=>T.rrect(x1-x0-2*s,y1-y0-2*s,26-s*.6,6,0,cy);to(wood(shade(c,-.10),X),T.loops([[l(16),-28],[l(7),-28],[l(1.5),-20],[l(0),-9],[l(1.6),-2.4],[l(5),0],[l(16.4),0]]));to({color:'#6b4527',mat:'flat',cast:false},T.ribbon([[...l(16.6),l(16.6)[0]]],.7,.1),T.ribbon([1,2,3,4].map(k=>[[x0+17,y0+16+k*(y1-y0-32)/5],[x1-17,y0+16+k*(y1-y0-32)/5]]),.35,.08))
+  to(wood(shade(c,-.16),X),roundBox([x0+80,y0+70,-104],[x1-80,y0+92,-26],3,1),roundBox([x0+80,y1-92,-104],[x1-80,y1-70,-26],3,1),roundBox([-60,y0+66,-92],[60,y0+72,-48],2,1));to(wood(shade(c,-.16),Y),roundBox([x0+70,y0+80,-104],[x0+92,y1-80,-26],3,1),roundBox([x1-92,y0+80,-104],[x1-70,y1-80,-26],3,1));for(const x of [x0+84,x1-84])for(const y of [y0+84,y1-84])to(wood(shade(c,-.2),Z),K.taper(x,y,FLOOR,-26,17,30));to(K.M.brass,cushion([0,y0+60,-70],[9,9,9],1,1,12))})
+  // the board: a box with a moulded frame, the squares let into its top between two thin lines
+  T.piece({},to=>{const h=HALF,fr=(c,d,g,s)=>to(wood(c,d,'walnut'),g);const l=s=>T.rrect(2*h-2*s,2*h-2*s,Math.max(.3,2.4-s),5);to(wood('#5a3823',X,'walnut'),T.loops([[l(.8),0],[l(0),.8],[l(0),HB/2-.35],[l(.45),HB/2-.1],[l(.45),HB/2+.1],[l(0),HB/2+.35],[l(0),HB-2.2],[l(.35),HB-1],[l(1.1),HB-.3],[l(1.9),HB-.12],[l(4.4),HB-.12]],{lo:true}));to({color:'#e2c88f',mat:'gloss',rough:.3,cast:false},T.ribbon([[[-72.7,-72.7],[72.7,-72.7],[72.7,72.7],[-72.7,72.7],[-72.7,-72.7]]],.8,HB-.02))
+   to({color:'#3a2418',mat:'flat',cast:false},...[[1,1],[-1,1],[1,-1],[-1,-1]].map(([a,b])=>T.ribbon([[[a*73.2,b*73.2],[a*76.2,b*76.2]]],.16,HB-.08)),box([-72.2,-72.2,HB-1.2],[72.2,72.2,HB-.55]))
+   const tone=[0,1,2,3].map(()=>[[],[]]),q=K.randoms(9);for(let k=0;k<64;k++){const f=k&7,r=k>>3,x=(f-4)*SQ,y=(r-4)*SQ,e=.09,s=.28,p=[];for(const [d,z] of [[e,HB-.6],[e,HB-.16],[s,HB]])p.push(x+d,y+d,z,x+SQ-d,y+d,z,x+SQ-d,y+SQ-d,z,x+d,y+SQ-d,z);const i=[8,9,10,8,10,11];for(const o of [0,4])for(let j=0;j<4;j++){const n=(j+1)%4;i.push(o+j,o+n,o+4+n,o+j,o+4+n,o+4+j)}tone[Math.floor(q()*4)][(f+r)&1].push(P3.facet({p,i}))}
+   tone.forEach((t,k)=>t.forEach((g,d)=>g.length&&to({...wood(shade(d?'#e3c691':'#7d4c2c',(k-1.5)*.045),k%2?X:Y,d?'oak':'walnut'),rough:.26,scale:.3,cast:false},g)))
+   to(K.M.brass,...[-1,1].flatMap(s=>[-46,46].map(x=>roundBox([x-6,s*h-(s>0?.2:.5),HB/2-3.4],[x+6,s*h+(s>0?.5:.2),HB/2+3.4],.2,1))),...[-1,1].map(s=>roundBox([s*h-(s>0?.2:.8),-3,HB/2-3.6],[s*h+(s>0?.8:.2),3,HB/2+3.6],.3,1)))})
+  // a soft shade right where things touch the table
+  for(const [r,c] of [[3.4,'#b39b77'],[1.7,'#977f5d']]){const g=[];for(const d of DISH)g.push(K.lathe(d[0],d[1],[[13+r,.05+.02*(4-r)],[0,.05+.02*(4-r)]],36));g.push(T.slab(2*HALF+2*r,2*HALF+2*r,1.5+r,0,.05+.02*(4-r),.01));T.piece({},to=>to({color:c,mat:'oak',cast:false},...g))}
+  // the dishes for what is taken: glazed bowls with a felt in the bottom
+  T.piece({},to=>{for(const d of DISH){to({color:'#4f7f93',mat:'ceramic'},K.lathe(d[0],d[1],[[0,1],[10,1],[10.6,0],[12.4,0],[13,1.6],[DR+.6,4.4],[DR+2.2,9],[DR+2.9,DH-3],[DR+3,DH-1.2],[DR+2.2,DH-.1],[DR+1.1,DH-.5],[DR+.3,DH-3],[DR,7],[14.5,3.4],[11,2],[0,2]],48));to({color:'#dcd3bd',mat:'gloss',cast:false},K.lathe(d[0],d[1],[[DR+3.02,DH-1.7],[DR+3.05,DH-1.1],[DR+2.2,DH],[DR+1.2,DH-.45]],48));to({color:'#8c3f35',mat:'wool',cast:false},K.lathe(d[0],d[1],[[11.4,2],[11.2,2.12],[0,2.12]],30))}})
+  // the visitor's things, on the side of the table where the robot never walks
+  T.piece({at:[-345,-262,0],turn:200},to=>T.teaCup(to));T.piece({at:[-196,-290,0],turn:9},to=>{to({color:'#2f4d5c',mat:'cloth'},T.slab(118,84,4,0,2.4,.6));for(const s of [-1,1])to({color:'#f3eee2',mat:'paper'},K.sheet(10,2,(u,v)=>{const x=u*56;return [s*x,(v-.5)*78*(s),2.4+5*Math.sin(Math.PI*Math.min(1,u*1.05+.08))*(1-u*.55)]}));to({color:'#7f8f96',mat:'flat',cast:false},T.ribbon(Array.from({length:8},(_,k)=>[[-46,28-k*8],[-12-(k*7)%13,28-k*8]]),.7,8.3),T.ribbon(Array.from({length:4},(_,k)=>[[12,28-k*8],[44-(k*5)%11,28-k*8]]),.7,8.3))
+   const A=mul(mul(move(20,-18,10.5),turnZ(64)),turnX(-90));to({color:'#c98f3a',mat:'gloss'},moved(K.lathe(0,0,[[3.2,-46],[3.2,40]],6),A));to({color:'#e6cfa2',mat:'rawwood'},moved(K.lathe(0,0,[[3.2,40],[.9,51]],12),A));to({color:'#25282a',mat:'flat'},moved(K.lathe(0,0,[[.9,51],[0,54]],8),A));to(K.M.brass,moved(K.lathe(0,0,[[3.2,-52],[3.4,-51],[3.4,-46]],12),A));to({color:'#c4634f',mat:'rubber'},moved(K.lathe(0,0,[[0,-58],[2.6,-57],[3,-52]],12),A))})
+  T.piece({at:[372,-285,0]},to=>{to({color:'#e9e4d6',mat:'porcelain'},K.lathe(0,0,[[0,1],[30,1],[31,0],[34,0],[36,3],[56,11],[58,13],[56.6,13.8],[36,6],[0,5]],48));for(const [x,y,a] of [[-14,8,0],[16,12,1],[2,-18,2]]){to({color:'#c98f4f',mat:'rawwood'},moved(K.lathe(0,0,[[0,0],[19,0],[21,2.4],[20,6],[14,8],[0,8.4]],24),mul(move(x,y,6+a*3),turnX(a*7-6))));to({color:'#5a3520',mat:'gloss',cast:false},...Array.from({length:7},(_,k)=>cushion([x+13*Math.cos(k*2.4+a)*Math.sqrt(k/7),y+13*Math.sin(k*2.4+a)*Math.sqrt(k/7),14.2+a*3],[2.2,2,1.4],1,1,6)))}})
+  // the friend's tablet on a wooden stand: moves arrive here
+  const m=mul(move(196,-300,11),turnZ(100)),t=mul(m,lift(68));T.piece({},to=>{to(wood('#6b4527',Y,'walnut'),moved(T.slab(92,92,9,-11,1,2),mul(m,move(12,0,0))),moved(roundBox([-12,-40,0],[-6,40,8],2,1),m));to(K.M.brass,moved(tube([[44,-22,1],[30,-22,62],[30,22,62],[44,22,1]],3.2,10),m))});T.tablet((a,...s)=>T.piece({},to=>to(a,...s)),t);parts.phone=at(t,[150,0,0])
+ })
+ for(let k=0;k<2;k++){const o=put(T.slab(SQ-.6,SQ-.6,1.2,HB,HB+.22,.05),{color:k?'#e2b13c':'#cfa95a',cast:false,shine:0,emit:.12});o.visible=false;marksOn.push(o)}
  // the tongs, one pair on each front claw
  for(const i of [0,1]){
-  const s=SY[i],o=outer(s);parts.inner[i]=put(merge([roundBox([50,-10.5,-13],[64,10.5,-9.6],1.5,2),...INNER.slice(1).map((p,k)=>beam(INNER[k],p,k?3:8)),...fork(0)]),{color:'#aeb4b8',shine:.5})
-  parts.outer[i]=put(merge([P3.moved(roundBox([44,s>0?-11:-16.8,11.5],[63,s>0?16.8:11,14.6],1.4,2),mul(mul(move(PIV[0],0,PIV[2]),lift(G0)),move(-PIV[0],0,-PIV[2]))),tube(o,1.35,8),...fork(1)]),{color:'#ff6a00',shine:.3})
+  const s=SY[i],o=outer(s);parts.inner[i]=put(merge([roundBox([50,-10.5,-13],[64,10.5,-9.6],1.5,2),...INNER.slice(1).map((p,k)=>beam(INNER[k],p,k?3:8)),...fork(0)]),{color:'#aeb4b8',mat:'steel'})
+  parts.outer[i]=put(merge([P3.moved(roundBox([44,s>0?-11:-16.8,11.5],[63,s>0?16.8:11,14.6],1.4,2),mul(mul(move(PIV[0],0,PIV[2]),lift(G0)),move(-PIV[0],0,-PIV[2]))),tube(o,1.35,8),...fork(1)]),{color:'#ff6a00',mat:'gloss',rough:.35})
  }
- scene.centre=[0,20,20];scene.radius=640;scene.sun=P3.norm([-.5,-.42,1]);scene.sky='#cfd3c8'
+ scene.centre=[0,20,20];scene.radius=640;scene.sun=P3.norm([-.62,-.30,.92]);scene.sky='#8f9a98';scene.sunlight=[1.16,.95,.70];scene.skylight=[.36,.37,.40];scene.floorlight=[.27,.21,.16]
+ scene.contact=34;scene.lamps=[{p:[-1560,300,FLOOR+1330],color:'#ffc27a',power:1.5,reach:2600},{p:[E-215,520,FLOOR+1080],color:'#ffc27a',power:1.1,reach:1700},{p:[-E+230,-980,FLOOR+960],color:'#ffc98c',power:.9,reach:1500}]
 }
 function showThings(){
  for(const p of pieces)if(p.obj){p.obj.visible=!p.gone;p.obj.model=physics.toMatrix(p.x,p.q)}
  const B=P3.robotBase();for(const i of [0,1]){const f=frames(i,sim.q[i]);parts.inner[i].model=mul(B,f[2]);parts.outer[i].model=mul(mul(B,f[2]),swing(sim.q[i][3]))}
- marksOn.forEach((o,k)=>{o.visible=!!game.last;if(game.last){const q=placeOf(game.last[k]);o.model=move(q[0],q[1],0)}})
+ felts();marksOn.forEach((o,k)=>{o.visible=!!game.last;if(game.last){const q=placeOf(game.last[k]);o.model=move(q[0],q[1],0)}})
 }
 const swing=g=>mul(mul(move(PIV[0],0,PIV[2]),lift(g-G0)),move(-PIV[0],0,-PIV[2]))
 const PRONGS=[-1,1].map(s=>{const e=[PC[0]+s*SHUT[0]*BAR+down_[0]*2.4,0,PC[2]+s*SHUT[2]*BAR-2.4];return [[e[0]+s*1.2,0,e[2]+11],e]})
@@ -627,6 +639,7 @@ function lay(){
  for(const s of stock){s.used=false;s.obj.visible=false}pieces.length=0
  for(let k=0;k<64;k++){const v=game.s.b[k];if(!v)continue;const p=addPiece(Math.abs(v),Math.sign(v),k),q=placeOf(k);standAt(p,q[0]+gauss(.9),q[1]+gauss(.9),HB,p.type===2?(p.side===game.friend?-90:90)+gauss(16):rnd()*360);dress(p)}
 }
+const ROOM=22                                              // mm that a fallen piece needs round it at the start
 function deal(kind,seed_){
  if(seed_!==undefined)seed=seed_
  P3.run(null);sim.order=[0,0,0];Object.assign(st,{busy:false,time:0,what:'Waiting',lifts:0,knocked:0,stood:0,missed:0,straight:0,walks:0,help:null,carry:null,aimAt:null,doing:'',queen:null,bubble:null,joints:0,noPlan:0,log:[]})
@@ -638,7 +651,11 @@ function deal(kind,seed_){
  }
  lay();let row=0,dish=0
  for(const v of taken){const p=addPiece(Math.abs(v),Math.sign(v),-1);dress(p);if(p.side===game.friend){const r=rowSpot(row++);p.away='row';standAt(p,r[0]+gauss(1),r[1]+gauss(1),0,rnd()*360)}else{const d=DISH[dish%2];standAt(p,d[0]+gauss(4),d[1]+gauss(4),6+Math.floor(dish/2)*15,rnd()*360);const a=rnd()*6.28;p.q=unit([Math.cos(a)*.6,Math.sin(a)*.6,0,.7]);p.awake=true;dish++}}
- if(kind!=='start'&&rnd()<.8)for(let n=1+Math.floor(rnd()*2.6);n--;){const p=pieces.filter(p=>p.sq>=0)[Math.floor(rnd()*pieces.filter(p=>p.sq>=0).length)],a=rnd()*6.28;p.awake=true;const w=between(34,46);p.w=[Math.cos(a)*w,Math.sin(a)*w,0];p.v=[p.w[1]*p.k.c,-p.w[0]*p.k.c,0]}
+ if(kind!=='start'&&rnd()<.8)for(let n=1+Math.floor(rnd()*2.6);n--;){const room=p=>pieces.filter(o=>o!==p&&o.sq>=0&&hyp(o.x[0]-p.x[0],o.x[1]-p.x[1])<40).length,p=pieces.filter(p=>p.sq>=0&&!p.awake).sort((u,v)=>room(u)-room(v))[Math.floor(rnd()*6)],a=rnd()*6.28;p.awake=true;const w=between(34,46);p.w=[Math.cos(a)*w,Math.sin(a)*w,0];p.v=[p.w[1]*p.k.c,-p.w[0]*p.k.c,0]}
+ // let them come to rest first. At the start nobody should have to help: a piece that rolled off the board, or lies wedged between others where the tongs have no room, goes back on its square
+ const calm=()=>{for(let t=0;t<240*4&&!settled();t++)stepPieces(TICK)}
+ for(let n=0;n<4;n++){calm();const w=wrongs().filter(o=>o.p.sq>=0),near=p=>pieces.filter(o=>o!==p&&o.sq>=0&&hyp(o.x[0]-p.x[0],o.x[1]-p.x[1])<ROOM).length,bad=w.filter(o=>o.why!=='fallen'||near(o.p)>0);if(!bad.length)break
+  for(const {p} of bad){p.gone=false;const q=placeOf(p.sq);standAt(p,q[0],q[1],HB,rnd()*360);p.v=[0,0,0];p.w=[0,0,0];p.awake=true}}
  const a=[90,90,40,140,0,180][Math.floor(rnd()*6)],k=track.reduce((b,p,n)=>Math.abs(Math.atan2(p[1],p[0])/D-a)<Math.abs(Math.atan2(track[b][1],track[b][0])/D-a)?n:b,0),t=track[k];P3.teleport(t[0],t[1],Math.atan2(-t[1],-t[0])/D+gauss(6))
  toolBars.length=0;score();phase(-1)
  say(kind==='start'?'A new game. Press Play, then make your first move by dragging a piece.':'A game is under way. You play the '+(game.white?'light':'dark')+' pieces, nearest to you, and your friend plays the others. Press Play.')
@@ -650,7 +667,7 @@ function bump(k=1){
 }
 
 // ---- the page
-const VIEWS={'Your seat':{az:-90,el:44,dist:980,at:[0,-8,0]},'Over the board':{az:-90,el:76,dist:620,at:[0,0,20]},'Beside the robot':{az:62,el:24,dist:760,at:[0,40,30]},'Across the board':{az:-28,el:13,dist:560,at:[0,10,30]},Table:{az:-118,el:26,dist:1900,at:[0,60,-40]}}
+const VIEWS={'Your seat':{az:-98,el:36,dist:1000,at:[52,6,16]},'Over the board':{az:-90,el:76,dist:620,at:[0,0,20]},'Beside the robot':{az:62,el:24,dist:760,at:[0,40,30]},'Across the board':{az:-28,el:13,dist:560,at:[0,10,30]},Table:{az:-112,el:22,dist:2300,at:[-40,160,-120]}}
 const eyes={follow:false,shown:0},drag_={p:null,to:[]}
 const STEPS=['Your friend sends a move from far away','It works out where one claw reaches both squares, and walks there','A taken piece goes into a dish on your side first','Up, across above the other pieces, and down on the new square','Anything fallen or askew is stood up and put straight','All four feet down. Your move, by hand']
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')

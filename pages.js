@@ -33,6 +33,7 @@ const GROUPS=[
   ['nightlight.html','Light the way at 3 am','Two dim lamps on the spot where your next step lands, and the toys pushed aside.'],
  ]],
  ['Keeping watch',[
+  ['tie.html','Tie your shoe','Lies down on its shell, pulls the laces tight with both front claws and makes a bow. Not always at the first try.'],
   ['pills.html','The pill round','Brings the closed pill box and water, waits, and tells one person you chose if the lid stays shut.'],
   ['fall.html','Your phone after a fall','You are on the floor and the phone is not. It brings it to the hand you can move, or calls for you.'],
   ['night.html','The night round','Checks the stove, the doors, the fridge and the floor under the sink, and says what it cannot tell.'],
@@ -46,16 +47,18 @@ const GROUPS=[
  ['In the garden',[
   ['garden.html','Tend the garden','Steps between the plants, pulls young weeds and gives the dry ones a drink.'],
   ['ants.html','Ants in the lawn','Follows them home, sets closed bait stations, counts for weeks and rakes the empty mounds flat.'],
+  ['poop.html','After the dog','Walks the lawn in lines, and rakes what the dog left into a bag on a flat pan.'],
   ['edges.html','Trim the edges','The strip the mower leaves. Roll a ball in and watch the blade stop.'],
  ]],
  ['Art and play',[
   ['mosaic.html','A mosaic every morning','Takes the old picture apart, sorts the tiles and lays a new one while you sleep.'],
+  ['surprise.html','A domino surprise','Lays a heart, a wave or a letter overnight. In the morning you tip the first one.'],
+  ['chess.html','Chess with a far-away friend','They send a move, Nanobot walks round the board and plays it.'],
  ]],
  ['Around the home',[
   ['torch.html','Hold the light','Under the sink with both hands full. It keeps the lamp where your own hands cast no shadow.'],
   ['bench.html','Mind the screws','Keeps every screw in order while you take something apart, and goes looking for the one that rolls away.'],
-  ['lift.html','Ride the lift','A side table that is also its charger and the way up to the couch.'],
-  ['stairs.html','Sweep the stairs','It cannot climb them, so it rides a small deck on a rail and sweeps from the top down.'],
+  ['stairs.html','Climb and sweep the stairs','Climbs each step sideways, like a crab, then sweeps from the top down. Worked out in simulation, not yet tried.'],
  ]],
 ]
 const here=location.pathname.split('/').pop().replace(/\.html$/,''),is=f=>f.replace('.html','')===here

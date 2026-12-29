@@ -50,20 +50,54 @@ function makeLift(o){
  /** Put the rider on the platform at the bottom, sitting on the contacts, with no animation. */
  L.seat=()=>{L.z=L.target=SLAB;L.v=0;set.height=.3;set.stance=20;P3.teleport(...L.pose.on);L.charging=true}
  const parts=[]
+ // ---- how it looks: a small piece of oak furniture. Everything stays inside the size above; only the platform and its carriage move.
  L.build=()=>{
-  const wood=o.wood||'#b9773f',pale=o.pale||'#c98c52',grain=[.045,.045,.0028],far=-ex
-  const side=(sg,z1)=>roundBox([Math.min(sg*IN,sg*(IN+WALL)),-IN,0],[Math.max(sg*IN,sg*(IN+WALL)),IN+WALL,z1],3,2)
-  put(merge([roundBox([-IN-WALL,IN,0],[IN+WALL,IN+WALL,H],3,2),side(far,H),side(ex,top),roundBox([-IN-WALL,-IN,H-WALL],[IN+WALL,IN+WALL,H],4,2)]),{color:wood,grain,model:T,shine:.1})
-  put(box([-IN,-IN,0],[IN,IN,2]),{color:'#3a2c22',model:T,cast:false})
-  put(merge([-118,0,118].map(x=>box([x-8,IN-12,2],[x+8,IN,top+70]))),{color:'#26211d',model:T,shine:.25})          // the rails the platform climbs
-  L.lamp=put(merge([box([-IN+14,-IN+4,H-WALL-5],[IN-14,-IN+16,H-WALL]),box([far*(IN-5),-IN+10,30],[far*(IN-1),-IN+18,top-30])]),{color:'#ffb45e',model:T,cast:false,emit:.4})
-  parts.push(put(roundBox([-HALF,-HALF,0],[HALF,HALF,SLAB],3,2),{color:pale,grain:[.0028,.045,.045],shine:.12}))
-  parts.push(put(merge([box([-70,HALF-6,-6],[70,IN-13,60]),...[-118,0,118].map(x=>box([x-14,IN-22,0],[x+14,IN-12,46]))]),{color:'#2f2925'}))
-  parts.push(L.pads=put(merge([-20,0,20].map(x=>P3.cylinder([x,36,SLAB],[x,36,SLAB+1.6],6,14))),{color:'#e0a93b',shine:.6}))
+  const {cylinder,ring,tube}=P3,wood=o.wood||'#b9773f',pale=o.pale||'#c98c52',mat=o.mat||'oak',far=-ex,X=[.002,.04,.04],Y=[.04,.002,.04],Z=[.04,.04,.002],OUT=IN+WALL,B=IN+WALL,F=-IN
+  const mixed=(a,b,t)=>{const p=rgb(a),q=rgb(b);return '#'+p.map((v,k)=>Math.round(clamp(v+(q[k]-v)*t,0,1)*255).toString(16).padStart(2,'0')).join('')}
+  const band=mixed(wood,'#ffffff',.22),dark=mixed(wood,'#000000',.34),edge=mixed(wood,'#000000',.55)
+  const on=(list,m)=>put(merge(list),{model:T,...m}),x0=s=>Math.min(s*IN,s*OUT),x1=s=>Math.max(s*IN,s*OUT)
+  // panels: sides and back with standing grain, a lid on top with a shadow gap under it
+  const side=(sg,z1)=>roundBox([x0(sg),F+1.5,8],[x1(sg),B,z1],1.6,1)
+  on([side(far,H-WALL-3),side(ex,top-1.5),roundBox([-OUT,IN,8],[OUT,B,H-WALL-3],1.6,1)],{color:wood,mat,grain:Z})
+  on([roundBox([-OUT,F,H-WALL],[OUT,B,H],2.6,2)],{color:wood,mat,grain:X})
+  on([box([-OUT+5,F+7,H-WALL-4],[OUT-5,B-5,H-WALL+1])],{color:edge,mat:'rawwood',cast:false})
+  // edge banding on every cut edge that shows, and a rounded lip on the low side, where the robot walks out
+  on([roundBox([x0(far),F,8],[x1(far),F+2.4,H-WALL-3],1,1),roundBox([x0(ex),F,8],[x1(ex),F+2.4,top-1.5],1,1),box([-OUT+2.5,F-.3,H-WALL+3],[OUT-2.5,F+.6,H-3])],{color:band,mat,grain:[.004,.08,.08],cast:false})
+  on([roundBox([x0(ex),F,top-3],[x1(ex),IN,top],1.4,1)],{color:band,mat,grain:Y})
+  // plinth and levelling feet
+  on([box([-OUT+7,F+12,0],[-IN+1,B-6,9]),box([IN-1,F+12,0],[OUT-7,B-6,9]),box([-IN,IN+2,0],[IN,B-6,9])],{color:'#26221f',mat:'plastic'})
+  on([box([-IN,-IN,0],[IN,IN,1.6])],{color:'#2d2825',mat:'rubber',cast:false})
+  // two hinges and a finger notch: the lid opens for the motor
+  on([-110,110].flatMap(x=>[cylinder([x-19,B-1.6,H-1.2],[x+19,B-1.6,H-1.2],3.1,10),roundBox([x-19,B-19,H-.6],[x+19,B-2,H+.7],.6,1)]),{color:'#c9a259',mat:'brass'})
+  on([-110,110].flatMap(x=>[-12,0,12].map(e=>cylinder([x+e,B-11,H+.5],[x+e,B-11,H+1.1],2.1,8))),{color:'#8f713a',mat:'brass',cast:false})
+  // back of the bay: two steel guide rails with their screws, a toothed belt between them round two wheels, the motor under the lid
+  const RT=top+78,rail=x=>[roundBox([x-10,IN-5,6],[x+10,IN,RT],1.2,1),roundBox([x-6,IN-13,6],[x+6,IN-4,RT],2,1)]
+  on([...rail(-118),...rail(118)],{color:'#b4babd',mat:'steel'})
+  {const g=[];for(const x of [-118,118])for(let z=40;z<RT-14;z+=70)g.push(cylinder([x,IN-14,z],[x,IN-12.8,z],3.1,9));on(g,{color:'#3b4043',mat:'metal',cast:false})}
+  {const g=[box([-13,IN-9,34],[-5,IN-7,RT-10]),box([5,IN-9,34],[13,IN-7,RT-10])];for(let z=38;z<RT-14;z+=8)g.push(box([-13,IN-7.2,z],[-5,IN-5.6,z+4]),box([5,IN-7.2,z],[13,IN-5.6,z+4]));on(g,{color:'#25282a',mat:'rubber',cast:false})}
+  on([RT-8,34].flatMap(z=>[cylinder([0,IN-16,z],[0,IN-2,z],13,18),ring([0,IN-16,z],13,1.4,[0,1,0],18)]),{color:'#8d9497',mat:'metal'})
+  on([roundBox([-52,IN-44,RT+14],[52,IN,H-WALL-6],6,2),roundBox([-134,IN-13,RT+2],[134,IN,RT+13],2,1)],{color:'#33383b',mat:'plastic'})
+  on([-30,-18,-6,6,18,30].map(x=>roundBox([x-2,IN-45,RT+30],[x+2,IN-43,H-WALL-24],1,1)),{color:'#17191a',mat:'plastic',cast:false})
+  // light strips in their channels, and the signal lamp in the front edge of the lid
+  on([box([-IN+12,F+3,H-WALL-7],[IN-12,F+18,H-WALL-3.5]),box([Math.min(far*(IN-6),far*IN),F+8,28],[Math.max(far*(IN-6),far*IN),F+20,top-28])],{color:'#c3c8ca',mat:'metal',cast:false})
+  L.lamp=on([box([-IN+15,F+5,H-WALL-8],[IN-15,F+16,H-WALL-6.5]),box([Math.min(far*(IN-7.4),far*(IN-5.5)),F+10,31],[Math.max(far*(IN-7.4),far*(IN-5.5)),F+18,top-31])],{color:'#ffb45e',mat:'flat',cast:false,emit:.4})
+  on([ring([far*(IN-26),F-.4,H-WALL/2],4.4,1,[0,1,0],20)],{color:'#c3c8ca',mat:'chrome',cast:false})
+  L.signal=on([cylinder([far*(IN-26),F-1.1,H-WALL/2],[far*(IN-26),F+1,H-WALL/2],3.6,18)],{color:'#dfe7e2',mat:'flat',cast:false,emit:.5})
+  // the platform: board, banding, a ribbed mat let into it (its top is the height the robot stands on), three sprung contacts in a dark plate
+  const lay=(list,m)=>{const p=put(merge(list),m);parts.push(p);return p},M=150
+  lay([roundBox([-HALF,-HALF,0],[HALF,HALF,SLAB-.8],1.6,1),roundBox([-HALF,-HALF,1],[HALF,-M,SLAB],1,1),roundBox([-HALF,M,1],[HALF,HALF,SLAB],1,1),roundBox([-HALF,-M,1],[-M,M,SLAB],1,1),roundBox([M,-M,1],[HALF,M,SLAB],1,1)],{color:pale,mat,grain:X})
+  lay([roundBox([-HALF,-HALF-.4,.8],[HALF,-HALF+1.4,SLAB-.4],.8,1)],{color:mixed(pale,'#ffffff',.25),mat,grain:X,cast:false})
+  {const g=[];for(let y=-M+4;y<M-4;y+=9)g.push(box([-M+2,y,SLAB-1.4],[M-2,y+5.4,SLAB]));lay(g,{color:'#4a4f4d',mat:'rubber',cast:false})}
+  lay([roundBox([-38,24,SLAB-1],[38,48,SLAB+.5],.7,1)],{color:'#1f2224',mat:'plastic',cast:false})
+  L.pads=lay([-20,0,20].map(x=>cylinder([x,36,SLAB],[x,36,SLAB+1.6],6,20)),{color:'#e0a93b',mat:'brass'})
+  // the carriage: a steel angle under the board, two runners on the rails, a clamp on the belt
+  lay([roundBox([-134,HALF-7,-5],[134,IN-15,58],2,1),...[-118,118].map(x=>roundBox([x-17,IN-21,-4],[x+17,IN-5,56],3,2)),roundBox([-18,IN-18,8],[18,IN-5,46],2,1)],{color:'#3a3f42',mat:'metal'})
+  lay([-118,118].flatMap(x=>[8,44].flatMap(z=>[-9,9].map(e=>cylinder([x+e,IN-22,z],[x+e,IN-20.6,z],2.6,8)))),{color:'#c6cbcd',mat:'steel',cast:false})
  }
  L.frame=()=>{
   const m=mul(T,move(0,0,L.z-SLAB));for(const p of parts)p.model=m
   L.lamp.emit=L.charging?1.5:L.moving?.9:.35;L.pads.emit=L.charging?.8:0
+  const c=L.blocked?'#ff7a45':L.moving?'#ffb347':L.charging?'#4fd68a':'#dfe7e2';if(L.signal.color!==c)L.signal.paint(c);L.signal.emit=c==='#dfe7e2'?.5:1.3
  }
  return L
 }
