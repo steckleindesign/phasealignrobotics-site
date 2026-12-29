@@ -22,10 +22,9 @@
     <span>Phase Align Robotics</span>
   </a>
   <nav>
+    <a href="#capabilities">Capabilities</a>
     <a href="#tools">Tools</a>
-    <a href="#vision">Future Vision</a>
-    <a href="#rev-f">Development</a>
-    <a href="#log">Log</a>
+    <a href="#rev-f">Product</a>
     <a href="#who">Founder</a>
     <a href="#follow">Follow</a>
   </nav>
@@ -35,42 +34,34 @@
 
 <section class="hero">
   <div class="hero-head">
-    <p class="kicker">Robots for the places people can't reach</p>
-    <h1>Small robot. <span class="nb">Many jobs.</span></h1>
+    <p class="kicker">Small robots with endless capabilities</p>
+    <h1>Meet <span class="nb">Nanobot.</span></h1>
   </div>
   <div class="hero-intro">
     <p class="lede">Nanobot is a hand-sized household robot being developed to retrieve dropped belongings, tidy small spaces and perform everyday tasks in places larger robots cannot reach.</p>
     <p class="cta">
-      <a class="btn primary" href="#jobs">Capabilities</a>
-      <a class="btn" href="#follow">Follow</a>
+      <a class="btn primary" href="#capabilities">Watch Nanobot go to work</a>
+      <a class="btn" href="https://www.instagram.com/phasealignrobotics/">Instagram</a>
     </p>
   </div>
   <figure class="hero-img" id="demo">
     <video src="img/nanobot-demo.mp4" poster="img/nanobot-demo-poster.jpg" width="1280" height="720" autoplay muted loop playsinline controls preload="metadata" aria-label="One-minute video with captions and no sound: Nanobot walks under a couch, finds an AirPod with its own camera, presses a sticky pad onto it, walks back out and sits down, and a hand takes the AirPod. Then a second prototype pulls a Lego brick out of a wall corner with one leg and picks it up with a scoop."></video>
-    <figcaption>Given a single start command, Nanobot locates an AirPod underneath a couch, retrieves it and returns without human steering. Experimental conditions: externally powered, single-room detection model, selected footage accelerated by 8×. Additional manipulation demonstrations are scripted.</figcaption>
+    <figcaption>Given a single start command, Nanobot locates an AirPod underneath a couch, retrieves it and returns without human steering.</figcaption>
   </figure>
-  <div class="hero-jobs" id="jobs" style="scroll-margin-top: 72px">
-    <p class="jobs-head">Jobs it is being built for. One body, <a href="#tools">interchangeable tools</a>.</p>
-    <ul class="jobline">
-      <li class="first"><span>Pick up what you dropped</span></li>
-      <li><span>Pick up toys</span></li>
-      <li><span>Organize rooms</span></li>
-      <li><span>Clear loose cables</span></li>
-      <li><span>Find lost things</span></li>
-      <li><span>Sweep under furniture</span></li>
-      <li><span>Dust corners floor robots miss</span></li>
-      <li><span>Clean small spills</span></li>
-      <li><span>Find and remove pests</span></li>
-      <li><span>Check for loose screws under appliances</span></li>
-      <li><span>Check on the house while you're away</span></li>
-    </ul>
-  </div>
+</section>
+
+<section id="capabilities">
+  <span id="vision"></span>
+  <div class="label">01 / capabilities</div>
+  <h2>Capabilities</h2>
+  <p class="lede">Pick a job and watch Nanobot do it in a 3D simulation in your browser.</p>
+  <div data-gallery="small"></div>
 </section>
 
 <section id="tools">
-  <div class="label">01 / tools</div>
-  <h2>One robot, changeable tools</h2>
-  <p class="lede">Picking things up is the first job, not the only one. Nanobot has no arm: the legs it walks on do the work. It can shift, turn, tilt and lower its body with all four feet planted, so most tools need no motor of their own. They come in two kinds: tools that ride on the body, and tools that sit on a leg. The few that do need a motor plug into spare outputs on the main board.</p>
+  <div class="label">02 / tools</div>
+  <h2>One robot, interchangeable tools</h2>
+  <p class="lede">Nanobot's ability to utilize tools and reuse its legs as arms allows it to do work no other robot in its form factor can perform.</p>
   <div class="toolgroups">
     <div class="toolgroup">
       <div class="toolhead">
@@ -80,11 +71,6 @@
           <p>Collecting and carrying. The tool rides under the belly or on the nose, and the legs aim the whole body at the job.</p>
         </div>
       </div>
-      <ul class="tools">
-        <li><h3>Sticky pad</h3><p>Earbuds and coins: anything small and light.</p><span class="chip works">Working in tests</span></li>
-        <li><h3>Scoop tray with a closing finger</h3><p>Keys and other things too heavy or awkward to stick, and a way to carry them back.</p><span class="chip testing">Fitted, scripted</span></li>
-        <li><h3>Microfiber towel</h3><p>Wipe up a small spill; dust under low furniture.</p><span class="chip planned">Development</span></li>
-      </ul>
     </div>
     <div class="toolgroup">
       <div class="toolhead">
@@ -94,34 +80,16 @@
           <p>Reaching and moving things. The motors that walk the robot also work the tool, so it needs none of its own.</p>
         </div>
       </div>
-      <ul class="tools">
-        <li><h3>A bare front leg</h3><p>No tool at all: reach into a corner and pull an item out to where the pad or the scoop can take it.</p><span class="chip testing">Scripted</span></li>
-        <li><h3>Hook</h3><p>Pull a sock, a cable or a toy out from under furniture.</p><span class="chip planned">Development</span></li>
-        <li><h3>Soft brush</h3><p>Sweep crumbs and dust out from under furniture to where a vacuum can reach.</p><span class="chip concept">Research</span></li>
-        <li><h3>Small gripper</h3><p>Odd-shaped things the pad and the scoop can't hold. The one tool here that needs its own motor.</p><span class="chip planned">Development</span></li>
-      </ul>
     </div>
   </div>
-  <figure class="wide later clip">
-    <video src="img/nanobot-leg-and-scoop.mp4" poster="img/nanobot-leg-and-scoop-poster.jpg" width="960" height="540" muted loop playsinline controls preload="none" aria-label="Video with captions and no sound: seen from above, a four-legged robot reaches one front leg into a wall corner and pulls a white Lego brick out; then a finger sweeps the brick into a scoop tray on the robot's nose"></video>
-    <figcaption>A second prototype, 20 December 2026: a front leg pulls a Lego brick out of a wall corner, then the scoop's finger sweeps it into the tray.</figcaption>
-  </figure>
-</section>
-
-<section id="vision">
-  <div class="label">02 / future vision</div>
-  <h2>Modular home robotics</h2>
-  <p class="lede">Instead of requiring Nanobot to carry the weight and complexity of a long-reaching robotic arm, we're exploring compact elevator charging stations that provide access to elevated household surfaces. This would allow a small floor robot to deliver objects directly to someone sitting on a couch or lying in bed.</p>
-  <figure class="is-concept dock" style="max-width: 330px">
-    <a href="img/concept-dock.jpg"><img loading="lazy" src="img/concept-dock.jpg" alt="Illustration of a wooden side table beside a couch with two open levels: a small four-legged robot sits on the upper shelf, and the lower bay has charging contacts on its floor and lift rails at the back" width="1400" height="1050"></a>
-  </figure>
 </section>
 
 <section id="rev-f">
-  <div class="label">03 / development</div>
-  <h2>Development</h2>
+  <div class="label">03 / product</div>
+  <h2>Nanobot</h2>
 
-  <h3 class="rev first">6th generation {Rev F} <span>first to use leg tools</span></h3>
+  <h3 class="rev first">6th generation <span>first to use leg tools</span></h3>
+  <p class="revnote">Currently in fabrication.</p>
   <div class="gallery trio">
     <figure>
       <a href="img/revf/stand-clay.webp"><img loading="lazy" width="1200" height="900" src="img/revf/stand-clay.webp" alt="Rendering of a four-legged robot in a clay orange finish, with an open cream tray on its back, one camera at the front, an open drawer below the camera and a claw on each front leg"></a>
@@ -133,7 +101,6 @@
       <a href="img/revf/drawer-clay.webp"><img loading="lazy" width="1200" height="900" src="img/revf/drawer-clay.webp" alt="Front view with the lower drawer pulled part of the way out"></a>
     </figure>
   </div>
-  <p class="cta"><a class="btn primary" href="rev-f-walk.html">Play with Nanobot in 3D →</a></p>
   <dl class="specs">
     <div><dt>Size, standing</dt><dd>250 × 250 × 100 mm</dd></div>
     <div><dt>Weight</dt><dd>725 g, estimated</dd></div>
@@ -143,16 +110,16 @@
     <div><dt>Camera</dt><dd>Pi AI camera</dd></div>
   </dl>
 
-  <h3 class="rev" id="nanobot">5th generation {Rev E} <span>first to autonomously retrieve objects</span></h3>
-  <p class="revnote">Our rev E main board with a sensor deck on top for the computer, the cameras and a lidar. The boards arrived on 16 December, and this build did the retrieval in the video at the top of the page. The lidar is mounted but the software does not use it yet.</p>
+  <h3 class="rev" id="nanobot">5th generation <span>first to autonomously retrieve objects</span></h3>
+  <p class="revnote">Our own main board with a sensor deck on top for the computer, the cameras and a lidar. The boards arrived on 16 December, and this build did the retrieval in the video at the top of the page. The lidar is mounted but the software does not use it yet.</p>
   <div class="duo reve">
     <figure>
-      <img loading="lazy" src="img/nanobot-rev-e.jpg" alt="Close view of the rev E Nanobot on a green cloth: a round black lidar on top, a small computer board below it, a black bracket at the front holding a camera and a second sensor, two stacked green circuit boards under that, and twelve black servos on four legs with loose servo leads looping around the body" width="1400" height="1427">
-      <figcaption>Rev E, December 2026: lidar on top, the computer under it, the camera bracket at the front, then the sensor deck and the main board. Power comes by cable.</figcaption>
+      <img loading="lazy" src="img/nanobot-rev-e.jpg" alt="Close view of the 5th generation Nanobot on a green cloth: a round black lidar on top, a small computer board below it, a black bracket at the front holding a camera and a second sensor, two stacked green circuit boards under that, and twelve black servos on four legs with loose servo leads looping around the body" width="1400" height="1427">
+      <figcaption>5th generation, December 2026: lidar on top, the computer under it, the camera bracket at the front, then the sensor deck and the main board. Power comes by cable.</figcaption>
     </figure>
     <figure class="clip">
-      <video src="img/nanobot-rev-e-walk.mp4" poster="img/nanobot-rev-e-walk-poster.jpg" width="720" height="590" muted loop playsinline controls preload="none" aria-label="Video: the rev E Nanobot, with a lidar on top and a red and black power cable trailing behind, walks across a wood floor while the camera moves round to its front"></video>
-      <figcaption>First walks on rev E, 17 December 2026, the day after the boards arrived. Steered by typed commands, power by cable.</figcaption>
+      <video src="img/nanobot-rev-e-walk.mp4" poster="img/nanobot-rev-e-walk-poster.jpg" width="720" height="590" muted loop playsinline controls preload="none" aria-label="Video: the 5th generation Nanobot, with a lidar on top and a red and black power cable trailing behind, walks across a wood floor while the camera moves round to its front"></video>
+      <figcaption>First walks of the 5th generation, 17 December 2026, the day after the boards arrived. Steered by typed commands, power by cable.</figcaption>
     </figure>
   </div>
   <dl class="specs">
@@ -164,52 +131,29 @@
     <div><dt>Firmware</dt><dd>designed in house, open source</dd></div>
   </dl>
 
-  <h3 class="rev">4th generation {Rev D} <span>the first with AI capability</span></h3>
-  <p class="revnote">The first revision with AI on board: a camera that recognises items by itself and steers the robot to them. This build also walked with no cables, on its own battery, and a rev D board still runs the second prototype that carries the scoop.</p>
+  <h3 class="rev">4th generation <span>the first with AI capability</span></h3>
+  <p class="revnote">The first generation with AI on board: a camera that recognises items by itself and steers the robot to them. This build also walked with no cables, on its own battery, and one of these boards still runs the second prototype that carries the scoop.</p>
   <div class="duo">
     <figure class="closeup">
       <img loading="lazy" src="img/nanobot-closeup.jpg" alt="Close view of Nanobot standing on a wood floor with no cables attached: the camera sits in a white bracket at the front, a small computer board behind it, the main board with green LEDs on top, and twelve blue servos on four black legs" width="1200" height="958">
-      <figcaption>The robot on 14 December 2026, before the rev E board went on: no cables, camera at the front, computer and main board on top, battery in the middle.</figcaption>
+      <figcaption>The robot on 14 December 2026, before the 5th generation board went on: no cables, camera at the front, computer and main board on top, battery in the middle.</figcaption>
     </figure>
     <figure class="clip tall">
       <video src="img/nanobot-walk-to-airpod.mp4" poster="img/nanobot-walk-to-airpod-poster.jpg" width="540" height="960" muted loop playsinline controls preload="none" aria-label="Video, seen from above: Nanobot, with no cables attached and nobody steering, walks across a woven rug in short stages towards an AirPod and stops standing over it"></video>
-      <figcaption>An earlier run, 14 December 2026, on its own battery with no cables: nobody is steering as it finds the AirPod and walks to it. The pickup pad was not fitted yet. Shown at twice real speed.</figcaption>
+      <figcaption>Battery-powered wireless operation</figcaption>
     </figure>
   </div>
 </section>
 
-<section id="log">
-  <div class="label">04 / log</div>
-  <h2>Build log</h2>
-  <ol class="log">
-    <li><time datetime="2026-12-26">26 Dec 2026</time><p>Ordered the next main board and the printed parts for two robots that will use it: the design with claws shown above, and a plainer walker built on bought servo brackets, to get the new servos walking sooner. Spare leg parts for the current robot and a revised Femtobot chassis went in the same order. Firmware for the new board is started.</p></li>
-    <li><time datetime="2026-12-25">25 Dec 2026</time><p>Laid out the main board for the next robot: one board for power, the servo buses and the sensors, with the computer plugged straight onto it. Each leg's three servos now chain from a single plug. Added two front lights so the camera can see in the dark.</p></li>
-    <li><time datetime="2026-12-24">24 Dec 2026</time><p>The next Nanobot has a design. Its knees sit on top of its hips, its two front feet double as claws, and an open tray rides on its back. In the computer model, a front leg can carry a toy brick from the floor to the tray without any parts colliding. Sweeping things into the lower drawer worked poorly, so the tray is the main place for finds. The body and legs are drawn as printable parts, the cables are routed, and the circuit diagram for a new main board is done. Laying out that board comes next. <a href="rev-f-walk.html#move">Turn the robot around in 3D</a>.</p></li>
-    <li><time datetime="2026-12-23">23 Dec 2026</time><p>Chose the leg layout: stacking the knee on the hip leaves clear space on the robot's back and lets the front legs work as arms. Drew five versions of that leg, then twenty complete robots to compare ways of carrying things and holding tools. One finding: a printed tool latch shared by several of the designs could never have let go, so it was dropped.</p></li>
-    <li><time datetime="2026-12-22">22 Dec 2026</time><p>A day of comparing options on the computer: ten ideas for bodies, legs and grippers, then ten complete four-legged robots, each with three powered joints per leg.</p></li>
-    <li><time datetime="2026-12-21">21 Dec 2026</time><p>Started on the next robot. The goals: stronger servos that report their own position, sturdier legs, and a gripper that can hold more shapes than the sticky pad can. Drew a first body and leg.</p></li>
-    <li><time datetime="2026-12-20">20 Dec 2026</time><p>Legs as tools. On a second prototype, a front leg pulled a Lego brick out of a wall corner, and the scoop tray, now fitted with its closing finger, picked the brick up. Both are scripted moves for now. A one-minute video of the retrieval and these moves is at the top of this page.</p></li>
-    <li><time datetime="2026-12-18">18 Dec 2026</time><p>First retrieval from under the couch with nobody steering: Nanobot found an AirPod about a metre away, walked under the couch, pressed its pad onto it, walked back out and sat down. About twenty runs that evening went into measuring how the walk drifts and correcting for it. With the final settings it picked the AirPod up in every run. In three of them a worn pad let it drop on the way back; after a change to a stickier pad, the last three all came back. The detector knows this one item in this room, and power came by cable.</p></li>
-    <li><time datetime="2026-12-16">16 Dec 2026</time><p>The rev E main boards and the sensor deck arrived and passed their first power checks. The lidar's cable doesn't fit the deck's socket, so the lidar waits.</p></li>
-    <li><time datetime="2026-12-14">14 Dec 2026</time><p>Nanobot walked to an AirPod with nobody steering and stopped about 2 cm from it: a few steps, stand still, look, correct, repeat. Trying to steer while walking failed first, because the camera blurs in room light when the robot moves. Printed covers ordered.</p></li>
-    <li><time datetime="2026-12-12">12 Dec 2026</time><p>First walk with no cables: power from a battery on board, commands over Wi-Fi, from wood floor onto a rug and under chairs.</p></li>
-    <li><time datetime="2026-12-11">11 Dec 2026</time><p>The item detector runs on the camera's own chip. It was trained on computer-made pictures and found 33 of 42 real items on the apartment floor. Femtobot's first chassis came back from the printer; one part didn't seat, so a second revision is drawn.</p></li>
-    <li><time datetime="2026-12-09">9 Dec 2026</time><p>The goal is set: fetch dropped things for people who can't easily bend down. Scoop tray and camera bracket designed and sent to print.</p></li>
-    <li><time datetime="2026-12-04">4 Dec 2026</time><p>Femtobot's chassis, new feet for Nanobot and the sticky pad holder went out for printing.</p></li>
-    <li><time datetime="2026-12-03">3 Dec 2026</time><p>Ordered the rev E main board and the sensor deck. Thermal camera and AI camera both streaming live from the robot.</p></li>
-    <li><time datetime="2026-12-02">2 Dec 2026</time><p>Nanobot bridged a real stair step, and picked up its first piece of litter with a sticky roller taped under the belly.</p></li>
-  </ol>
-</section>
-
 <section id="who">
-  <div class="label">05 / founder</div>
+  <div class="label">04 / founder</div>
   <h2>NYC-based hardware engineer</h2>
   <p class="lede">Phase Align Robotics is one engineer in New York, with four years of experience designing FPGAs and software for big tech and scientific instruments.</p>
   <p class="lede">Everything on this page was designed and built by the same person: the main boards, the firmware, the printed parts and the vision software.</p>
 </section>
 
 <section id="follow" class="follow">
-  <div class="label">06 / follow</div>
+  <div class="label">05 / follow</div>
   <h2>Keep up</h2>
   <p class="lede">Short videos of each day's progress go on Instagram.</p>
   <div class="gallery quad">
@@ -228,5 +172,6 @@
   <p>© 2026 Phase Align Robotics</p>
 </footer>
 
+<script src="pages.js"></script>
 </body>
 </html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>Nanobot sweeps round the litter box · Phase Align Robotics</title>
+<link rel="stylesheet" href="play3d.css">
+<main>
+<a href="index.html#rev-f">← The next Nanobot</a>
+<header><h1>Nanobot sweeps round the litter box</h1><div class="bar" id="colors"></div></header>
+<nav class="pages" data-pages aria-label="Playground pages"></nav>
+<script src="pages.js"></script>
+<p id="intro">A cat digs, jumps out, and a few thousand grains of litter go across the floor. They crunch underfoot and end up in your bed. This small helper robot gathers them with a wide broom that hangs behind it, then sits down, lays the flat lip of its scoop on the floor and brushes the heap in with one front claw. Press Sweep up. Drag to look around.</p>
+<div class="layout">
+<section>
+<div id="views" class="bar"></div>
+<div id="stage"><canvas id="robot"></canvas><canvas id="overlay"></canvas></div>
+<div class="bar"><button id="pause">Pause</button><span id="speeds" class="bar"></span><button id="follow">Follow the robot</button><button id="labels">Labels</button><button id="mark">Mark every grain</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
+<div class="stats"></div>
+</section>
+<aside>
+<div class="tag">THE JOB</div>
+<div class="grid2"><button id="go" class="go wide">Sweep up</button><button id="stop">Stop</button><button id="more">The cat goes again</button><button id="new" class="wide">New random start</button></div>
+<p id="task" role="status"></p>
+<ol class="steps" id="steps"></ol>
+<div class="sec"><div class="tag">WHERE LEGS HELP</div>
+<p>The broom has no motor. When the robot stands tall it hangs clear of the floor, and when the body sinks by 8 mm it lies on it. Sitting down does the same for the scoop: its lip is flat on the floor only then.</p>
+<p>It sweeps walking backwards, so its feet tread where the broom has already been. Close to a wall there is no room for that. There it backs up to the wall and draws the grains out behind it.</p></div>
+<div class="sec"><div class="tag">WHAT STAYS BEHIND</div>
+<p>Some grains drop into the joints between the tiles, and a brush gets only part of them out again. Grains tight against the box, a wall or the furniture mostly stay too, because the broom cannot get behind them. What the mat has caught stays in it until you shake it out. Press Mark every grain to see them: orange lies loose, yellow is down in a joint, green is in the mat.</p>
+<p>After about a quarter of an hour it stops, even if a few patches are left.</p></div>
+<div class="sec"><div class="tag">WHAT IT MUST NOT DO</div>
+<p>It sweeps up clean, dry grains that were kicked out. It does not go into the box, and it does not touch clumps or droppings. If something like that lies outside the box, it must leave it and tell you.</p>
+<p>While the cat is in the box or on its way there, the robot keeps away and keeps still. A cat that is disturbed there may stop using it.</p>
+<p>Used litter can carry germs. Anyone who is pregnant or has weak immunity should let somebody else empty the scoop and wash the brushes.</p></div>
+</aside>
+</div>
+<p id="note">This is a simulation of an idea, not a recording of a robot. The robot is the current design’s 3D model, moving exactly as commanded: the gait places the feet, the arm’s joints are solved from where the brush has to be, and every pose is kept inside the design’s joint limits. Its strength, balance and grip are not simulated. The broom and its hinge, the hand brush, the cradle for it on the robot’s back and the longer lip on its scoop have not been built.</p>
+<p>The litter is simulated grain by grain. Each one is thrown, bounces, slides to a stop, and moves on only when a brush pushes it or the heap under it gives way. Heaps are as steep as loose grains allow. Now and then a grain slips between the bristles, slides off the end of the brush or sticks to a foot and falls off somewhere else. So every start ends a little differently, and the floor is never perfectly clean.</p>
+<p>What the robot is told for free: where every grain lies, and where the box, the mat and the furniture are. The stool never stands across the gaps beside the box here. If it did, the robot could not work in there and would leave those grains. Seeing single grains on a patterned floor with one low camera is hard, and this page does not solve it. From further away the grains are drawn larger than they are, or you would not see them. Very fine dust is not shown at all, and a brush raises some: a vacuum is better at that. On carpet none of this would work.</p>
+<p><small>Assumed, not measured: grains 0.8 to 3.6 mm across at 1.8 g per cm³, so a thousand weigh about 5 g; joints 4 mm wide; the chance that a grain drops into a joint, comes out again, sticks to a foot or slips through the bristles; how far a cat throws them. The scoop is taken to hold up to 70 g. Broom 25 cm wide, hand brush 7 cm. Nanobot’s body is about 17 × 15 cm, it stands about 10 cm tall and weighs about 0.7 kg. The scoop is for a person to tip out.</small></p>
+</main>
+<script src="img/revf/poses/geometry.js"></script>
+<script src="rev-f-walk.js"></script>
+<script src="play3d.js"></script>
+<script src="litter.js"></script>
+</html>

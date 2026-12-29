@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>Nanobot brings your slippers · Phase Align Robotics</title>
+<link rel="stylesheet" href="play3d.css">
+<main>
+<a href="index.html#rev-f">← The next Nanobot</a>
+<header><h1>Nanobot brings your slippers</h1><div class="bar" id="colors"></div></header>
+<nav class="pages" data-pages aria-label="Playground pages"></nav>
+<script src="pages.js"></script>
+<p id="intro">In the morning the slippers are never where your feet are. One is under a chair, one is upside down by the wall. Each is longer than Nanobot’s body, so it does not carry them. It turns a slipper the right way up, clips a short cord to the heel, walks backwards with it across the floor, and pushes it in beside your feet: left on the left, right on the right, toes pointing away from the bed. Every start is thrown at random. Drag a slipper with the mouse if you want to make it harder.</p>
+<div class="layout">
+<section>
+<div id="views" class="bar"></div>
+<div id="stage"><canvas id="robot"></canvas><canvas id="overlay"></canvas></div>
+<div class="bar"><button id="pause">Pause</button><span id="speeds" class="bar"></span><button id="follow">Follow the robot</button><button id="labels">Labels</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
+<div class="stats"></div>
+</section>
+<aside>
+<div class="tag">THE JOB</div>
+<div class="grid2"><button id="go" class="go wide">Bring my slippers</button><button id="stop">Stop</button><button id="kick">Kick them off again</button></div>
+<p id="task" role="status"></p>
+<ol class="steps" id="steps"></ol>
+<div class="sec"><div class="tag">IS IT STRONG ENOUGH?</div>
+<p id="pull"></p></div>
+</aside>
+</div>
+<p id="note">This is a simulation of an idea, not a recording of a robot. The robot is the current design’s 3D model, moving as commanded: the gait places the feet, the claw’s joints are solved from where the clip or the edge of the sole has to be, and every pose is kept inside the design’s joint limits. The slippers are simulated as solid bodies: they are thrown, tumble, slide, tip over an edge and catch on furniture, with friction on wood and on the rug. The robot’s own strength, balance and grip, and how its feet slip, are not simulated. The clip, its peg on the tray and the 15 cm cord have not been built.</p>
+<p>These numbers are assumed, not measured: a slipper weighs 110 to 190 g and is stiff, its sole has a friction of 0.55 on wood and 0.8 on the rug, its felt upper 0.35 and 0.6, the robot can pull 4 N with its feet and lift 1 N (about 100 g) with the claw. Soft slippers that fold, or a rug that slides along, would behave differently. The robot is told where the slippers, the furniture and your feet are; here it does not find them with its camera.</p>
+<p>It does not always work. A slipper on its side on bare wood may slide instead of tipping over; then Nanobot pulls it onto the rug and tries there. In a tight corner there may be no place to stand, and it says so and leaves that one to you. Now and then the clip ends up under the slipper, where the claw cannot reach it. Then it asks you to take the clip off, and goes on. Keep your feet still while it works, and look where it is before you stand up: a small robot in front of your feet is something to trip over. When it pulls, it stops about 15 cm short of your toes; for the last push the slipper is between it and your feet. It must never touch or push them.</p>
+<p><small>Slippers: 27 cm long. Nanobot’s body is about 17 × 15 cm and it stands about 10 cm tall. Counted as in place: within 4.5 cm and 12 degrees. If there is no room to take hold of a slipper again, up to 7.5 cm and 18 degrees also counts, and the page says how far off it is.</small></p>
+</main>
+<script src="img/revf/poses/geometry.js"></script>
+<script src="rev-f-walk.js"></script>
+<script src="play3d.js"></script>
+<script src="play3d-person.js"></script>
+<script src="slippers.js"></script>
+</html>

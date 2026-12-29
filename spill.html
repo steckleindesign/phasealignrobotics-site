@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>Nanobot cleans up a spill · Phase Align Robotics</title>
+<link rel="stylesheet" href="play3d.css">
+<main>
+<a href="index.html#rev-f">← The next Nanobot</a>
+<header><h1>Nanobot cleans up a spill</h1><div class="bar" id="colors"></div></header>
+<nav class="pages" data-pages aria-label="Playground pages"></nav>
+<script src="pages.js"></script>
+<p id="intro">A mug goes over and a drink runs across the kitchen floor, along the grout and under the cabinets. This small helper robot brings a stack of small absorbent pads. It stands on the dry side, lays a pad on the edge of the spill with one front claw, presses it down with that foot, works inwards, and drags each full pad to a laundry mat. Water needs a dry wipe at the end; juice and milk leave a sticky film, so they get a damp wipe first. Press Clean it up, or click the floor to spill somewhere else. Drag to look around.</p>
+<div class="layout">
+<section>
+<div id="views" class="bar"></div>
+<div id="stage"><canvas id="robot"></canvas><canvas id="overlay"></canvas></div>
+<div class="bar"><button id="pause">Pause</button><span id="speeds" class="bar"></span><button id="follow">Follow the robot</button><button id="labels">Labels</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
+<div class="stats"></div>
+<p><small id="balance"></small></p>
+</section>
+<aside>
+<div class="tag">THE JOB</div>
+<div class="grid2"><button id="go" class="go wide">Clean it up</button><button id="stop">Stop</button><button id="again">Spill again</button></div>
+<p id="task" role="status"></p>
+<ol class="steps" id="steps"></ol>
+<div class="sec"><div class="tag">THE SPILL</div>
+<p>Click the floor to spill there, or choose:</p>
+<div class="bar" id="liquids"></div>
+<div class="bar" id="amounts" style="margin-top:6px"></div></div>
+<div class="sec"><div class="tag">WHERE LEGS HELP</div>
+<p>Wheels roll through a spill and print it across the room. Legs can choose every foothold. Before each move the robot works out where its feet would land, and it does not choose a place where a foot would stand in liquid. The page counts every time a foot does touch some, because the liquid can still run to a foot that is already down.</p></div>
+<div class="sec"><div class="tag">WHY SMALL PADS</div>
+<p>A 40 cm microfibre cloth full of water weighs about 290 g. With a foot on it, dragging it would take about 3.6 N, nearly all of the 4 N or so that the robot’s feet can pull with perfect grip. A full 11 cm pad weighs about 65 g and takes about 1.9 N.</p></div>
+<div class="sec"><div class="tag">WHAT IT MUST NOT DO</div>
+<p><b style="font:600 14px system-ui;color:#eef5f2">Broken glass:</b> it must not press a pad or a foot on glass in a puddle. It must stop and call a person. The mug here is plastic.</p>
+<p><b style="font:600 14px system-ui;color:#eef5f2">Electricity:</b> if liquid is near a socket, a plug or an appliance cable, it must stay away and warn a person.</p>
+<p>Hot drinks, oil and cleaning chemicals are not for it either. A floor that has just been wiped is slippery: people should wait until it is dry.</p></div>
+</aside>
+</div>
+<p id="note">This is a simulation of an idea, not a recording of a robot. The robot is the current design’s 3D model, moving exactly as commanded: the gait places the feet, the claw’s joints are solved from where the pad has to be, and every pose is kept inside the design’s joint limits. Its strength, balance, grip and how its feet slip are not simulated. The pads, the raised deck for them on the tray, the mat and the dish have not been built. The robot is told for free where the liquid is, how thick it is, and where the chair, the mug and the mat are: seeing clear water on a shiny floor with a small camera is a hard problem that this page does not solve.</p>
+<p>The liquid is simulated on a 5 mm grid. It runs down a slightly uneven floor, stops where its edge gets too thin to go on, follows the grout lines, soaks into the pads and spreads inside them, and leaves a film where a wet pad has passed. No millilitre is made or lost: the line under the numbers adds them up. The film and the sticky residue are drawn stronger than they would look. Where the pads cannot go, liquid stays behind, and a big spill can use up all eight pads: the robot then says how much is left. In the picture the edge of a pad sometimes slips a little into the mug or a chair leg.</p>
+<p>These numbers are assumed, not measured: a pad weighs 15 g dry, drips at 60 ml and is swapped at 50 ml; a wet pad’s friction on tile is 0.8; a foot on a pad presses with 1.7 N, a quarter of the robot’s weight; the floor is glazed tile with 1.2 mm deep grout lines that do not soak anything up; the liquid’s edge stops at 2 mm for water, 1.75 mm for juice and 1.4 mm for milk; a wrung-out pad leaves 2 thousandths of a millimetre of film and a full one 10. Its feet do cross the thin damp traces the pads leave; only liquid thicker than 0.1 mm counts as a wet footstep.</p>
+<p><small>Spill: 150 to 250 ml. Pads: 11 × 11 cm, eight on the tray. Tiles: 30 cm. Kickboard: set back 5 cm under the cabinets. Nanobot’s body is about 17 × 15 cm, it stands about 10 cm tall and weighs about 0.7 kg. The used pads stay on the mat for a person to wash.</small></p>
+</main>
+<script src="img/revf/poses/geometry.js"></script>
+<script src="rev-f-walk.js"></script>
+<script src="play3d.js"></script>
+<script src="spill.js"></script>
+</html>

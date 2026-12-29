@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>Nanobot, when a baby is asleep on you · Phase Align Robotics</title>
+<link rel="stylesheet" href="play3d.css">
+<main>
+<a href="index.html#rev-f">← The next Nanobot</a>
+<header><h1>When a baby is asleep on you</h1><div class="bar" id="colors"></div></header>
+<nav class="pages" data-pages aria-label="Playground pages"></nav>
+<script src="pages.js"></script>
+<p id="intro">The baby has gone to sleep on your chest at last. You cannot get up, one hand is taken, and everything you want is on the floor on the other side of the room. This small helper robot walks there softly, brings the remote, a snack, your water and the dummy that fell, and comes up to your free hand on its lift. Every start is different. Press Ask for all four, or ask for one thing. Drag to look around.</p>
+<div class="layout">
+<section>
+<div id="views" class="bar"></div>
+<div id="stage"><canvas id="robot"></canvas><canvas id="overlay"></canvas></div>
+<div class="bar"><button id="pause">Pause</button><span id="speeds" class="bar"></span><button id="follow">Follow the robot</button><button id="labels">Labels</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
+<div class="stats"></div>
+</section>
+<aside>
+<div class="tag">WHISPER</div>
+<div class="grid2"><button id="go" class="go wide">Ask for all four</button><button id="ask-remote">The remote</button><button id="ask-snack">A snack</button><button id="ask-water">My water</button><button id="ask-dummy">The dummy</button><button id="stop">Stop</button><button id="new">New random start</button></div>
+<p id="task" role="status"></p>
+<ol class="steps" id="steps"></ol>
+<div class="sec"><div class="tag">HOW IT WALKS</div>
+<div class="grid2"><button id="soft">Softly</button><button id="brisk">Briskly</button></div>
+<p>Softly means low, slow steps. Briskly is almost twice as fast, and louder. If the baby stirs, the robot stops where it is and waits, so hurrying does not always save time. Some babies sleep lightly, and then even soft steps can be too much.</p></div>
+<div class="sec"><div class="tag">THE BOTTLE IS TOO HEAVY</div>
+<p>A claw is assumed to lift about 100 g. The bottle weighs 280 g. So the robot does not lift it at all. It pushes the bottle standing up, in a fork on its front, on to the lift and across the seat. You lift it out.</p></div>
+<div class="sec"><div class="tag">WHAT IT MUST NOT DO</div>
+<p>It never brings anything to the baby and never touches it. The dummy goes to the parent, to be washed first.</p>
+<p>It is not a baby monitor and does not watch over anyone. Falling asleep yourself with a baby on a couch is dangerous. If you feel sleepy, put the baby down in its own bed.</p></div>
+</aside>
+</div>
+<p id="note">This is a simulation of an idea, not a recording of a robot. The robot is the current design’s 3D model, moving exactly as commanded: the gait places the feet, the arm’s joints are solved from where the claw has to be, and every pose is kept inside the design’s joint limits. The bottle moves only when the fork pushes it. It can slip out, and then the robot goes back for it. In every start here the four things lie where the robot can get to them. Between your feet or close beside a table leg it could not, and it would say so. Whether the parent’s hand can reach a thing is worked out from the length of the arm, without sitting up. The robot’s strength, balance and grip are not simulated. The lift, its small ramp and the fork have not been built.</p>
+<p>The noise is a rough estimate with assumed numbers, not a measurement. Nobody has measured how loud this robot is on a wooden floor. The sleep of the baby is a simple rule: above a level that is drawn afresh for every start it stirs, and each time it stirs it may wake up. Real babies follow no such rule.</p>
+<p>What the robot is told for free: where the four things lie, where the furniture and the blocks are, and what the whisper said. Finding a dummy under a table with one low camera, and hearing a whisper across a room, are both hard, and this page does not solve them. If it cannot get to something, it says so.</p>
+<p><small>Assumed, not measured: remote 60 g, snack bar 40 g, dummy 12 g, full bottle 280 g and 6.2 cm thick. Soft steps 36 dB at one metre, brisk steps about 44 dB, a quiet room 30 dB, the lift 35 dB; a rug takes off 5 dB. The baby stirs above 35 to 43 dB at its ear. Seat 42 cm high and firm enough to walk on. Nanobot’s body is about 17 × 15 cm, it stands about 10 cm tall and weighs about 0.7 kg.</small></p>
+</main>
+<script src="img/revf/poses/geometry.js"></script>
+<script src="rev-f-walk.js"></script>
+<script src="play3d.js"></script>
+<script src="play3d-lift.js"></script>
+<script src="nap.js"></script>
+</html>

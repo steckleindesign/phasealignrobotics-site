@@ -14,10 +14,13 @@
 #pad{position:relative;width:150px;height:150px;border-radius:50%;background:#0b100f;border:1px solid #35473f;margin:10px auto;touch-action:none;cursor:pointer}#pad:before,#pad:after{content:"";position:absolute;background:#2a3932}#pad:before{left:50%;top:8px;bottom:8px;width:1px}#pad:after{top:50%;left:8px;right:8px;height:1px}
 #knob{position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;background:#94edbd;pointer-events:none}#pad span{position:absolute;font:11px monospace;color:#8fa39b;pointer-events:none}#pad .f{top:4px;left:50%;transform:translateX(-50%)}#pad .l{left:6px;top:50%;transform:translateY(-130%)}
 input[type=range]{accent-color:#73e9af}#chart{display:block;position:static;width:100%;height:92px;margin:8px 0}#gaittext{min-height:2.9em}#task{min-height:1.5em;color:#94edbd}#mwhy{min-height:2.9em;color:#ffc98a}#poses{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}#poses button{text-align:left}.joint.hand{grid-template-columns:52px minmax(0,1fr) 62px 8px}#mode{margin:4px 0 10px}#mode button{font-size:16px;padding:10px 16px}#chores button:first-child{grid-column:1/-1}.sec{margin-top:16px;border-top:1px solid #2a3932;padding-top:14px}
+nav.pages{display:flex;flex-wrap:wrap;gap:6px 14px;margin:2px 0 4px;font:13px monospace;color:#8fa39b}nav.pages a[aria-current]{color:#eef5f2;border-bottom:1px solid #73e9af}
 </style>
 <main>
 <a href="index.html#rev-f">← The next Nanobot</a>
 <header><h1>Nanobot playground</h1><div class="bar" id="colors"></div></header>
+<nav class="pages" data-pages aria-label="Playground pages"></nav>
+<script src="pages.js"></script>
 <div class="bar" id="mode" role="group" aria-label="What to do with Nanobot"></div>
 <p id="jobtext">Click a toy brick or a sock and Nanobot walks over, picks it up with a claw and drops it in its tray. Press Sweep into the drawer and it sits down in front of the nearest thing and sweeps it in with its front legs. Or steer it yourself: push the dot, press a move, or use the keys W A S D to go, Q and E to turn, space to stop. Drag the picture to look around.</p>
 <p id="movetext" hidden>Move any joint: drag a leg in the picture, use the sliders, or start from one of the 12 poses. A joint stops where the design’s parts would touch. Close a claw on a brick or a sock to pick it up, open it to let go. Drag anywhere else to look around.</p>

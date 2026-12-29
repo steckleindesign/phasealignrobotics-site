@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>Nanobot sweeps the stairs · Phase Align Robotics</title>
+<link rel="stylesheet" href="play3d.css">
+<main>
+<a href="index.html#rev-f">← The next Nanobot</a>
+<header><h1>Nanobot sweeps the stairs</h1><div class="bar" id="colors"></div></header>
+<nav class="pages" data-pages aria-label="Playground pages"></nav>
+<script src="pages.js"></script>
+<p id="intro">Robot vacuums stop at the first step, and dust and hair collect in the corners of every one after it. A step is 18 cm high and this small helper robot stands 10 cm tall, so let us be clear: <strong>it cannot climb stairs by itself.</strong> Here it gets a small lift, a level deck on a rail along the wall. The lift takes it to the top step. It steps off sideways, brushes the dirt out of the corners and over the edge, then does the next step down, and the last of it falls into a tray at the bottom. Press Sweep the stairs, or click a step to have only that one swept. Drag to look around.</p>
+<div class="layout">
+<section>
+<div id="views" class="bar"></div>
+<div id="stage"><canvas id="robot"></canvas><canvas id="overlay"></canvas></div>
+<div class="bar"><button id="pause">Pause</button><span id="speeds" class="bar"></span><button id="follow">Follow the robot</button><button id="labels">Labels</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
+<div class="stats"></div>
+</section>
+<aside>
+<div class="tag">THE JOB</div>
+<div class="grid2"><button id="go" class="go wide">Sweep the stairs</button><button id="stop">Stop</button><button id="dirt">New dirt</button><button id="clear" class="wide">Somebody wants to use the stairs</button><button id="climb" class="wide">Can it climb a step by itself?</button></div>
+<p id="task" role="status"></p>
+<ol class="steps" id="steps"></ol>
+<div class="sec"><div class="tag">WHY NOT JUST CLIMB?</div>
+<p>In the design’s model a front foot can stand on something at most 9.5 cm high. The step is 18 cm. Pointed straight up, a claw does touch the edge, but it cannot hook over it, and the feet can pull with about 4 N while the robot weighs about 7 N. Press the button above to watch it try.</p></div>
+<div class="sec"><div class="tag">WHAT COULD HELP</div>
+<p><strong>Half steps</strong> of 9 cm are at the very limit for one foot, and it would still have to lift its whole body up there. They are also something to trip over. <strong>A cord</strong> from the landing could carry its weight, but it would hang and swing against every edge, and it needs its feet to sweep. <strong>A rail lift</strong> keeps it level and brings it to every step, and the lift doubles as its charger. That is the one shown here. It is also the most work to fit.</p></div>
+<div class="sec"><div class="tag">NOT FALLING OFF</div>
+<p>The step is 28 cm deep and the robot’s knees are 26 cm apart, so it can only stand along the step. It cannot turn round there: it goes back to the lift for that. As it walks, it drifts a little without noticing. So it keeps touching the step with its brush until it finds nothing there. That is the edge, and it corrects itself by it.</p></div>
+</aside>
+</div>
+<p id="note">This is a simulation of an idea, not a recording of a robot. The robot is the current design’s 3D model, moving exactly as commanded: the gait places the feet, the joints of the claw are solved from where the brush has to be, and every pose is kept inside the design’s joint limits. Its strength, balance and grip are not simulated, and a real one could slip. The rail, the lift, its flap, the two brushes, their rack and the dust tray have not been built. Taking a brush out of the rack and putting it back is shown as a simple attach and release. It is told where the steps are, where dirt is still lying and whether something was left on a step: it does not find these with its camera here.</p>
+<p>The dirt is different every time, with most of it along the riser and in the corners. Crumbs, hair and fluff are separate things: they are pushed by the brush, slide, fall, drift and bounce, and some slip under the bristles and stay behind. They are drawn a little larger than life. Fine dust is an amount for every 2 cm square. How much one wipe picks up is a guess. So is how far the robot drifts: up to 2% of every distance it walks. A few bits usually stay behind, and it does not wipe the risers. Dirt that falls also puts some dust in the air, which is not shown.</p>
+<p>Something left on a step stops it. It does not push a shoe or a book along, because on stairs that would end up where somebody treads. It sweeps up to it and tells you. If it stands where the lift runs, the lift cannot pass, and every step from there up stays dirty.</p>
+<p>Safety: a robot on the stairs is something to trip over, and so is its lift. It should only work when nobody needs the stairs, at a set time and with a light on, and never in the dark while people are about. If somebody comes, it needs up to about a minute to get out of the way, so people have to wait for it. The rail and the parked deck take up room at all times. Not every staircase has that room, and in a shared building it may not be allowed. This is not a stair lift for people. Keep small children away from it.</p>
+<p><small>Assumed: steps 18 cm high, 28 cm deep and 84 cm wide, five of them here; a full flight has about 13 and would take well over an hour. Robot about 0.7 kg, each brush about 25 g. The deck is 34 cm square and moves at 7 cm a second.</small></p>
+</main>
+<script src="img/revf/poses/geometry.js"></script>
+<script src="rev-f-walk.js"></script>
+<script src="play3d.js"></script>
+<script src="stairs.js"></script>
+</html>

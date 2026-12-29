@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>Nanobot clears the cables · Phase Align Robotics</title>
+<link rel="stylesheet" href="play3d.css">
+<main>
+<a href="index.html#capabilities">← Capabilities</a>
+<header><h1>Nanobot clears the cables</h1><div class="bar" id="colors"></div></header>
+<nav class="pages" data-pages aria-label="Playground pages"></nav>
+<script src="pages.js"></script>
+<p id="intro">Leads for the phone, the laptop, the lamp and the headphones end up in a heap under the desk and out across the floor. People trip on them, chair wheels run over them, and a robot vacuum winds them round its brush and stops. This small helper robot takes them one at a time, starting with one that no other lies on, draws it out straight along the wall and lays it into open hooks on the skirting board. It is meant never to unplug, cut or yank anything. Press Clear the cables, or click a lead to have that one done first. You can drag any lead about with the mouse, also while it works, and Throw them down again gives a new tangle every time.</p>
+<div class="layout">
+<section>
+<div id="views" class="bar"></div>
+<div id="stage"><canvas id="robot"></canvas><canvas id="overlay"></canvas></div>
+<div class="bar"><button id="pause">Pause</button><span id="speeds" class="bar"></span><button id="follow">Follow the robot</button><button id="labels">Labels</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
+<div class="stats"></div>
+</section>
+<aside>
+<div class="tag">THE JOB</div>
+<div class="grid2"><button id="go" class="go wide">Clear the cables</button><button id="stop">Stop</button><button id="chair">Move the chair</button><button id="throw" class="wide">Throw them down again</button></div>
+<p id="task" role="status"></p>
+<ol class="steps" id="steps"></ol>
+<div class="sec"><div class="tag">WHICH ONE FIRST</div>
+<p>Where leads cross, one lies on top. Pull a lower one and it drags the others along. So before each lead the robot counts how often another lies over it, and takes the one with the fewest. Once that is out of the way the next is easier.</p></div>
+<div class="sec"><div class="tag">WHEN IT CATCHES</div>
+<p>The end hangs in a small hook on the front of the tray, on a spring that shows how hard the lead pulls. When the pull rises above the red mark while the lead is not straight yet, it is caught. The robot stops and steps back to take the pull off. If the lead hangs on a leg of the desk or the chair, it takes hold right beside that leg, leads the lead round it and goes back for the end. The heavy brick of the laptop supply would jam behind a leg, so it goes to the wall first, before the end. About one throw in four has a chair leg standing on a lead. The robot cannot lift a chair: it says which leg, and you press Move the chair and start it again. It can still fail with a bad tangle: then it leaves that lead and says why.</p></div>
+<div class="sec"><div class="tag">WHAT IT MUST NOT DO</div>
+<p>It holds a lead by its insulation, a little way in from the plug, and never touches the plugs in the power strip. A lead with the lamp on its other end is held to a lower pull, so the lamp stays on the desk. The hook lets go by itself if the pull gets too high. A lead with damaged insulation is not a job for a robot: it should leave it alone and tell you.</p></div>
+</aside>
+</div>
+<p id="note">This is a simulation of an idea, not a recording of a robot. The leads are simulated: their weight, their friction on the floor and on each other, how they lie over and under one another, how they catch on the furniture and how hard they pull. The robot is the current design’s 3D model, moving exactly as commanded: the gait places the feet, the claw’s joints are solved from where the lead lies, and every pose is kept inside the design’s joint limits. Its strength, balance, grip and how its feet slip are not simulated; its feet push leads aside but never trip on them. The plugs and the lamp are fixed in this simulation and cannot come loose, so watch the pull they feel: that number is what would decide it in a real home. The tow hook with its spring, the hooks on the skirting board and the peg on the desk leg have not been built.</p>
+<p>The robot is told for free where every lead runs, which one lies on top, where the furniture stands and where the hooks are. Finding a thin white lead on a pale floor with one low camera, and following it through a crossing, is the hardest part of this job in a real home and is not shown here. A lead that has been laid in a hook stays there until something pulls it out with about 3 N.</p>
+<p><small>Assumed numbers: leads of 16 to 45 g per metre, a 200 g power brick, friction 0.38 to 0.45 on the floor. The robot stops drawing at 1.4 N, at 2.6 N for the lead with the brick, and at 1.1 N for the lamp’s lead; a plug can feel more than that for a moment, and the panel shows the highest value of each run. The claw is taken to lose its grip at 3 N and the tow hook at 3.4 N. How firmly real plugs sit differs a lot and has not been measured. A lead counts as cleared when less than 7 cm of it is still on the walking area. Walking area here means floor further than 16 cm from the wall. The brick is too heavy for a claw, so it is dragged and stays on the floor by the wall. Nanobot’s body is about 17 × 15 cm, it stands about 10 cm tall and weighs about 0.7 kg.</small></p>
+</main>
+<script src="img/revf/poses/geometry.js"></script>
+<script src="rev-f-walk.js"></script>
+<script src="play3d.js"></script>
+<script src="play3d-rope.js"></script>
+<script src="cables.js"></script>
+</html>

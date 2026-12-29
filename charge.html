@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>Nanobot keeps your things charged · Phase Align Robotics</title>
+<link rel="stylesheet" href="play3d.css">
+<main>
+<a href="index.html#capabilities">← Capabilities</a>
+<header><h1>Nanobot keeps your things charged</h1><div class="bar" id="colors"></div></header>
+<nav class="pages" data-pages aria-label="Playground pages"></nav>
+<script src="pages.js"></script>
+<p id="intro">Phones and earbuds get dropped wherever you stop using them, and they run out there. This small helper robot asks each device how full it is, fetches the one that will be empty first, sets it on a charging plate, and brings it back when it is full. What it cannot carry gets a visit from a power bank. At night it works quietly and leaves you alone. Press Look after my things. The hours pass in seconds whenever nothing is moving. You can drag the things on the floor, set their levels, or drag anywhere else to look around.</p>
+<div class="layout">
+<section>
+<div id="views" class="bar"></div>
+<div id="stage"><canvas id="robot"></canvas><canvas id="overlay"></canvas></div>
+<div class="bar"><button id="pause">Pause</button><span id="speeds" class="bar"></span><button id="follow">Follow the robot</button><button id="labels">Labels</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
+<div class="stats"></div>
+</section>
+<aside>
+<div class="tag">THE JOB</div>
+<div class="grid2"><button id="go" class="go wide">Look after my things</button><button id="bank" class="wide">Bring me a charger</button><button id="back" class="wide">Bring things back when full</button><button id="stop">Stop</button><button id="new">New day</button><button id="skip" class="wide">Hours pass quickly</button></div>
+<p id="task" role="status"></p>
+<ol class="steps" id="steps"></ol>
+<div class="sec"><div class="tag">SET A LEVEL</div><div id="levels"></div></div>
+<div class="sec"><div class="tag">WHY IT DOES NOT PLUG IN A CABLE</div>
+<p>A USB-C plug has to be lined up to a fraction of a millimetre and then pushed. One maker’s <a href="https://gct.co/files/specs/usb4105-spec.pdf">connector specification</a> gives 5 to 20 newtons for the push. This robot’s legs manage about 4, and nothing here aims that well. A charging plate asks for neither: the thing only has to lie on it, within about 8 mm of the right spot here. Low rails guide it in, and if the plate reports no charge the robot nudges it.</p></div>
+<div class="sec"><div class="tag">HOW IT MOVES A PHONE IT CANNOT LIFT</div>
+<p>A phone weighs about 200 g, too much for a claw. So it never lifts one with a claw. It sits down in front of the phone, which puts the open lip of its drawer on the floor, presses a front paw on the phone and drags it in, a few centimetres at a time. Then it stands up with the phone in the drawer. The same strokes, the other way, push it out onto the plate.</p></div>
+</aside>
+</div>
+<p id="note">This is a simulation of an idea, not a recording of a robot. The robot is the current design’s 3D model, moving exactly as commanded, with every joint solved and kept inside the design’s limits. Its strength and balance are not simulated. The station, the rubber on the paws and the app that collects the battery levels have not been built, and it has not carried a phone.</p>
+<p>What is worked out as you watch: the batteries, which thing would be empty first, where the robot could sit to reach it, a way there round the furniture and your feet, and every paw stroke. A stroke moves the thing only if the paw grips it harder than the floor does; pulled off centre, the thing also turns. On a rug a phone can cling harder than the paw can pull, though that is rare here. Then the robot says so and asks you. It also asks when something is up on a table or the couch, or lies where there is no room to sit in front of it. In this simulation you answer three times out of four. When you do not, it asks again before the thing runs out or you go to bed. If you never answer, the thing does run out.</p>
+<p>What it is told for free: where everything lies and the plan of the room. The phone, the earbuds, the e-reader and the power bank report their own levels, which needs your permission and devices that offer it. The game controller only has a warning light, so the robot does not know its level until it has walked past and seen the light blink.</p>
+<p>What it will not do: charge anything on a bed, a couch cushion or a rug, where heat cannot get away. It only sets things to charge on the station’s hard plate. It leaves no cable across the floor: the power bank has its own short lead, and you plug that in yourself, on the table and not on the cushion. The figure on the couch does not move; when you take something or put it down, the thing is simply shown moving.</p>
+<p><small>Assumed: phone 200 g, earbud case 50 g, power bank 150 g; charging at about 45, 80 and 22 % an hour, slower above 80 %; friction 0.2 to 0.38 on wood and 0.36 to 0.66 on the rug, 0.8 for the rubber paw, which presses with 2.5 N and at most 4 N. The drawer’s lip is 8 cm wide and its opening 2.4 cm high, so the e-reader and the controller do not fit. Nanobot’s body is about 17 × 15 cm and weighs about 0.7 kg.</small></p>
+</main>
+<script src="img/revf/poses/geometry.js"></script>
+<script src="rev-f-walk.js"></script>
+<script src="play3d.js"></script>
+<script src="play3d-person.js"></script>
+<script src="charge.js"></script>
+</html>

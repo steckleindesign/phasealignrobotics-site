@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>Nanobot tends the garden · Phase Align Robotics</title>
+<link rel="stylesheet" href="play3d.css">
+<style>#chart{position:static;display:block;width:100%;height:150px;margin:8px 0}.key span{display:inline-block;margin-right:14px;font-size:13px;color:#b4c6bf}.key i{display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle}</style>
+<main>
+<a href="index.html#rev-f">← The next Nanobot</a>
+<header><h1>Nanobot tends the garden</h1><div class="bar" id="colors"></div></header>
+<nav class="pages" data-pages aria-label="Playground pages"></nav>
+<script src="pages.js"></script>
+<p id="intro">A weed that came up last week is easy to pull. One that has had a month is not. This small helper robot steps in between the plants, puts each foot on free soil, and pulls the weeds while they are still small. It picks up fallen leaves and slugs, checks the soil with two pins, and gives the dry plants a small drink. Press Tend the garden, or press New garden for a different bed. Drag to look around.</p>
+<div class="layout">
+<section>
+<div id="views" class="bar"></div>
+<div id="stage"><canvas id="robot"></canvas><canvas id="overlay"></canvas></div>
+<div class="bar"><button id="pause">Pause</button><span id="speeds" class="bar"></span><button id="follow">Follow the robot</button><button id="labels">Labels</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
+<div class="stats"></div>
+</section>
+<aside>
+<div class="tag">THE JOB</div>
+<div class="grid2"><button id="go" class="go wide">Tend the garden</button><button id="stop">Stop</button><button id="again">New garden</button></div>
+<p id="task" role="status"></p>
+<ol class="steps" id="steps"></ol>
+<div class="sec"><div class="tag">HOW CLOSE THE ROWS ARE</div>
+<div class="bar" id="rows" style="margin:8px 0"></div>
+<p>At 24 cm it can walk most lanes from end to end. At 19 cm firm plants stand in the way of its body. It gets only part of the way into most lanes, and its body may brush against a plant.</p>
+<button id="wheels">Show wheel tracks</button>
+<p>Red strips show where a cart of the same width would roll in the same lanes: over the low seedlings sown between the rows. The robot passes over those with its body and sets its feet down between them.</p></div>
+<div class="sec"><div class="tag">A LITTLE EVERY DAY</div>
+<div class="grid2"><button id="with">28 days with a daily visit</button><button id="without">28 days without</button></div>
+<canvas id="chart" aria-label="Weeds taller than 5 cm, day by day"></canvas>
+<div class="key"><span><i style="background:#73e9af"></i>with a daily visit</span><span><i style="background:#e08a5c"></i>without</span></div>
+<p>Weeds taller than 5 cm. Both lines start from the bed in the picture and get the same new weeds and the same rain.</p></div>
+</aside>
+</div>
+<p id="note">This is a simulation of an idea, not a recording of a robot. The robot is the current design’s 3D model. Every foothold is chosen first, on soil that is free of plants and within the leg’s reach, with the body balanced over the other three feet. Then the joints are solved for it and kept inside the design’s limits. It leaves a lane backwards in its own footprints, so it never turns round between the rows. A foot that did land on a plant would be counted, and the count is shown. Its strength, its grip and how feet sink or slip in soil are not simulated. Leaves are shown brushing against the robot without bending.</p>
+<p>How it tells a weed from a crop: it does not recognise plants. You tell it where you planted things, and it treats everything else that sprouts as a weed. People weed that way too, and it goes wrong in two ways that are left in here. A weed right beside a plant is not touched and stays for you. A seedling that came up a few centimetres out of place can be pulled by mistake. The robot is also told where the bed and the weeds are. Finding them with its low camera is a hard problem that is not solved here. Weeds hidden under leaves are missed.</p>
+<p>How hard a weed holds: with perfect grip this robot’s feet can pull about 4 N, roughly the weight of 400 g. <a href="https://projects.sare.org/media/pdf/N/o/e/Noelle-Connors-MS-Thesis-2022.pdf">Measured seedlings</a> of 2 to 5 cm needed 0.2 to 1 N in loose potting soil. The page uses a curve close to those numbers and carries it on to taller weeds, which is our assumption, as are the spread between weeds, the lower hold in wet soil and the share that snap off. Weeds that hold on are ringed in orange for you. Real garden soil may hold harder.</p>
+<p>What has not been built or tried: the small tank in the tray, the watering wand with its pins and hose, and any walking on soil. The robot has not been tested on soil or grass. Its electronics are not protected from water, so rain, wet leaves and mud are a real problem, and it would have to stay indoors on wet days. The tank holds 150 ml and a drink is 25 ml. That helps seedlings in a dry spell. It does not replace a watering can, and the pots here are too tall for it.</p>
+<p><small>Bed: 1.3 m long, four rows, soil 2 cm above the path behind a board. Nanobot’s body is about 17 × 15 cm and passes 3 cm above the soil, so lower seedlings fit under it. New weeds, their growth, the rain and how fast soil dries are assumed, with typical garden values. In the 28 days the robot is not shown working: the same rules for what it can reach and pull are applied once a day.</small></p>
+</main>
+<script src="img/revf/poses/geometry.js"></script>
+<script src="rev-f-walk.js"></script>
+<script src="play3d.js"></script>
+<script src="garden.js"></script>
+</html>

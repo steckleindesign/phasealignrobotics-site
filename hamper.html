@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>Nanobot clears the bedroom floor · Phase Align Robotics</title>
+<link rel="stylesheet" href="play3d.css">
+<main>
+<a href="index.html#rev-f">← The next Nanobot</a>
+<header><h1>Nanobot clears the bedroom floor</h1><div class="bar" id="colors"></div></header>
+<nav class="pages" data-pages aria-label="Playground pages"></nav>
+<script src="pages.js"></script>
+<p id="intro">Socks half under the bed, blocks on the rug, a T-shirt where it was dropped. This small helper robot puts the laundry on one bag and the toys on another. It carries several small things per trip in a tray that tips like a dump truck, and pulls the T-shirt and the teddy bear over on a cord. The mess is different every time. Press Tidy the floor, or click a thing to have it fetched first. You can drag the things about, also while it works. Drag the picture to look around.</p>
+<div class="layout">
+<section>
+<div id="views" class="bar"></div>
+<div id="stage"><canvas id="robot"></canvas><canvas id="overlay"></canvas></div>
+<div class="bar"><button id="pause">Pause</button><span id="speeds" class="bar"></span><button id="follow">Follow the robot</button><button id="labels">Labels</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
+<div class="stats"></div>
+</section>
+<aside>
+<div class="tag">THE JOB</div>
+<div class="grid2"><button id="go" class="go wide">Tidy the floor</button><button id="stop">Stop</button><button id="mess">Make a mess again</button><button id="cords" class="wide">Pull the cords (your part)</button></div>
+<p id="task" role="status"></p>
+<ol class="steps" id="steps"></ol>
+<div class="sec"><div class="tag">WHY NOT A HAMPER?</div>
+<p>An ordinary hamper is 50 to 60 cm tall. A claw of this robot reaches about 10 cm above the floor, so a tall hamper does not work, and we are not going to pretend it does. The one in the corner is there to compare.</p>
+<p>A lift could raise the robot to the rim, but that is a cabinet in a bedroom for the sake of a few socks. A basket with a low front takes socks, but a T-shirt on a cord snags on its lip. The simplest thing that takes everything is a round cloth that lies flat and has a drawstring in its hem, like the play mats sold for toy bricks. The robot walks onto it. You pull the cord, and it is a sack: laundry to the washing machine, toys on a hook.</p></div>
+<div class="sec"><div class="tag">CAN IT PULL A TEDDY BEAR?</div>
+<p>Pull needed = weight × friction. With perfect grip its feet can pull about 4 N. A child’s T-shirt of 110 g needs about 0.4 N on wood and 1 N on a rug. A 300 g teddy needs about 1 N on wood and 2.4 N on a rug. A 550 g one on a rug needs 4.3 N, which is too much, and then the robot leaves it and says so. The friction figures are assumed.</p></div>
+<div class="sec"><div class="tag">SMALL PARTS AND CHILDREN</div>
+<p>Anything this claw can lift is small enough for a baby or toddler to choke on, and the robot has small moving parts of its own. It should work when small children are out of the room, and an adult should close the toy bag and hang it up. It must stop when a child comes near. Noticing that is not shown here.</p></div>
+</aside>
+</div>
+<p id="note">This is a simulation of an idea, not a recording of a robot. The things are simulated: they fall, slide, roll, pile up, hide under the T-shirt and get pushed by whatever touches them. The robot is not: it moves exactly as commanded, with every joint angle solved from where the feet and the claw have to be and kept inside the design’s limits. Its strength, its balance, how its feet slip and how firmly it grips are not simulated. A thing that both fingers touch near its middle is held until the claw opens; one that sits too far to the side slips out.</p>
+<p>The robot is told where the things are, what they are and where the furniture stands. It does not find them with its camera here. Each position it is given is a few millimetres wrong, which is why it sometimes misses and tries again. What lies under the T-shirt it only learns about once the T-shirt is gone.</p>
+<p>The tipping tray, its handle, the clip and cord and the floor bags have not been built. Assumed: the claw lifts up to about 100 g, the tray slides at 15 to 17 degrees, the claw has rubber on its inside and is smooth outside, and a rubber toe pressed on a block grips it better than the floor does, which is how it draws things away from a wall. It does not pick up what is flat and thin, what is wedged in a corner, or anything it does not know. Those it leaves, and says so.</p>
+<p><small>Blocks 28 mm, ball 30 mm, toy car 7 cm, child’s socks about 11 cm, T-shirt 42 cm long, teddy 21 cm and 180 to 560 g. Bags 80 cm across. Nanobot’s body is about 17 × 15 cm and it stands about 10 cm tall.</small></p>
+</main>
+<script src="img/revf/poses/geometry.js"></script>
+<script src="rev-f-walk.js"></script>
+<script src="play3d.js"></script>
+<script src="hamper.js"></script>
+</html>

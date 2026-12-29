@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>Nanobot does the night round · Phase Align Robotics</title>
+<link rel="stylesheet" href="play3d.css">
+<style>
+#stage{background:#0d141f}
+.layout{grid-template-rows:auto 1fr}.layout aside{grid-column:2;grid-row:1/span 2;align-self:start}.more{grid-column:1}.layout section{min-width:0}
+.ticks label{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:#b4c6bf;margin:5px 0;cursor:pointer}.ticks input{accent-color:#94edbd;width:16px;height:16px;margin:2px 0 0}
+.ticks h3,.sec h3{font:600 13px system-ui;color:#eef5f2;margin:12px 0 4px}
+ul.plain,ul.marks{list-style:none;margin:8px 0;padding:0;font-size:14px;color:#b4c6bf}ul.plain li,ul.marks li{margin:7px 0}ul.plain b,ul.marks b{display:inline;font:600 14px system-ui;color:#eef5f2;margin-right:7px}
+ul.plain i{font:600 11px system-ui;background:#ff9a76;color:#2a1009;border-radius:4px;padding:1px 6px;margin-right:7px}
+#found li{padding-left:18px;position:relative}#found li:before{content:"";position:absolute;left:1px;top:6px;width:9px;height:9px;border-radius:50%;background:#94edbd}#found li.alarm:before{background:#ff9a76}#found li.note:before{background:#ffd257}#found li.none:before{background:none;border:2px solid #8fa39b}
+ul.marks span{font:600 11px system-ui;color:#14201b;border-radius:4px;padding:2px 6px;margin-right:7px}
+#card{border:1px solid #94edbd;border-radius:10px;padding:10px 12px;margin:12px 0}#card p{color:#eef5f2;margin:6px 0}
+#tally{max-width:520px}.nights{display:grid;grid-template-columns:repeat(15,1fr);gap:4px;margin:10px 0}.nights span{aspect-ratio:1;border-radius:3px}
+.key span{display:inline-flex;align-items:center;gap:5px;margin-right:12px;font-size:12.5px}.key i{width:10px;height:10px;border-radius:2px;display:inline-block}
+#tally table{width:100%;border-collapse:collapse;font-size:13.5px;color:#b4c6bf}#tally th{text-align:left;color:#eef5f2;font-weight:600}#tally td,#tally th{padding:4px 6px 4px 0;border-bottom:1px solid #2a3932}#tally td:nth-child(n+2),#tally th:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
+</style>
+<main>
+<a href="index.html#rev-f">← The next Nanobot</a>
+<header><h1>Nanobot does the night round</h1><div class="bar" id="colors"></div></header>
+<nav class="pages" data-pages aria-label="Playground pages"></nav>
+<script src="pages.js"></script>
+<p id="intro">Did I turn the stove off? Is the front door shut? This small helper robot walks round every night after you have gone to bed and checks the stove, the iron, the doors, the fridge and the floor under the sink. It is 10 cm tall, so it cannot simply look at the hob. It has to work out what it can tell from the floor, and it says so when it cannot tell. Every night here is different, and often nothing is wrong. Press Start the round, or tick a box to plant a problem yourself. Drag to look around.</p>
+<div class="layout">
+<section>
+<div id="views" class="bar"></div>
+<div id="stage"><canvas id="robot"></canvas><canvas id="overlay"></canvas></div>
+<div class="bar"><button id="pause">Pause</button><span id="speeds" class="bar"></span><button id="follow">Follow the robot</button><button id="labels">Labels</button><button id="floormap">Where it can see the heat</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
+<div class="stats"></div>
+</section>
+<aside>
+<div class="tag">THE JOB</div>
+<div class="grid2"><button id="go" class="go wide">Start the round</button><button id="stop">Stop</button><button id="another">Another night</button></div>
+<p id="task" role="status"></p>
+<div id="card" hidden><div class="tag">REPORT CARD: WHAT WAS REALLY WRONG</div><div id="cardbody"></div></div>
+<div class="tag">WHAT IT SENT YOU</div>
+<ul class="plain" id="msgs"></ul>
+<ul class="plain" id="found"></ul>
+<div class="sec"><div class="tag">PLANT A PROBLEM</div>
+<div class="ticks"><h3>Something wrong</h3><div id="wrong"></div><h3>Harmless, but it can mislead</h3><div id="harmless"></div><h3>The stove</h3><label><input type="checkbox" id="touch"> Touch controls on top, no knobs to read</label></div></div>
+<div class="sec"><div class="tag">THE ROUND</div><ol class="steps" id="steps"></ol></div>
+</aside>
+<div class="more">
+<div class="sec" id="many"><div class="tag">30 NIGHTS</div>
+<p>The same senses and the same rules, without the walking. Problems are made far more common here than in a real home.</p>
+<button id="thirty">Run 30 nights</button><div id="tally"></div></div>
+<h2>What a 10 cm robot can tell from the floor</h2>
+<p><b style="display:inline;font:600 16px system-ui;color:#eef5f2">Stove.</b> It cannot see the hob: the front edge of the stove is in the way from everywhere on the floor. Close up, that edge hides the hood as well. From further back it sees the underside of the hood and the wall above the hob, and those get a little warm when a burner is on. “Where it can see the heat” shows the floor marked by how much of that warmth reaches its heat camera: large yellow dots are the good places. It also reads the knobs from below, roughly. If something is warm but no knob is turned, it waits ten minutes and looks again: a stove that is off cools down.</p>
+<p><b style="display:inline;font:600 16px system-ui;color:#eef5f2">Doors.</b> It looks up the free edge of the door. A door that is not shut stands a little out of its frame, and cold air runs in along the floor. A gap of a few millimetres can escape it. It cannot tell whether the bolt is turned: with the door shut the bolt is hidden, and this lock shows only a keyhole on the inside. For that you would need a small sensor on the lock.</p>
+<p><b style="display:inline;font:600 16px system-ui;color:#eef5f2">Leaks.</b> The space under a kitchen cabinet is about 10 cm high, and its feet fit there. It puts them down along the edge, step by step, on moisture pads. It finds water only once it has come out from under the cabinet. A slow drip may take a day or two to get there, which is why it looks every night. If it misses one, press Another night: the drip has gone on.</p>
+<p id="note">This is a simulation of an idea, not a recording of a robot, and it is not a safety device. It is an extra pair of eyes. It cannot turn off a burner or shut a door, it can miss things, and it does not replace a smoke, gas or water alarm. It cannot smell gas. The robot is the current design’s 3D model, moving exactly as commanded: the gait places the feet, the reach under the cabinet is solved from where the foot has to be, and every pose is kept inside the design’s joint limits. Its strength, balance, grip and how its feet slip are not simulated.</p>
+<p>The heat picture is worked out for each of its 32 × 24 pixels, by following lines of sight through the room to whatever they meet, with a simple model of how warm that is. The puddle is a grid of water depths on a slightly uneven floor. The warmth of the hood, the cold by a door, how fast things cool, the noise of the sensors and how often things go wrong are all assumed numbers, not measurements. The heat camera, the moisture pads and the lamp on its back are not part of the design yet and have not been built. The robot is given the plan of the home, its own position and what lies on the floor; it does not find these out by itself here. No sensor is simulated for a tap left running: from the floor it cannot see one.</p>
+<p><small>The home: a hall of 1.4 m and a kitchen of 3.8 m, both 2.6 m deep. The hob is 90 cm up, the hood 155 cm. The heat camera sits 10 cm above the floor, looks up at 20° and sees 110° × 75°. Nanobot’s body is about 17 × 15 cm and it stands about 10 cm tall. The ten-minute wait is shown faster.</small></p>
+</div>
+</div>
+</main>
+<script src="img/revf/poses/geometry.js"></script>
+<script src="rev-f-walk.js"></script>
+<script src="play3d.js"></script>
+<script src="night.js"></script>
+</html>

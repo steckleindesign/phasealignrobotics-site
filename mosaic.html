@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>Nanobot makes a mosaic overnight · Phase Align Robotics</title>
+<link rel="stylesheet" href="play3d.css">
+<style>#log{list-style:none;padding:0;margin:8px 0;font-size:14px;color:#b4c6bf}#log li{margin:6px 0}#subjects{margin:8px 0}#subjects button{padding:6px 9px;font-size:13px}
+#stock{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px 10px;margin:8px 0}#stock div{position:relative;display:flex;align-items:center;gap:6px;font-size:13px;color:#b4c6bf;padding-bottom:5px}#stock i{width:12px;height:12px;border-radius:2px;flex:none}#stock b{font:600 13px monospace;margin-left:auto;color:#eef5f2}#stock u{position:absolute;left:0;bottom:0;height:2px;border-radius:1px}button:disabled{opacity:.45;cursor:default}</style>
+<main>
+<a href="index.html#capabilities">← Capabilities</a>
+<header><h1>Nanobot makes a mosaic overnight</h1><div class="bar" id="colors"></div></header>
+<nav class="pages" data-pages aria-label="Playground pages"></nav>
+<script src="pages.js"></script>
+<p id="intro">You go to bed. On a mat in the corner of the living room, a small helper robot takes an old picture apart, sorts the little tiles by colour and lays a new one, tile by tile, until the morning. There is a different picture when you get up, and another when you come home from work. Press Start the night, or Skip to morning. Drag to look around.</p>
+<div class="layout">
+<section>
+<div id="views" class="bar"></div>
+<div id="stage"><canvas id="robot"></canvas><canvas id="overlay"></canvas></div>
+<div class="bar"><button id="pause">Pause</button><span id="speeds" class="bar"></span><button id="follow">Follow the robot</button><button id="labels">Labels</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
+<div class="stats"></div>
+</section>
+<aside>
+<div class="tag">THE JOB</div>
+<div class="grid2"><button id="go" class="go wide">Start the night</button><button id="skip">Skip to morning</button><button id="home">Come home from work</button><button id="stop">Stop</button><button id="lapse">Time-lapse</button><button id="bump">Walk into a picture</button><button id="again">Another evening</button></div>
+<p id="task" role="status"></p>
+<ol class="steps" id="steps"></ol>
+<ul id="log"></ul>
+<div class="sec"><div class="tag">THE NEXT PICTURE</div>
+<div id="subjects" class="bar"></div>
+<p>Each one is composed afresh: other shapes, other colours, other places. It is planned from the tiles that will be there, so a colour that runs short is replaced by one close to it.</p></div>
+<div class="sec"><div class="tag">TILES IN THE TRAY</div>
+<div id="stock"></div>
+<p>The rest are in the two pictures.</p></div>
+</aside>
+</div>
+<p id="note">This is a simulation of an idea, not a recording of a robot. The suction cup, the small shelf on its side, the turning plate, the tray and the mats have not been built, and no robot of ours has laid a tile. The robot is the current design’s 3D model. Its joints are solved for every tile and stay within the design’s limits, and it never stands on a laid tile. Strength, balance and grip are not simulated.</p>
+<p>How the picture is made: the page draws a few simple shapes at random and lays rows of tiles along their outlines, as mosaic makers do. Whole tiles are 10 mm wide, and there are halves, quarters and corner pieces. Tiles are never cut by the robot. The pictures are the page’s own, not copies of anybody’s work.</p>
+<p>How it works: the tool is a small soft rubber cup with a bulb. The claw squeezes the bulb, sets the cup on a tile and lets go. There is no pump. The claw cannot turn at its wrist, so the robot looks for a tile that already lies the right way round. If there is none, it turns one on a small plate. It carries nine tiles at a time. It starts at the far side and walks backwards off the mat, so finished parts are never in its way.</p>
+<p>The assumption that everything hangs on: it puts a tile down with an error of about 0.6 mm sideways, each way, and 1.3 degrees. This has not been tried, and it is a lot to ask of small motors. Beyond that we assume that 3 in 100 tiles go down much worse, 4 in 100 are not picked up at the first try, and 4 in 1,000 fall on the way. A tile that touches its neighbour pushes it. The robot looks at each tile with its camera and lays the bad ones again, twice at most. What still lies crooked stays crooked, and the page counts it.</p>
+<p>Time: one round takes about six and a half to seven hours. Nearly three go into taking the old picture apart and sorting it, nearly four into laying the new one, and about one of these seven is spent on the charging plate. That fits into the night, with little to spare, and into a working day. So a picture in the morning and another in the evening do work out, but only because there are two mats: one picture is on show while the other is made new. The robot is then busy for some 14 hours a day. We assume a quarter of an hour of charging after every 80 minutes. The clock counts walking, picking, turning, looking and charging. In time-lapse the robot jumps from place to place, but the clock and the mistakes are the same. Every now and then the page shows a handful at its real pace.</p>
+<p>What it is told for free: where the mats, the tray and every loose tile lie, which way each one is turned and what colour it is. It does not find them in a camera picture here. The tiles are the same colour on both sides, so none lies face down. The sound of it all night, and dust, are left out. The two pictures you start with were laid out by the page, not by the robot.</p>
+<p>Please note: the tiles are small parts. Keep them away from small children and from pets. Nothing is glued, so one careless step spoils a picture, and a vacuum robot would eat it. The mats need a corner where nobody walks. To keep a picture for good, take a photograph.</p>
+<p><small>Assumed: tiles 2.5 mm thick and about 0.7 g each, a picture of 38 × 29 cm, some 3,900 tiles in 18 colours, about 2 kg, of which about 800 are in each picture. The night is 23:00 to 06:30 and the working day 08:00 to 18:00. The robot stays on the floor: it does not climb on a table.</small></p>
+</main>
+<script src="img/revf/poses/geometry.js"></script>
+<script src="rev-f-walk.js"></script>
+<script src="play3d.js"></script>
+<script src="mosaic.js"></script>
+</html>

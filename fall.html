@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>Nanobot brings your phone after a fall · Phase Align Robotics</title>
+<link rel="stylesheet" href="play3d.css">
+<main>
+<a href="index.html#rev-f">← The next Nanobot</a>
+<header><h1>Nanobot brings your phone after a fall</h1><div class="bar" id="colors"></div></header>
+<nav class="pages" data-pages aria-label="Playground pages"></nav>
+<script src="pages.js"></script>
+<p id="intro">You have fallen and cannot get up, and the phone is somewhere else. You call out, or you miss your usual good morning, and this small helper robot comes. It finds a way round whatever is lying about, gets the phone into its drawer, and sets it down by the hand you can move. If you do not answer, or if it cannot get the phone, it calls the people you have chosen and stays with you. Every start is different. Press Bring my phone. You can drag a phone that lies on the floor, and drag anywhere else to look around.</p>
+<div class="layout">
+<section>
+<div id="views" class="bar"></div>
+<div id="stage"><canvas id="robot"></canvas><canvas id="overlay"></canvas></div>
+<div class="bar"><button id="pause">Pause</button><span id="speeds" class="bar"></span><button id="follow">Follow the robot</button><button id="labels">Labels</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
+<div class="stats"></div>
+</section>
+<aside>
+<div class="tag">THE JOB</div>
+<div class="grid2"><button id="go" class="go wide">Bring my phone</button><button id="missed" class="wide">Miss your good morning</button><button id="stop">Stop</button><button id="new">New random start</button></div>
+<p id="task" role="status"></p>
+<small>Where the phone is</small><div id="where" class="bar"></div>
+<ol class="steps" id="steps"></ol>
+<div class="sec"><div class="tag">WHAT IT IS NOT</div>
+<p>It is not a medical device or an alarm service, and it does not replace one. If falling is a real risk for you, a pendant or a watch that calls for help is the first thing to have. This is a second chance for when it is lying on the bedside table.</p></div>
+<div class="sec"><div class="tag">WHAT IT MUST NOT DO</div>
+<p>It never touches you, climbs on you, lifts you or tries to move you. It plans every step to pass at least 6 cm away. It cannot tell whether you are hurt, and it does not decide whether you need an ambulance.</p></div>
+<div class="sec"><div class="tag">HOW IT MOVES A PHONE IT CANNOT LIFT</div>
+<p>A phone weighs about 200 g, twice what a claw is assumed to lift. So the robot sits down, which puts the lip of its open drawer on the floor, and draws the phone in with its front paws. A table top is out of reach. There it needs help set up beforehand: the phone’s place on the table is a strip of felt with a ring on a tail that hangs down. It pulls the strip, and the phone slides off with it and drops 40 cm.</p></div>
+</aside>
+</div>
+<p id="note">This is a simulation of an idea, not a recording of a robot. The robot is the current design’s 3D model, moving exactly as commanded, with every joint solved and kept inside the design’s limits. Its strength, balance and grip are not simulated. The felt strip, the rubber on the paws, the way it hears you and the way it places a call have not been built, and it has not carried a phone.</p>
+<p>What is worked out as you watch: how you lie and what your free hand can reach, a way through the room with space for the robot’s legs, where it can sit without coming close to you, every paw stroke, and the phone’s slide and fall. A stroke moves the phone only if the paw grips it harder than the floor does. Some starts cannot be solved: the phone is on the table with nothing to pull, or lies where there is no room to sit, or your hand is hemmed in. Then the robot does not keep trying. It calls. Four starts out of five that turn out to have no way through are dealt again here, so the share that works on this page is not a forecast.</p>
+<p>What it is told for free: where you are and how you lie, which hand you can move, where the phone is, and the plan of the room with everything lying in it. It has one low camera and does not find these by itself here. Knowing which hand is free is the hardest of them; a real one would have to ask. The call is assumed to go out over the home network, to people chosen beforehand. If the network or the power is down, it cannot call.</p>
+<p>A fall of 40 cm can crack a phone. The person here moves only one arm, slowly, and always manages to take the phone. A real person may not.</p>
+<p><small>Assumed: phone in a case 200 g, 150 × 74 × 10 mm; friction 0.2 to 0.36 on wood and 0.32 to 0.6 on the rug, 0.8 for the rubber paw, which presses with 2.5 N and at most 4 N; the free hand can move about 23 cm from where it lies; a contact answers seven times out of ten; the robot calls by itself after five minutes. Nanobot’s body is about 17 × 15 cm and weighs about 0.7 kg.</small></p>
+</main>
+<script src="img/revf/poses/geometry.js"></script>
+<script src="rev-f-walk.js"></script>
+<script src="play3d.js"></script>
+<script src="fall.js"></script>
+</html>

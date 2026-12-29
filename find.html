@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>Nanobot finds what you lost · Phase Align Robotics</title>
+<link rel="stylesheet" href="play3d.css">
+<main>
+<a href="index.html#rev-f">← The next Nanobot</a>
+<header><h1>Nanobot finds what you lost</h1><div class="bar" id="colors"></div></header>
+<nav class="pages" data-pages aria-label="Playground pages"></nav>
+<script src="pages.js"></script>
+<p id="intro">Your keys are gone, or an earring, or a pill that rolled away. This small helper robot has a camera 8 cm above the floor, so it sees under the couch without anyone kneeling down. Here it really has to search: it is not told where the thing is. It keeps a map of the floor it has seen, plans the next look from that map, and walks closer when something might be it. Press Find it, or click a spot to hide the thing there yourself. Drag to look around.</p>
+<div class="layout">
+<section>
+<div id="views" class="bar"></div>
+<div id="stage"><canvas id="robot"></canvas><canvas id="overlay"></canvas></div>
+<div class="bar"><button id="pause">Pause</button><span id="speeds" class="bar"></span><button id="follow">Follow the robot</button><button id="labels">Labels</button><button id="xray">See through furniture</button><button id="show">Show me where it is</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
+<div class="stats"></div>
+<p><small><span style="color:#3fd08a;font-weight:600">Green</span>: floor seen well enough that the thing would probably have been noticed. <span style="color:#b79aee;font-weight:600">Violet dots</span>: where it expects the thing and has not looked yet. White points: where it stopped to look.</small></p>
+</section>
+<aside>
+<div class="tag">WHAT IS LOST</div>
+<div class="grid2" id="items"></div>
+<div class="tag">THE JOB</div>
+<div class="grid2"><button id="go" class="go wide">Find it</button><button id="stop">Stop</button><button id="hide">Hide it again</button><button id="memory" class="wide">Where did you last see it?</button></div>
+<p id="task" role="status"></p>
+<ol class="steps" id="steps"></ol>
+<div class="sec"><div class="tag">SEARCHES OF THIS HIDING PLACE</div>
+<ul class="checks" id="runs"></ul>
+<p>Try the same place twice: once without its memory, then with <em>Where did you last see it?</em> switched on. On its rounds the robot may have passed the thing before. It then starts where it saw it last. In one of four cases here that memory is out of date, because the thing was moved again, and it has to search after all.</p>
+<p>We ran this page on 36 random hiding places on the floor, once each way. Without memory it found 29, half of them within 45 seconds. With memory, out of date ones included, it found 34, half of them within 31 seconds. The earring was the hard one: 3 of 6 without memory. These are results of this simulation, not of a robot.</p></div>
+<div class="sec"><div class="tag">HOW IT CHOOSES WHERE TO LOOK</div>
+<p>Under furniture, along the skirting board, at the edge of the rug and behind table legs are more likely than the open floor, where you would have seen it yourself. For every place it could stand and every direction, it adds up how much chance of finding the thing that look would bring, divides by the seconds it takes to get there, and goes for the best one. A small thing has to be nearer to be noticed, so an earring takes many more looks than a TV remote.</p></div>
+</aside>
+</div>
+<p id="note">This is a simulation of an idea, not a recording of a robot, and nobody has tested this search on a real one. The robot is the current design’s 3D model, moving exactly as commanded: the gait places the feet, the claw’s joints are solved from where the thing lies, and every pose is kept inside the design’s joint limits. What the camera can see is worked out with lines of sight against the furniture. Its strength, balance, grip and how its feet slip are not simulated, and the light and the beep have not been built.</p>
+<p><strong>What is assumed.</strong> Every figure about noticing things is a guess: a picture 1280 pixels wide with a 66° view, an even chance to notice something that covers 120 pixels, less under furniture, on the rug and while walking, never more than 95 % per look. A bottle cap, a leaf, a coin, a button and a hair tie lie about and can fool it from a distance; how often is a guess too. Up close it reads the real thing correctly 97 times in 100, and a grasp slips 10 to 25 times in 100. The robot is given the plan of the room and always knows where it is in it. In one of eight random starts the thing is not on the floor at all, so the search has to end without it. Real floors are messier than this one.</p>
+<p><strong>What it does when it finds it.</strong> Keys, an earbud or an earring go in its tray and come to your feet. Under the couch there is no headroom to lift them over its back, so it pulls them out along the floor first. If the claw cannot get in, for example under the TV unit or tight against the skirting board, it stays beside the thing and calls you. A pill is only ever reported: the robot must not pick it up, bring it or offer it to anyone, and it cannot tell you which pill it is. If it finds nothing it says which floor it has not seen. It cannot look on a shelf, inside the couch or behind a closed door.</p>
+<p><strong>Pictures of a home are private.</strong> Remembering where things were means keeping something of what the camera saw. The intention is that this stays on the robot and is not sent anywhere. That is a design goal, not something that exists yet.</p>
+<p><small>Room: 4.2 × 3.4 m. Clear height under the couch 12 cm, the armchair 9 cm, the TV unit 6 cm. Nanobot’s body is about 17 × 15 cm and it stands about 10 cm tall. The claw is assumed to lift about 100 g at most.</small></p>
+</main>
+<script src="img/revf/poses/geometry.js"></script>
+<script src="rev-f-walk.js"></script>
+<script src="play3d.js"></script>
+<script src="play3d-person.js"></script>
+<script src="find.js"></script>
+</html>
