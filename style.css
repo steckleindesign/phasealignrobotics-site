@@ -133,7 +133,7 @@ figure.wide.later { margin: 32px 0 0; }
 .duo figure.clip.tall video { aspect-ratio: 9 / 16; }
 .duo.reve { grid-template-columns: 981fr 1220fr; }
 .duo.reve figure.clip video { aspect-ratio: 720 / 590; }
-.gallery.trio { grid-template-columns: repeat(3, 1fr); margin-bottom: 24px; }
+.gallery.twin { grid-template-columns: 1fr 1fr; margin-bottom: 24px; }
 .gallery video { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 10%; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); }
 h3.rev { font-size: clamp(24px, 3vw, 32px); margin: 56px 0 8px; padding-top: 28px; border-top: 1px solid var(--line); }
 h3.rev.first { margin-top: 8px; padding-top: 0; border-top: 0; }
@@ -178,9 +178,6 @@ footer p { margin: 0; }
   .hero figcaption { text-align: center; }
   .vision-pair { grid-template-columns: 1fr; }
   .vision-pair .dock img { aspect-ratio: 4 / 3; }
-  .duo, .duo.reve { grid-template-columns: 1fr; }
-  .gallery.trio { grid-template-columns: 1fr; }
-  .duo figure.clip.tall { max-width: 320px; margin: 0 auto; }
   .specs { grid-template-columns: repeat(2, 1fr); }
   .gallery.three, .gallery.two, .gallery.pair, .gallery.quad { grid-template-columns: 1fr; }
   .steps { grid-template-columns: 1fr 1fr; }
@@ -194,6 +191,9 @@ footer p { margin: 0; }
 @media (max-width: 560px) {
   .sims.small { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; }
   .sims.small strong { font-size: 11px; line-height: 1.25; overflow-wrap: anywhere; }
+  /* the generations: picture and video stay side by side, small */
+  .gallery.twin, .duo { gap: 10px; }
+  .duo:not(.reve) { grid-template-columns: 3fr 2fr; }
   nav { display: none; }
   .specs { grid-template-columns: 1fr; }
   .steps { grid-template-columns: 1fr; }
