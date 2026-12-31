@@ -322,7 +322,7 @@ footer { position: relative; }
 .bulb { position: absolute; inset: 0; border-radius: 50%; background: inherit; }
 .pusher { position: absolute; left: 100%; bottom: -3px; width: clamp(92px, 8.6vw, 124px); aspect-ratio: 256 / 84; background: url(img/nanobot-walk-strip.webp) 0 0 / 600% 400% no-repeat; pointer-events: none; }
 .hero-img { position: relative; z-index: 1; }
-@media (max-width: 560px) { h1 .nb { display: block; width: max-content; margin: auto; } .dot { width: 7px; height: 7px; } }
+@media (max-width: 560px) { .hero h1 { font-size: min(44px, calc((100vw - 40px) / 8.4)); white-space: nowrap; } .hero .kicker { font-size: min(13px, calc((100vw - 40px) / 28.5)); letter-spacing: 0.08em; white-space: nowrap; } .dot { width: 7px; height: 7px; } }
 
 /* the robot comes apart in the second picture; below it, one part at a time is named */
 .apart { position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; }
