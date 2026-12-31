@@ -17,7 +17,6 @@ const GROUPS=[
   ['shoes.html','Line up the shoes','Too heavy to lift, so it hooks each shoe by the heel, pulls it over and stands the pairs in a row.'],
   ['glass.html','Sweep up broken glass','It warns you, stands between you and the pieces, sweeps, and tells you what it may have missed.'],
   ['grout.html','Scrub the tile joints','A small stiff brush, a hand’s width at a time. Slow, but it has all night, and the next one.'],
-  ['bed.html','Make the bed','From a duvet thrown on in a heap to a made bed, with a cord, a clip and a reel.'],
   ['baseboard.html','Dust the baseboards','The ledge nobody bends down for, and the bits behind pipes and desk legs.'],
  ]],
  ['Finding and fetching',[
